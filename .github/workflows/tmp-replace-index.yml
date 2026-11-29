@@ -1,0 +1,21 @@
+name: Replace index
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cp index-verified-mods4.html index.html
+          rm index-verified-mods4.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html index-verified-mods4.html
+          git commit -m "Moderator badge is Mia's uploaded star"
+          git push
