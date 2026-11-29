@@ -49,12 +49,41 @@
   .signinbox { border: 2px solid #111111; padding: 10px; margin: 8px 0; box-sizing: border-box; }
   .signinbox input { margin: 4px 0; }
   .whoami { font-size: 15px; margin: 6px 0; }
+  /* mod blogs: + button, form, text pages */
+  .addblog { border: 3px dashed #111111; padding: 10px; margin: 10px 0; box-sizing: border-box; }
+  .addblog h2 { margin: 4px 0; }
+  .addblog .note { font-size: 14px; color: #444444; margin: 6px 0; }
+  .addblog input, .addblog textarea { margin: 4px 0; }
+  .tile .by { font-size: 14px; color: #444444; padding: 0 8px 8px 8px; text-align: center; }
+  .tile .covertext { width: 100%; height: 250px; box-sizing: border-box; padding: 12px; font-size: 15px; line-height: 1.4; overflow: hidden; border-bottom: 3px solid #111111; }
+  .textpage { flex: 1 1 auto; min-width: 0; max-width: 620px; width: 100%; min-height: 300px; border: 3px solid #111111; box-sizing: border-box; padding: 14px; font-size: 17px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: break-word; }
+  .subrow { border: 2px solid #111111; padding: 8px; margin: 8px 0; box-sizing: border-box; font-size: 15px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>chickn's blog</h1>
   <p class="topbar"><a href="index.html">&larr; back to readium</a></p>
+
+  <button class="btn hidden" id="blog-add-btn" type="button">+ add your own blog here</button>
+  <div id="blog-add-form" class="addblog hidden">
+    <h2>write a blog post</h2>
+    <p class="note">only mods can post here. your <b>first</b> post goes to chickn for review before it goes live &mdash; after one approved post, your later posts publish straight away.</p>
+    <label for="blog-new-title">title (required)</label>
+    <input id="blog-new-title" type="text" maxlength="60" placeholder="give your post a title...">
+    <p class="note">two ways to make your post &mdash; pick one:</p>
+    <p class="note"><b>1. type it</b> (works on Kindle): write your post below. it will show as text pages readers flip through.</p>
+    <textarea id="blog-new-text" rows="8" maxlength="6000" placeholder="type your blog post here..."></textarea>
+    <p class="note"><b>2. upload pictures</b> (needs a phone or computer &mdash; the Kindle browser can't upload files): one picture per page, up to 9 pages. pages should be <b>864 x 1080 pixels</b> (portrait, 4:5 &mdash; the same size as chickn's blog pages), JPG or PNG, under 1 MB each. pictures are shrunk to 864 x 1080 automatically if they are bigger. if you pick pictures, the typed text above is ignored.</p>
+    <input id="blog-new-files" type="file" accept="image/*" multiple>
+    <div id="blog-new-previews"></div>
+    <button class="btn" id="blog-new-submit" type="button">send post</button>
+    <button class="btn small" id="blog-new-cancel" type="button">cancel</button>
+    <div class="err" id="blog-new-err"></div>
+    <div id="blog-new-ok" style="font-size:15px"></div>
+  </div>
+  <div id="blog-my-subs" class="hidden"></div>
+  <div id="blog-review-note" class="addblog hidden"></div>
 
   <div id="blog-tiles">
     <div class="tiles" id="blog-tile-list"></div>
@@ -63,10 +92,12 @@
   <div id="blog-post" class="hidden">
     <span class="backlink" id="blog-back">&larr; all posts</span>
     <div class="pagetitle" id="blog-post-title"></div>
+    <div class="pagecount" id="blog-post-by"></div>
     <div class="pagecount" id="blog-page-count"></div>
     <div class="viewer">
       <span class="arrow" id="blog-prev">&larr;</span>
       <img id="blog-page-img" alt="blog post page">
+      <div id="blog-page-text" class="textpage hidden"></div>
       <span class="arrow" id="blog-next">&rarr;</span>
     </div>
     <p class="hint">tap the arrows to flip pages</p>
@@ -93,8 +124,15 @@
 
 <script>
 var POSTS = [{"id": "about-me", "title": "About Me!!", "cover": "blog/about-me-1.jpg", "pages": ["blog/about-me-1.jpg", "blog/about-me-2.jpg", "blog/about-me-3.jpg", "blog/about-me-4.jpg", "blog/about-me-5.jpg", "blog/about-me-6.jpg", "blog/about-me-7.jpg"]}, {"id": "another-blog-ig", "title": "another blog ig.", "cover": "blog/november-1.jpg", "pages": ["blog/november-1.jpg", "blog/november-2.jpg", "blog/november-3.jpg", "blog/november-4.jpg", "blog/november-5.jpg", "blog/november-6.jpg", "blog/november-7.jpg", "blog/november-8.jpg", "blog/november-9.jpg"]}];
+var STATIC_POSTS = POSTS.slice(); /* Mia's posts; approved mod posts append below */
 var curPost = -1;
 var curPage = 0;
+/* mod blogs (cmd 9): approved mod posts from Firebase, my own submissions,
+   and whether one of my posts was already approved (then I publish direct). */
+var modPosts = [];
+var mySubs = {};
+var myTrusted = false;
+var newPages = []; /* data URLs of pictures picked in the new-post form */
 
 /* ---------- firebase (same project as the main site) ---------- */
 var firebaseConfig = {
@@ -293,11 +331,13 @@ function loadModLists() {
     var v = s.val() || {};
     modUids = {};
     for (var k in v) { if (v[k]) { modUids[k] = true; } }
+    refreshModBlogUI();
   }, function () {});
   db.ref("helpers").once("value", function (s) {
     var v = s.val() || {};
     helperUids = {};
     for (var k in v) { if (v[k]) { helperUids[k] = true; } }
+    refreshModBlogUI();
   }, function () {});
 }
 
@@ -319,9 +359,21 @@ function openPost(i) {
 function renderPage() {
   var post = POSTS[curPost];
   document.getElementById("blog-post-title").textContent = post.title;
+  var by = document.getElementById("blog-post-by");
+  if (by) { by.textContent = post.authorName ? ("by " + post.authorName) : ""; }
   document.getElementById("blog-page-count").textContent = "page " + (curPage + 1) + " of " + post.pages.length;
-  document.getElementById("blog-page-img").src = post.pages[curPage];
-  document.getElementById("blog-page-img").alt = post.title + " — page " + (curPage + 1);
+  var img = document.getElementById("blog-page-img");
+  var txt = document.getElementById("blog-page-text");
+  if (post.kind === "text") {
+    img.className = "hidden";
+    txt.className = "textpage";
+    txt.textContent = post.pages[curPage] || "";
+  } else {
+    txt.className = "textpage hidden";
+    img.className = "";
+    img.src = post.pages[curPage];
+    img.alt = post.title + " — page " + (curPage + 1);
+  }
   var prev = document.getElementById("blog-prev");
   var next = document.getElementById("blog-next");
   prev.className = "arrow" + (curPage <= 0 ? " off" : "");
@@ -445,6 +497,7 @@ function refreshAuthUI() {
     w.appendChild(out);
   }
   renderComments();
+  refreshModBlogUI();
 }
 document.getElementById("blog-signin-btn").onclick = function () {
   var u = document.getElementById("blog-user").value.trim().toLowerCase();
@@ -498,27 +551,285 @@ auth.onAuthStateChanged(function (user) {
 });
 refreshAuthUI();
 
+/* ---------- mod blogs (cmd 9) ---------- */
+/* Approved mod posts live in Firebase blogPosts and join Mia's static
+   posts in the same tile grid + arrow-flip reader. Text posts are split
+   into ~700-char text pages; picture posts use their uploaded pages
+   (data URLs, shrunk to 864x1080 at upload time). A mod's first post
+   goes to blogSubmissions (status 'pending') until chickn approves it
+   in the main site's mod dashboard; approval also sets
+   blogTrusted/<uid>, after which that mod publishes straight to
+   blogPosts. The post id doubles as the blogComments/<postId> key. */
+function textPages(text) {
+  var pages = [];
+  var t = String(text || "");
+  while (t.length > 0) {
+    var chunk = t.substring(0, 700);
+    if (t.length > 700) {
+      var cut = chunk.lastIndexOf("\n\n");
+      if (cut < 200) { cut = chunk.lastIndexOf(" "); }
+      if (cut > 200) { chunk = t.substring(0, cut); }
+    }
+    pages.push(chunk);
+    t = t.substring(chunk.length);
+  }
+  return pages.length ? pages : [""];
+}
+function loadBlogPosts() {
+  db.ref("blogPosts").once("value", function (snap) {
+    var v = snap.val() || {};
+    modPosts = [];
+    var keys = Object.keys(v);
+    keys.sort(function (a, b) { return (v[b].ts || 0) - (v[a].ts || 0); });
+    for (var i = 0; i < keys.length; i++) {
+      var p = v[keys[i]] || {};
+      if (!p.title) { continue; }
+      var post = { id: keys[i], title: p.title, authorName: p.authorName || "", kind: p.kind || "images", ts: p.ts || 0 };
+      if (post.kind === "text") {
+        post.pages = textPages(p.text || "");
+        post.cover = "";
+      } else {
+        post.pages = (p.pages || []).filter(function (u) { return typeof u === "string" && u.indexOf("data:image/") === 0; });
+        if (!post.pages.length) { continue; }
+        post.cover = post.pages[0];
+      }
+      modPosts.push(post);
+    }
+    POSTS = STATIC_POSTS.concat(modPosts);
+    buildTiles();
+  }, function () {});
+}
+function refreshModBlogUI() {
+  var addBtn = document.getElementById("blog-add-btn");
+  var form = document.getElementById("blog-add-form");
+  var subsBox = document.getElementById("blog-my-subs");
+  var note = document.getElementById("blog-review-note");
+  var show = !!myUid && canModerate();
+  addBtn.className = show ? "btn" : "btn hidden";
+  if (!show) {
+    form.className = "addblog hidden";
+    subsBox.className = "hidden";
+    note.className = "addblog hidden";
+    return;
+  }
+  if (isFounderUid(myUid)) {
+    myTrusted = true;
+    loadReviewNote();
+  } else {
+    note.className = "addblog hidden";
+    db.ref("blogTrusted/" + myUid).once("value", function (s) { myTrusted = !!s.val(); }, function () {});
+  }
+  loadMySubs();
+}
+function loadMySubs() {
+  db.ref("blogSubmissions").orderByChild("uid").equalTo(myUid).once("value", function (snap) {
+    mySubs = snap.val() || {};
+    renderMySubs();
+  }, function () {});
+}
+function renderMySubs() {
+  var box = document.getElementById("blog-my-subs");
+  box.innerHTML = "";
+  var keys = Object.keys(mySubs);
+  if (!keys.length) { box.className = "hidden"; return; }
+  box.className = "";
+  var h = document.createElement("h2");
+  h.textContent = "your blog posts";
+  box.appendChild(h);
+  keys.sort(function (a, b) { return (mySubs[b].ts || 0) - (mySubs[a].ts || 0); });
+  for (var i = 0; i < keys.length; i++) {
+    (function (sid) {
+      var s = mySubs[sid];
+      var row = document.createElement("div");
+      row.className = "subrow";
+      var t = document.createElement("b");
+      t.textContent = s.title || "(no title)";
+      row.appendChild(t);
+      var st = document.createElement("div");
+      st.textContent = s.status === "pending" ? "waiting for chickn to review your first post" : (s.status === "rejected" ? "chickn didn't approve this one" : String(s.status || ""));
+      row.appendChild(st);
+      if (s.status === "rejected") {
+        var del = document.createElement("span");
+        del.className = "cdel";
+        del.textContent = "delete";
+        del.onclick = function () { db.ref("blogSubmissions/" + sid).remove(); loadMySubs(); };
+        row.appendChild(del);
+      }
+      box.appendChild(row);
+    })(keys[i]);
+  }
+}
+function loadReviewNote() {
+  var note = document.getElementById("blog-review-note");
+  db.ref("blogSubmissions").orderByChild("status").equalTo("pending").once("value", function (snap) {
+    var v = snap.val() || {};
+    var n = Object.keys(v).length;
+    if (!n) { note.className = "addblog hidden"; return; }
+    note.className = "addblog";
+    note.innerHTML = "";
+    var p = document.createElement("p");
+    p.className = "note";
+    p.textContent = n + (n === 1 ? " mod blog post is" : " mod blog posts are") + " waiting for your review. open the mod dashboard on the main site to approve or reject.";
+    note.appendChild(p);
+    var a = document.createElement("a");
+    a.href = "index.html";
+    a.textContent = "open readium";
+    note.appendChild(a);
+  }, function () {});
+}
+/* shrink a picked picture to fit inside 864x1080 (Mia's blog page size)
+   and return a JPEG data URL. keeps RTDB writes small. */
+function downscaleImage(file) {
+  return new Promise(function (resolve, reject) {
+    var rd = new FileReader();
+    rd.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var scale = Math.min(1, 864 / im.width, 1080 / im.height);
+        var cw = Math.max(1, Math.round(im.width * scale));
+        var ch = Math.max(1, Math.round(im.height * scale));
+        var cv = document.createElement("canvas");
+        cv.width = cw; cv.height = ch;
+        var ctx = cv.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.drawImage(im, 0, 0, cw, ch);
+        var url = "";
+        try { url = cv.toDataURL("image/jpeg", 0.82); } catch (e) { reject(e); return; }
+        if (url.length > 700000) { reject(new Error("too big")); return; }
+        resolve(url);
+      };
+      im.onerror = function () { reject(new Error("bad image")); };
+      im.src = rd.result;
+    };
+    rd.onerror = function () { reject(new Error("can't read file")); };
+    rd.readAsDataURL(file);
+  });
+}
+document.getElementById("blog-add-btn").onclick = function () {
+  var f = document.getElementById("blog-add-form");
+  f.className = (f.className.indexOf("hidden") !== -1) ? "addblog" : "addblog hidden";
+  document.getElementById("blog-new-err").textContent = "";
+  document.getElementById("blog-new-ok").textContent = "";
+};
+document.getElementById("blog-new-cancel").onclick = function () {
+  document.getElementById("blog-add-form").className = "addblog hidden";
+};
+document.getElementById("blog-new-files").onchange = function () {
+  var files = this.files || [];
+  var err = document.getElementById("blog-new-err");
+  var prev = document.getElementById("blog-new-previews");
+  err.textContent = "";
+  prev.innerHTML = "";
+  newPages = [];
+  if (files.length > 9) { err.textContent = "up to 9 pictures, please."; this.value = ""; return; }
+  var list = [];
+  for (var i = 0; i < files.length; i++) { list.push(files[i]); }
+  Promise.all(list.map(function (f) { return downscaleImage(f); })).then(function (urls) {
+    newPages = urls;
+    for (var j = 0; j < urls.length; j++) {
+      var im = document.createElement("img");
+      im.src = urls[j];
+      im.style.cssText = "max-width:220px;height:auto;display:block;border:2px solid #111111;margin:6px 0;";
+      prev.appendChild(im);
+    }
+  }).catch(function () {
+    err.textContent = "one of those pictures couldn't be used — try a JPG or PNG under 1 MB.";
+    newPages = [];
+    prev.innerHTML = "";
+  });
+};
+document.getElementById("blog-new-submit").onclick = function () {
+  var err = document.getElementById("blog-new-err");
+  var ok = document.getElementById("blog-new-ok");
+  err.textContent = ""; ok.textContent = "";
+  if (!myUid || !canModerate()) { err.textContent = "only mods can post blogs."; return; }
+  var title = document.getElementById("blog-new-title").value.trim();
+  if (!title) { err.textContent = "give your post a title first."; return; }
+  if (title.length > 60) { err.textContent = "keep the title under 60 characters."; return; }
+  if (filterHit(title)) { err.textContent = "keep it clean!"; return; }
+  var text = document.getElementById("blog-new-text").value.trim();
+  var useImages = newPages.length > 0;
+  if (useImages) {
+    if (filterHit(text)) { err.textContent = "keep it clean!"; return; }
+  } else {
+    if (!text) { err.textContent = "type your post, or pick some pictures."; return; }
+    if (text.length > 6000) { err.textContent = "keep it under 6000 characters."; return; }
+    if (filterHit(text)) { err.textContent = "keep it clean!"; return; }
+  }
+  var btn = document.getElementById("blog-new-submit");
+  btn.disabled = true;
+  var finish = function (msg) {
+    btn.disabled = false;
+    ok.textContent = msg;
+    document.getElementById("blog-new-title").value = "";
+    document.getElementById("blog-new-text").value = "";
+    document.getElementById("blog-new-files").value = "";
+    document.getElementById("blog-new-previews").innerHTML = "";
+    newPages = [];
+    loadMySubs();
+    loadBlogPosts();
+  };
+  if (myTrusted || isFounderUid(myUid)) {
+    /* trusted: publish straight to blogPosts (rules check blogTrusted). */
+    var key = db.ref("blogPosts").push().key;
+    var post = { id: key, title: title, authorUid: myUid, authorName: myName, kind: useImages ? "images" : "text", ts: Date.now(), approvedBy: myUid };
+    if (useImages) { post.pages = newPages; post.cover = newPages[0]; }
+    else { post.text = text; }
+    db.ref("blogPosts/" + key).set(post, function (e) {
+      if (e) { btn.disabled = false; err.textContent = "couldn't post. try again."; return; }
+      finish("your post is live!");
+    });
+  } else {
+    /* first post: goes to the review queue for chickn. */
+    var sub = { uid: myUid, name: myName, title: title, kind: useImages ? "images" : "text", ts: Date.now(), status: "pending" };
+    if (useImages) { sub.pages = newPages; sub.cover = newPages[0]; }
+    else { sub.text = text; }
+    db.ref("blogSubmissions").push(sub, function (e) {
+      if (e) { btn.disabled = false; err.textContent = "couldn't send. try again."; return; }
+      finish("sent to chickn for review — she'll check your first post before it goes live.");
+    });
+  }
+};
+
 // build the tiles
-(function () {
+function buildTiles() {
   var list = document.getElementById("blog-tile-list");
+  list.innerHTML = "";
   for (var i = 0; i < POSTS.length; i++) {
     (function (idx) {
       var post = POSTS[idx];
       var tile = document.createElement("div");
       tile.className = "tile";
-      var img = document.createElement("img");
-      img.src = post.cover;
-      img.alt = post.title;
+      if (post.cover) {
+        var img = document.createElement("img");
+        img.src = post.cover;
+        img.alt = post.title;
+        tile.appendChild(img);
+      } else {
+        /* text post: no cover image — show the start of the text instead */
+        var cv = document.createElement("div");
+        cv.className = "covertext";
+        cv.textContent = (post.pages && post.pages[0]) ? String(post.pages[0]).substring(0, 120) : "";
+        tile.appendChild(cv);
+      }
       var t = document.createElement("div");
       t.className = "t";
       t.textContent = post.title;
-      tile.appendChild(img);
       tile.appendChild(t);
+      if (post.authorName) {
+        var by = document.createElement("div");
+        by.className = "by";
+        by.textContent = "by " + post.authorName;
+        tile.appendChild(by);
+      }
       tile.onclick = function () { openPost(idx); };
       list.appendChild(tile);
     })(i);
   }
-})();
+}
+buildTiles();
+loadBlogPosts();
 </script>
 </body>
 </html>
