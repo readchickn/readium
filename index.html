@@ -6300,6 +6300,7 @@ body.colorsoft .feast-btn, body.colorsoft .event-btn { background-image: none !i
     if (!SNAKE_SPEEDS[name]) { return; }
     snakeBaseSpeed = SNAKE_SPEEDS[name];
     try { localStorage.setItem("readium_snake_speed", name); } catch (e) {}
+    backupSetting("readium_snake_speed", name);
     snakeSpeed = snakeBaseSpeed;
     // changing speed mid-game takes effect right away: restart the
     // interval with the new speed instead of waiting for the next food.
@@ -6333,6 +6334,7 @@ body.colorsoft .feast-btn, body.colorsoft .event-btn { background-image: none !i
     try { cb.checked = localStorage.getItem("readium_snake_walls") === "1"; } catch (e) {}
     cb.onchange = function () {
       try { localStorage.setItem("readium_snake_walls", cb.checked ? "1" : "0"); } catch (e) {}
+      backupSetting("readium_snake_walls", cb.checked ? "1" : "0");
     };
   })();
   document.getElementById("snake-back-btn").onclick = function () {
@@ -8044,6 +8046,7 @@ function lhWbInit() {
     if (parts[0] && parts[0].indexOf("pin.it") !== -1) { msg.textContent = "short pin.it links can't embed — use 'open on pinterest' for those."; return; }
     pinCurrentUrl = url;
     if (saveIt) { try { localStorage.setItem("pinterest_last_url", url); } catch (e) {} }
+    if (saveIt) { backupSetting("pinterest_last_url", url); }
     var isBoard = parts.length >= 3;
     box.innerHTML = "";
     var a = document.createElement("a");
@@ -9661,6 +9664,7 @@ function lhWbInit() {
   document.getElementById("hood-sort").onchange = function () {
     hoodSort = this.value;
     try { localStorage.setItem("readium_hood_sort", hoodSort); } catch (e) {}
+    backupSetting("readium_hood_sort", hoodSort);
     hoodRenderFeed();
   };
   document.getElementById("hood-input").onkeydown = function (e) {
@@ -21903,7 +21907,7 @@ function alcRenderRecipes() {
         db.ref("userSettings/" + auth.currentUser.uid).once("value", function (snap) {
           var cloud = snap.val();
           if (!cloud) return;
-          var keys = ["readium_theme", "readium_pastel", "readium_fontsize", "readium_clock24", "readium_tz", "readium_sendOnEnter", "readium_online_list", "readium_sidebar", "readium_sidebar_c", "readium_pinnedApps"];
+          var keys = ["readium_theme", "readium_pastel", "readium_fontsize", "readium_clock24", "readium_tz", "readium_sendOnEnter", "readium_online_list", "readium_sidebar", "readium_sidebar_c", "readium_pinnedApps", "readium_snake_speed", "readium_snake_walls", "readium_hood_sort", "pinterest_last_url"];
           var restored = false;
           for (var i = 0; i < keys.length; i++) {
             var k = keys[i];
