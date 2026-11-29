@@ -1901,6 +1901,7 @@ body.colorsoft .lh-note-date { color:#a08ba0; }
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <h2>nov 28, 2026</h2>
+    <p><b>changelog notifications</b> — when the changelog changes, you get a little popup the next time you're on here. tap it to read what's new.</p>
     <p><b>emojis are pictures now</b> — Kindles can't show color emoji, so reactions, the sidebar icons, the november games, and emoji in chat messages now show as little pictures instead of blank boxes. the pictures are Twemoji art (CC-BY 4.0, twitter/twemoji on GitHub). reactions still save the same way, so old reactions still work.</p>
     <p><b>XP cap removed</b> — your XP total can now go past 1,000,000.</p>
     <p><b>Verified star for moderators</b> — Moderators now have a blue verified star next to their username and bio.</p>
@@ -3712,6 +3713,7 @@ body.colorsoft .lh-note-date { color:#a08ba0; }
     // load now, not just once per sign-in — lastSeenAt is the gate, so
     // it only shows when something is actually new.
     checkWhatYouMissed();
+    checkChangelogNotif();
   }
   document.getElementById("msgs-home-btn").onclick = goHome;
   document.getElementById("chat-home-btn").onclick = goHome;
@@ -4254,6 +4256,29 @@ body.colorsoft .lh-note-date { color:#a08ba0; }
       if (!found) { msg.textContent = "no matches. they need to log in at least once first."; }
     });
   };
+  /* ---------- changelog notifications (2026-11-28, muse command) ----------
+     The changelog is hardcoded HTML in #log-entries, so there is no server
+     version to watch. Bump CHANGELOG_VERSION every time a new entry is
+     added to the changelog (use the entry date, e.g. "2026-11-28"; add a
+     letter suffix like "2026-11-28-b" if a second entry lands the same
+     day). On home load, anyone whose saved version is older gets a toast
+     that opens the changelog, then their saved version updates — so each
+     user is told once per changelog change, the next time they are online.
+     The seen version lives in localStorage and is backed up to
+     userSettings like the other preferences, so it survives a Kindle
+     localStorage wipe. */
+  var CHANGELOG_VERSION = "2026-11-28";
+  function checkChangelogNotif() {
+    try {
+      if (!myUid()) { return; }
+      var seen = null;
+      try { seen = localStorage.getItem("readium_changelog_seen"); } catch (e) {}
+      if (seen === CHANGELOG_VERSION) { return; }
+      try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
+      backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
+      notify("changelog updated!", "new: changelog notifications, emojis are pictures now, the XP cap is gone, and more. tap to read it.", function () { showScreen("log-screen"); });
+    } catch (e) {}
+  }
   function checkWhatYouMissed() {
     var uid = myUid();
     if (!uid) { return; }
@@ -22903,7 +22928,7 @@ function alcRenderRecipes() {
         db.ref("userSettings/" + auth.currentUser.uid).once("value", function (snap) {
           var cloud = snap.val();
           if (!cloud) return;
-          var keys = ["readium_theme", "readium_pastel", "readium_fontsize", "readium_clock24", "readium_tz", "readium_sendOnEnter", "readium_online_list", "readium_sidebar", "readium_sidebar_c", "readium_pinnedApps", "readium_snake_speed", "readium_snake_walls", "readium_hood_sort", "pinterest_last_url"];
+          var keys = ["readium_theme", "readium_pastel", "readium_fontsize", "readium_clock24", "readium_tz", "readium_sendOnEnter", "readium_online_list", "readium_sidebar", "readium_sidebar_c", "readium_pinnedApps", "readium_snake_speed", "readium_snake_walls", "readium_hood_sort", "pinterest_last_url", "readium_changelog_seen"];
           var restored = false;
           for (var i = 0; i < keys.length; i++) {
             var k = keys[i];
@@ -22931,6 +22956,7 @@ function alcRenderRecipes() {
       startPresence();
       checkXpGrants();
       checkWhatYouMissed();
+      checkChangelogNotif();
       closeSignin();
       var startHash = "";
       try { startHash = String(window.location.hash || "").replace("#", ""); } catch (e3) {}
