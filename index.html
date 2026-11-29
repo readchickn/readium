@@ -1837,6 +1837,7 @@ body.colorsoft .feast-btn, body.colorsoft .event-btn { background-image: none !i
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <h2>nov 28, 2026</h2>
+    <p><b>XP cap removed</b> — your XP total can now go past 1,000,000.</p>
     <p><b>Verified star for moderators</b> — Moderators now have a blue verified star next to their username and bio.</p>
     <p><b>support readium</b> — the donate via Ko-fi button is gone; the Venmo shop is still there.</p>
     <p><b>settings now stay after logout</b> — your theme, pastel on/off, text size, sidebar, pinned apps, and game settings (snake speed/walls, neighborhood sort, last Pinterest link) now save to your account and come back when you sign in again, even on a different device or after the browser forgets them.</p>
@@ -12594,7 +12595,7 @@ function changeXp(uid, n) {
   if (!uid || !n) { return; }
   db.ref("xp/" + uid).transaction(function (cur) {
     var v = (cur && typeof cur.xp === "number") ? cur.xp : 0;
-    return { xp: Math.min(1000000, Math.max(0, v + n)) };
+    return { xp: Math.max(0, v + n) };
   });
   var now2 = new Date();
   if (n > 0) {
