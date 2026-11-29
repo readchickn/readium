@@ -1,0 +1,21 @@
+name: Replace index.html (temporary)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  replace-index:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace index.html
+        run: |
+          cp index-verified-mods8.html index.html
+          rm index-verified-mods8.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html index-verified-mods8.html
+          git commit -m "Remove XP cap"
+          git push
