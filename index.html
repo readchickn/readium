@@ -1922,7 +1922,7 @@ body.colorsoft .lh-note-date { color:#a08ba0; }
 <h2>nov 13, 2026</h2>
     <p><b>console warning</b> — if you open the browser console now, it warns you never to paste code there. pasted code runs as your account, so anyone telling you to paste something is trying to hack you. readium staff will never ask you to paste code.</p>
     <p><b>deny is instant now</b> — in the account review tile, tapping deny bans the account right away, with no confirmation popup first. same for denying a ban appeal.</p>
-    <p><b>muse commands are private now</b> — only the founders can read the muse commands or mark them done. before, any logged-in user could read them.</p>
+    <p><b>commands are private now</b> — only the founders can read the commands or mark them done. before, any logged-in user could read them.</p>
 <h2>nov 10, 2026</h2>
     <p><b>see who's following you</b> — your profile now has a followers list under the people you follow, so you can see who's following you. tapping someone's profile also shows how many followers they have.</p>
     <p><b>account review</b> — the mod dashboard has a new account review tile. mods can go through every account one at a time, see their bio and join date, and accept, deny, or flag them. denied accounts are banned, and flagged ones go in their own list to look at later.</p>
@@ -1935,7 +1935,7 @@ body.colorsoft .lh-note-date { color:#a08ba0; }
     <p><b>mods can delete rooms</b> — mods (and chickn) now get a "delete this room" button inside any room except #general. it asks first, then removes the room, its listing, and its pins.</p>
     <p><b>public rooms: one every 5 hours</b> — you can only make a public room once every 5 hours now, so the room list doesn't fill up with spam. private rooms are unlimited, and mods aren't limited.</p>
     <p><b>report rooms</b> — every room now has a "report this room" button. room reports show up in the mod dashboard, where mods can jump to the room or delete it.</p>
-    <p><b>muse box fix</b> — what you type in the muse box now always shows up: the text is always visible, your command appears in the list the second you send it, and the list refreshes itself while you're looking at it.</p>
+    <p><b>command box fix</b> — what you type in the command box now always shows up: the text is always visible, your command appears in the list the second you send it, and the list refreshes itself while you're looking at it.</p>
     <p><b>pinterest username + zoom</b> — in the pinterest app you can just type a username and it fills in the link for you (like mia → pinterest.com/mia/). there are also zoom in / zoom out buttons so you can see pins up close.</p>
     <p><b>mod dashboard tiles</b> — the mod dashboard used to be one long scrolling list. now it opens on a grid of tiles: stats, find user, give xp, reports, DM reports, banned users, moderators, mod helpers, and applications. tap a tile to open just that part, and "back to dashboard" takes you back to the tiles.</p>
 <h2>nov 9, 2026</h2>
@@ -1945,7 +1945,7 @@ body.colorsoft .lh-note-date { color:#a08ba0; }
     <p><b>ToT reaction</b> — you can now react with ToT on chat messages, next to :3 and the rest.</p>
     <p><b>pinterest navigation</b> — paste any pinterest board or profile link in the box at the top to load it here, and "open on pinterest" now opens the full site at the board you're looking at, logged in as you. pinterest itself blocks embedding its whole site, so boards and profiles still load one at a time here.</p>
     <p><b>solitaire stuck warning + hint button</b> — if a game runs out of moves, it now says so instead of leaving you guessing. the new hint button points out a move you can make (and highlights the card) when you're stuck.</p>
-    <p><b>muse text box always visible</b> — the command box on the muse screen now stays pinned at the bottom of the screen, so a long command history can't push it out of view.</p>
+    <p><b>command box always visible</b> — the command box now stays pinned at the bottom of the screen, so a long command history can't push it out of view.</p>
     <p><b>chat sidebar</b> — inside any chat, tap "☰ rooms" or "☰ chats" at the top to open a list of all your rooms or DM chats and jump straight to another one without going back first. it remembers if you left it open.</p>
     <p><b>DM menu</b> — inside a DM, tap "⋮ menu" in the top corner to star the chat (starred chats stay at the top), block or unblock the person, report the DM, or view their profile.</p>
     <p><b>smaller text everywhere</b> — the whole site is smaller now: buttons, headings, and messages all take up less room, so a lot more messages fit on screen at once in chat. the small/large text options in settings still work on top of this.</p>
@@ -2062,7 +2062,7 @@ body.colorsoft .lh-note-date { color:#a08ba0; }
     <p><b>DM requests</b> — better error messages when sending requests.</p>
     <p><b>bug check</b> — fixed fullscreen crash, poll dot, chess save/load, clock, logout button, dashboard feedback.</p>
     <p><b>apps grid</b> — all-apps screen now shows apps in a 2-column grid.</p>
-    <p><b>apps grid fix</b> — the grid was wrapping into a single list on some browsers; buttons are now proper tiles in 2 columns, and the muse button stays hidden for non-founders.</p>
+    <p><b>apps grid fix</b> — the grid was wrapping into a single list on some browsers; buttons are now proper tiles in 2 columns, and the founder button stays hidden for non-founders.</p>
     <h2>oct 14, 2026</h2>
     <p><b>22-item update</b> — dark mode, polls app, critter catch, store redesign, solitaire, and more!</p>
     <h2>oct 13, 2026</h2>
@@ -4256,7 +4256,7 @@ body.colorsoft .lh-note-date { color:#a08ba0; }
       if (!found) { msg.textContent = "no matches. they need to log in at least once first."; }
     });
   };
-  /* ---------- changelog notifications (2026-11-28, muse command) ----------
+  /* ---------- changelog notifications (2026-11-28) ----------
      The changelog is hardcoded HTML in #log-entries, so there is no server
      version to watch. Bump CHANGELOG_VERSION every time a new entry is
      added to the changelog (use the entry date, e.g. "2026-11-28"; add a
