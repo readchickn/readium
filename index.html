@@ -1839,7 +1839,7 @@ body.colorsoft .feast-btn, body.colorsoft .event-btn { background-image: none !i
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <h2>nov 28, 2026</h2>
-    <p><b>verified star for mango</b> — mango now shows a gold verified star next to her name everywhere, just like the founders' checkmark but a star: chat, profiles, leaderboards, dms, neighborhood, polls, and suggestions.</p>
+    <p><b>verified star for moderators</b> — every moderator now shows a gold verified star next to their name everywhere, just like the founders' checkmark but a star: chat, profiles, leaderboards, dms, neighborhood, polls, and suggestions. founders keep the blue checkmark.</p>
 <h2>nov 25, 2026</h2>
     <p><b>outbreak</b> — new game! you are a virus. infect the whole world before the cure is finished. pick a virus type, name it, pick where patient zero starts, then tap next day to spread and spend DNA on upgrades. three difficulties, saves on your device, with a personal best.</p>
 
@@ -3242,15 +3242,16 @@ body.colorsoft .feast-btn, body.colorsoft .event-btn { background-image: none !i
   function appendFounderCheck(el, uid, name) {
     if (el && isFounderName(name, uid)) { el.appendChild(founderCheckEl()); }
   }
-  /* VERIFIED STAR: gold star for mango (a moderator, NOT a founder, so she
-     gets her own mark instead of the founder checkmark). Same placement as
-     the founder check: next to the name everywhere. Matched by exact UID
-     first, and by exact username (mango) where a record carries no UID. */
-  var VERIFIED_UIDS = ["IJLskVO9xxZKBOtiF2cTzYtPiiP2"]; // mango
-  function isVerifiedUid(uid) { return !!uid && VERIFIED_UIDS.indexOf(uid) !== -1; }
+  /* VERIFIED STAR: gold star for every moderator (NOT founders — they keep
+     the blue checkmark — and NOT helpers). Same placement as the founder
+     check: next to the name everywhere. A moderator is anyone in the
+     Firebase mods node, so the star follows automatically when Mia adds or
+     removes a mod, with no code change. Where a record carries no UID, the
+     name is looked up in usersByName first. */
   function isVerifiedName(name, uid) {
-    if (isVerifiedUid(uid)) { return true; }
-    return String(name || "").toLowerCase() === "mango";
+    if (uid) { return isModUid(uid) && !isFounderUid(uid); }
+    var r = usersByName[String(name || "").toLowerCase()];
+    return !!(r && r.uid && isModUid(r.uid) && !isFounderUid(r.uid));
   }
   function verifiedStarEl() {
     var s = document.createElement("span");
