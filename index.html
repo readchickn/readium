@@ -2805,11 +2805,13 @@ body.colorsoft .feast-btn, body.colorsoft .event-btn { background-image: none !i
   document.getElementById("set-sidebar-toggle").onclick = function () {
     var on = !isSidebarOn();
     try { localStorage.setItem("readium_sidebar", on ? "1" : "0"); } catch (e) {}
+    backupSetting("readium_sidebar", on ? "1" : "0");
     updateSidebar();
   };
   document.getElementById("sn-toggle").onclick = function () {
     var c = !isSidebarCollapsed();
     try { localStorage.setItem("readium_sidebar_c", c ? "1" : "0"); } catch (e) {}
+    backupSetting("readium_sidebar_c", c ? "1" : "0");
     updateSidebar();
   };
   document.getElementById("sn-home").onclick = function () { goHome(); };
@@ -3125,6 +3127,8 @@ body.colorsoft .feast-btn, body.colorsoft .event-btn { background-image: none !i
       try { applyTheme(); } catch (e2) {}
       try { applyPastel(); } catch (e2) {}
       try { applyFontSize(); } catch (e2) {}
+      try { updateSidebar(); } catch (e2) {}
+      try { renderPinnedHome(); } catch (e2) {}
     } catch (e) {}
   }
   // backup a setting to Firebase cloud
@@ -3618,6 +3622,7 @@ body.colorsoft .feast-btn, body.colorsoft .event-btn { background-image: none !i
   }
   function setPinnedApps(arr) {
     try { localStorage.setItem("readium_pinnedApps", JSON.stringify(arr)); } catch (e) {}
+    backupSetting("readium_pinnedApps", JSON.stringify(arr));
     renderPinnedHome();
   }
   function isPinned(appId) {
@@ -21898,7 +21903,7 @@ function alcRenderRecipes() {
         db.ref("userSettings/" + auth.currentUser.uid).once("value", function (snap) {
           var cloud = snap.val();
           if (!cloud) return;
-          var keys = ["readium_theme", "readium_pastel", "readium_fontsize", "readium_clock24", "readium_tz", "readium_sendOnEnter", "readium_online_list"];
+          var keys = ["readium_theme", "readium_pastel", "readium_fontsize", "readium_clock24", "readium_tz", "readium_sendOnEnter", "readium_online_list", "readium_sidebar", "readium_sidebar_c", "readium_pinnedApps"];
           var restored = false;
           for (var i = 0; i < keys.length; i++) {
             var k = keys[i];
