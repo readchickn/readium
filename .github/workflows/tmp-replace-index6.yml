@@ -9,4 +9,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Replace index.html
-        run: cp index-changelog-clean.html index.html && rm index-changelog-clean.html && git config user.name "github-actions[bot]" && git config user.email "github-actions[bot]@users.noreply.github.com" && git add index.html index-changelog-clean.html && git commit -m "Changelog: remove muse mentions" && git push
+        run: |
+          cp index-changelog-clean.html index.html && rm index-changelog-clean.html && git config user.name "github-actions[bot]" && git config user.email "github-actions[bot]@users.noreply.github.com" && git add index.html index-changelog-clean.html && git commit -m "Changelog: remove muse mentions" && git push
