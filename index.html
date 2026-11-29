@@ -521,6 +521,13 @@
   #side-nav .sn-lab { display: block; font-size: 10px; line-height: 1.1; }
   #side-nav.sb-collapsed button { display: none; }
   #side-nav.sb-collapsed button#sn-toggle { display: inline-block; }
+  /* (2026-11-29, museCmds -P7_VAEJL2ufQ1QVkm6W) the fixed bottom bar used to
+     cover the last rows of the page -- e.g. the last user on the online
+     list -- even when collapsed. Reserve its height at the bottom of the
+     page while it is on, so the last row can scroll up above it. */
+  body.sb-on { padding-bottom: 68px; }
+  body.sb-on.sb-collapsed { padding-bottom: 48px; }
+  body.chat-full-on.sb-on { padding-bottom: 0; }
   body.sb-on { padding-bottom: 62px; }
   body.dark #side-nav { background: #1a1a1a; border-top-color: #555555; }
   .section-body { border: 3px solid #111111; padding: 12px; margin-bottom: 8px; }
@@ -1585,6 +1592,11 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     <button id="delete-account-btn" class="secondary">delete my account</button>
     <p id="delete-acct-msg" style="font-size:16px"></p>
   </div>
+  <button id="set-sec-logins" class="secondary section-head">login history +</button>
+  <div id="set-body-logins" class="hidden section-body">
+    <p style="font-size:16px">Every time you log in, the day and time are saved here. Newest first.</p>
+    <div id="login-history-list"><p>loading...</p></div>
+  </div>
   <button id="settings-back-btn" class="secondary">back</button>
 </div>
 
@@ -1950,6 +1962,10 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <h1>changelog</h1>
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
+<h2>nov 29, 2026</h2>
+    <p><b>login history</b> — settings has a new login history list showing the day and time of each of your logins, newest first.</p>
+    <p><b>send a suggestion to muse</b> — on any suggestion, chickn now has a "send to muse" button that drops it straight into the muse command queue.</p>
+    <p><b>sidebar no longer covers the bottom of the screen</b> — the bottom quick-nav bar used to hide the last row (like the last user on the online list), even when collapsed. the page now leaves room for it.</p>
 <h2>nov 28, 2026</h2>
     <p><b>changelog notifications</b> — when the changelog changes, you get a little popup the next time you're on here. tap it to read what's new.</p>
     <p><b>emojis are pictures now</b> — Kindles can't show color emoji, so reactions, the sidebar icons, the november games, and emoji in chat messages now show as little pictures instead of blank boxes. the pictures are Twemoji art (CC-BY 4.0, twitter/twemoji on GitHub). reactions still save the same way, so old reactions still work.</p>
@@ -3165,6 +3181,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       try { nav.classList.toggle("sb-collapsed", collapsed); } catch (e) {}
     }
     try { document.body.classList.toggle("sb-on", on); } catch (e) {}
+    try { document.body.classList.toggle("sb-collapsed", collapsed); } catch (e) {}
     var tgl = document.getElementById("set-sidebar-toggle");
     if (tgl) { tgl.textContent = "sidebar: " + (on ? "on" : "off"); }
     var st = document.getElementById("sn-toggle");
@@ -3673,7 +3690,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     if (password.length < 6) { showError("Password must be at least 6 characters."); return; }
     auth.createUserWithEmailAndPassword(loginEmail(username), password)
       .then(function (cred) { return cred.user.updateProfile({ displayName: username }); })
-      .then(function () { ensureUserRecord(); afterAuth(); })
+      .then(function () { ensureUserRecord(); recordLoginHistory(); afterAuth(); })
       .catch(function (err) { showError(friendlyAuthError(err)); });
   };
 
@@ -3684,7 +3701,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     if (!validUsername(username)) { showError("Enter your username (3-20 characters)."); return; }
     if (!password) { showError("Enter your password."); return; }
     auth.signInWithEmailAndPassword(loginEmail(username), password)
-      .then(function () { ensureUserRecord(); afterAuth(); })
+      .then(function () { ensureUserRecord(); recordLoginHistory(); afterAuth(); })
       .catch(function (err) { showError(friendlyAuthError(err)); });
   };
 
@@ -3846,6 +3863,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   document.getElementById("set-sec-pins").onclick = function () { setSectionToggle("pins", "pin apps"); renderPinList(); };
   document.getElementById("set-sec-enter").onclick = function () { setSectionToggle("enter", "send on enter"); };
   document.getElementById("set-sec-acct").onclick = function () { setSectionToggle("acct", "account"); };
+  document.getElementById("set-sec-logins").onclick = function () { setSectionToggle("logins", "login history"); loadLoginHistory(); };
   document.getElementById("delete-account-btn").onclick = function () {
     var u = auth.currentUser;
     var msg = document.getElementById("delete-acct-msg");
@@ -4362,7 +4380,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-11-28";
+  var CHANGELOG_VERSION = "2026-11-29";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -4371,7 +4389,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "new: changelog notifications, emojis are pictures now, the XP cap is gone, and more. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "new: login history in settings, send suggestions to muse, and the sidebar no longer covers the bottom of the screen. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
@@ -14057,6 +14075,64 @@ function grantXp(n, key, cooldownMs) {
   lsSet(k, String(Date.now()));
   changeXp(u.uid, n * xpBoostMult());
 }
+/* ---------- login history (2026-11-29, museCmds -P7_Sc5NsrUJhAozF6e0) ----------
+   Every explicit sign-in saves {at} under users/<uid>/loginHistory. The live
+   rules already let the owner write there (users/$uid is owner-only and its
+   validate only requires name+at), so no rules change is needed. Kept to the
+   last 30 entries; settings shows the last 20, newest first, day + time in
+   the saved timezone (same clock setting as the message stamps). */
+function recordLoginHistory() {
+  var me = myUid();
+  if (!me) { return; }
+  try {
+    var ref = db.ref("users/" + me + "/loginHistory");
+    ref.once("value", function (snap) {
+      var v = snap.val() || {};
+      var keys = Object.keys(v);
+      if (keys.length >= 30) {
+        keys.sort(function (a, b) { return (v[a].at || 0) - (v[b].at || 0); });
+        for (var i = 0; i <= keys.length - 30; i++) {
+          try { ref.child(keys[i]).remove(); } catch (e) {}
+        }
+      }
+      ref.push({ at: Date.now() });
+    });
+  } catch (e) {}
+}
+function fmtLoginDay(ts) {
+  try {
+    var tz = null;
+    try { tz = localStorage.getItem("readium_tz"); } catch (e) {}
+    var opts = { weekday: "short", month: "short", day: "numeric", year: "numeric" };
+    if (tz) { opts.timeZone = tz; }
+    return new Date(ts).toLocaleDateString([], opts);
+  } catch (e2) {
+    return new Date(ts).toDateString();
+  }
+}
+function loadLoginHistory() {
+  var box = document.getElementById("login-history-list");
+  if (!box) { return; }
+  var me = myUid();
+  if (!me) { box.innerHTML = "<p>log in to see your login history.</p>"; return; }
+  box.innerHTML = "<p>loading...</p>";
+  try {
+    db.ref("users/" + me + "/loginHistory").orderByChild("at").limitToLast(20).once("value", function (snap) {
+      var v = snap.val() || {};
+      var keys = Object.keys(v);
+      keys.sort(function (a, b) { return (v[b].at || 0) - (v[a].at || 0); });
+      if (!keys.length) { box.innerHTML = "<p>no logins recorded yet — your next login will show up here.</p>"; return; }
+      box.innerHTML = "";
+      for (var i = 0; i < keys.length; i++) {
+        var at = (v[keys[i]] || {}).at || 0;
+        var p = document.createElement("p");
+        p.style.cssText = "font-size:16px;margin:4px 0;";
+        p.textContent = fmtLoginDay(at) + " \u2014 " + fmtClockTime(at);
+        box.appendChild(p);
+      }
+    }, function () { box.innerHTML = "<p>couldn't load login history.</p>"; });
+  } catch (e) { box.innerHTML = "<p>couldn't load login history.</p>"; }
+}
 /* ---------- login streaks (2026-11-25, suggestion #1) ----------
    A streak day counts when you log in AND send at least one chat message
    (room chat or DM — both go through sendMessage). Stored in Firebase
@@ -22225,6 +22301,22 @@ function alcRenderRecipes() {
         };
         row.appendChild(ro);
       }
+    }
+    if (isFounderUid(myUid())) {
+      var museBtn = document.createElement("button");
+      museBtn.className = "mini secondary";
+      museBtn.textContent = "send to muse";
+      museBtn.title = "send this suggestion to the muse command queue";
+      museBtn.onclick = function () {
+        var cmd = { text: s.text || "", at: Date.now(), status: "pending", by: displayName() };
+        db.ref("museCmds").push(cmd, function (err) {
+          if (err) { flashNotice("couldn't send that to muse. try again."); return; }
+          museBtn.textContent = "sent to muse!";
+          museBtn.disabled = true;
+          flashNotice("sent to muse");
+        });
+      };
+      row.appendChild(museBtn);
     }
     wrap.appendChild(row);
     wrap.appendChild(cdiv);
