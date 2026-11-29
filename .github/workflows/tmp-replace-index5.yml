@@ -1,0 +1,23 @@
+name: tmp-replace-index5
+
+on:
+  workflow_dispatch:
+
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace files
+        run: |
+          cp index-cmds-batch-g.html index.html
+          cp blog-new.html blog.html
+          cp christmas-logo-slow.gif christmas-logo.gif
+          rm index-cmds-batch-g.html blog-new.html christmas-logo-slow.gif
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html blog.html christmas-logo.gif index-cmds-batch-g.html blog-new.html christmas-logo-slow.gif
+          git commit -m "All 12 muse commands, mod blogs, slow logo"
+          git push
