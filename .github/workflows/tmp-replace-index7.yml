@@ -1,0 +1,13 @@
+name: tmp-replace-index7
+on:
+  workflow_dispatch:
+jobs:
+  replace-index:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace index.html with fishing build
+        run: |
+          cp index-fishing-main.html index.html && rm index-fishing-main.html && git config user.name "github-actions[bot]" && git config user.email "github-actions[bot]@users.noreply.github.com" && git add index.html index-fishing-main.html && git commit -m "Add Fishing game to main site" && git push
