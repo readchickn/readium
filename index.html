@@ -914,21 +914,33 @@ body.colorsoft #event-screen h1, body.colorsoft #event-countdown, body.colorsoft
 body.colorsoft #event-screen .team-row, body.colorsoft #event-screen .board-row { color: #5a4a5a !important; }
 body.colorsoft #event-screen .team-row.me, body.colorsoft #event-screen .board-row.me { background: #fdeeda !important; }
 body.colorsoft .feast-btn, body.colorsoft .event-btn { background-image: none !important; background: #fbcfe8 !important; color: #6b2d4d !important; text-shadow: none !important; }
-/* ---------- apple-notes-style notes (2026-11-28, museCmds cmd2) ---------- */
-#lh-notes-list .lh-note-row { display:block; width:100%; text-align:left; background:#ffffff; border:2px solid #f3c6dd; border-radius:14px; padding:10px 12px; margin:8px 0; cursor:pointer; box-sizing:border-box; }
-#lh-notes-list .lh-note-row:hover { background:#fff8fb; }
-.lh-note-title { font-size:17px; font-weight:bold; color:#111111; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.lh-note-snippet { font-size:15px; color:#666666; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.lh-note-date { font-size:13px; color:#999999; margin-top:2px; }
+/* ---------- notes, blog tile-grid layout (2026-11-28) ----------
+   Tile grid + arrow-flip reader, mirroring the blog (blog.html):
+   200px tiles, 3px border, cover text on top, bold centered title,
+   date below; arrows flip between notes instead of going back. */
+#lh-notes-list { display:flex; flex-wrap:wrap; gap:12px; margin:8px 0; }
+.lh-note-tile { width:200px; border:3px solid #f3c6dd; border-radius:14px; background:#ffffff; cursor:pointer; box-sizing:border-box; overflow:hidden; }
+.lh-note-tile:hover { background:#fff8fb; }
+.lh-note-cover { width:100%; height:250px; box-sizing:border-box; padding:12px; font-size:15px; line-height:1.4; overflow:hidden; border-bottom:3px solid #f3c6dd; color:#666666; overflow-wrap:break-word; }
+.lh-note-title { font-size:18px; font-weight:bold; color:#111111; padding:8px 8px 0 8px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lh-note-date { font-size:14px; color:#999999; padding:0 8px 8px 8px; text-align:center; }
+#lh-notes-viewer { display:flex; align-items:center; gap:4px; width:100%; box-sizing:border-box; }
+#lh-notes-viewer #lh-notes-editor { flex:1 1 auto; min-width:0; width:auto; }
+.lh-note-arrow { flex:0 0 auto; font-size:36px; line-height:1; cursor:pointer; color:#111111; user-select:none; padding:0 2px; }
+.lh-note-arrow.off { color:#cccccc; cursor:default; }
 #lh-notes-editor { border:none !important; outline:none; font-size:17px; line-height:1.5; background:transparent !important; box-shadow:none; height:auto; }
-body.dark #lh-notes-list .lh-note-row { background:#241d24; border-color:#6b4a5e; }
+body.dark .lh-note-tile { background:#241d24; border-color:#6b4a5e; }
+body.dark .lh-note-cover { color:#c9a9bd; border-bottom-color:#6b4a5e; }
 body.dark .lh-note-title { color:#f0e4ec; }
-body.dark .lh-note-snippet { color:#c9a9bd; }
 body.dark .lh-note-date { color:#8a7484; }
-body.colorsoft #lh-notes-list .lh-note-row { background:#fffdf4; border-color:#e8cfae; }
+body.dark .lh-note-arrow { color:#f0e4ec; }
+body.dark .lh-note-arrow.off { color:#555555; }
+body.colorsoft .lh-note-tile { background:#fffdf4; border-color:#e8cfae; }
+body.colorsoft .lh-note-cover { color:#8a7a8a; border-bottom-color:#e8cfae; }
 body.colorsoft .lh-note-title { color:#5a4a5a; }
-body.colorsoft .lh-note-snippet { color:#8a7a8a; }
 body.colorsoft .lh-note-date { color:#a08ba0; }
+body.colorsoft .lh-note-arrow { color:#5a4a5a; }
+body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
 </style>
 </head>
 <body>
@@ -1669,15 +1681,21 @@ body.colorsoft .lh-note-date { color:#a08ba0; }
   <div id="lh-notes-list-view">
     <input id="lh-notes-search" type="text" placeholder="search notes..." style="width:100%;">
     <p id="lh-notes-count" style="font-size:14px;color:#888;margin:6px 0 0;"></p>
-    <div id="lh-notes-list" style="margin:8px 0"></div>
+    <div id="lh-notes-list"></div>
     <p id="lh-notes-empty" style="font-size:16px;color:#888;">no notes yet. tap + to start one!</p>
     <button id="lh-notes-new" style="font-size:28px;padding:4px 0;">+</button>
   </div>
   <div id="lh-notes-editor-view" class="hidden">
     <button id="lh-notes-back" class="mini secondary">&lt; notes</button>
     <button id="lh-notes-delete" class="mini secondary">delete</button>
+    <p id="lh-notes-count2" style="font-size:15px;color:#888;margin:6px 0;"></p>
+    <div id="lh-notes-viewer">
+      <span class="lh-note-arrow" id="lh-notes-prev">&larr;</span>
+      <textarea id="lh-notes-editor" placeholder="start typing..." style="min-height:320px;resize:none;"></textarea>
+      <span class="lh-note-arrow" id="lh-notes-next">&rarr;</span>
+    </div>
     <p id="lh-notes-saved" style="font-size:14px;color:#888;margin:6px 0 0;"></p>
-    <textarea id="lh-notes-editor" placeholder="start typing..." style="width:100%;min-height:320px;resize:none;"></textarea>
+    <p style="font-size:14px;color:#888;text-align:center;margin:8px 0 0;">tap the arrows to flip notes</p>
   </div>
   <button class="secondary lh-section-back">back to tiles</button>
   </div>
@@ -8426,6 +8444,7 @@ body.colorsoft .lh-note-date { color:#a08ba0; }
      single-note key "lh_note" is migrated once into the list, never wiped. */
   var lhNotesCurrent = null;
   var lhNotesSaveTimer = null;
+  var lhNotesVisible = [];
   function lhNotes() { return lhLoad("lh_notes", null) || []; }
   function lhNotesSaveAll(list) { lhSave("lh_notes", list); }
   function lhNotesMigrate() {
@@ -8460,22 +8479,38 @@ body.colorsoft .lh-note-date { color:#a08ba0; }
     if (yest) { return "Yesterday " + time; }
     return (d.getMonth() + 1) + "/" + d.getDate() + "/" + String(d.getFullYear()).substring(2);
   }
-  function lhNotesRender() {
+  function lhNotesSorted() {
     var q = document.getElementById("lh-notes-search").value.replace(/^\s+|\s+$/g, "").toLowerCase();
     var list = lhNotes().slice().sort(function (a, b) { return b.updated - a.updated; });
-    var html = ""; var shown = 0;
+    var out = [];
     for (var i = 0; i < list.length; i++) {
       if (!String(list[i].text).replace(/^\s+|\s+$/g, "")) { continue; }
       if (q && String(list[i].text).toLowerCase().indexOf(q) === -1) { continue; }
-      shown++;
-      html += "<div class=\"lh-note-row\" onclick=\"lhNotesOpen(" + list[i].id + ")\">" +
-        "<div class=\"lh-note-title\">" + lhEsc(lhNotesTitle(list[i].text)) + "</div>" +
-        "<div class=\"lh-note-snippet\">" + lhEsc(lhNotesSnippet(list[i].text) || lhNotesDateLabel(list[i].updated)) + "</div>" +
-        "<div class=\"lh-note-date\">" + lhNotesDateLabel(list[i].updated) + "</div></div>";
+      out.push(list[i]);
+    }
+    return out;
+  }
+  function lhNotesRefreshVisible() {
+    lhNotesVisible = [];
+    var s = lhNotesSorted();
+    for (var i = 0; i < s.length; i++) { lhNotesVisible.push(s[i].id); }
+  }
+  function lhNotesRender() {
+    var shown = lhNotesSorted();
+    lhNotesVisible = [];
+    var html = "";
+    for (var i = 0; i < shown.length; i++) {
+      lhNotesVisible.push(shown[i].id);
+      var cov = lhNotesSnippet(shown[i].text);
+      if (!cov) { cov = lhNotesTitle(shown[i].text); }
+      html += "<div class=\"lh-note-tile\" onclick=\"lhNotesOpen(" + shown[i].id + ")\">" +
+        "<div class=\"lh-note-cover\">" + lhEsc(cov) + "</div>" +
+        "<div class=\"lh-note-title\">" + lhEsc(lhNotesTitle(shown[i].text)) + "</div>" +
+        "<div class=\"lh-note-date\">" + lhNotesDateLabel(shown[i].updated) + "</div></div>";
     }
     document.getElementById("lh-notes-list").innerHTML = html;
-    document.getElementById("lh-notes-empty").className = shown ? "hidden" : "";
-    document.getElementById("lh-notes-count").textContent = shown ? shown + (shown === 1 ? " note" : " notes") : "";
+    document.getElementById("lh-notes-empty").className = shown.length ? "hidden" : "";
+    document.getElementById("lh-notes-count").textContent = shown.length ? shown.length + (shown.length === 1 ? " note" : " notes") : "";
   }
   function lhNotesFlush() {
     if (lhNotesCurrent === null) { return; }
@@ -8516,7 +8551,32 @@ body.colorsoft .lh-note-date { color:#a08ba0; }
     document.getElementById("lh-notes-saved").textContent = "";
     document.getElementById("lh-notes-list-view").classList.add("hidden");
     document.getElementById("lh-notes-editor-view").classList.remove("hidden");
+    lhNotesUpdateArrows();
     document.getElementById("lh-notes-editor").focus();
+  }
+  function lhNotesUpdateArrows() {
+    var idx = -1;
+    for (var i = 0; i < lhNotesVisible.length; i++) { if (lhNotesVisible[i] === lhNotesCurrent) { idx = i; } }
+    var prev = document.getElementById("lh-notes-prev");
+    var next = document.getElementById("lh-notes-next");
+    prev.className = "lh-note-arrow" + (idx <= 0 ? " off" : "");
+    next.className = "lh-note-arrow" + (idx < 0 || idx >= lhNotesVisible.length - 1 ? " off" : "");
+    document.getElementById("lh-notes-count2").textContent = idx >= 0 ? ("note " + (idx + 1) + " of " + lhNotesVisible.length) : "";
+  }
+  function lhNotesFlip(dir) {
+    if (lhNotesCurrent === null) { return; }
+    var idx = -1;
+    for (var i = 0; i < lhNotesVisible.length; i++) { if (lhNotesVisible[i] === lhNotesCurrent) { idx = i; } }
+    var target = idx + dir;
+    if (idx < 0 || target < 0 || target >= lhNotesVisible.length) { return; }
+    var targetId = lhNotesVisible[target];
+    lhNotesFlush();
+    var list = lhNotes();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === lhNotesCurrent && !String(list[i].text).replace(/^\s+|\s+$/g, "")) { list.splice(i, 1); lhNotesSaveAll(list); break; }
+    }
+    lhNotesRender();
+    lhNotesOpen(targetId);
   }
   function lhNotesNew() {
     var list = lhNotes();
@@ -8533,6 +8593,8 @@ body.colorsoft .lh-note-date { color:#a08ba0; }
   document.getElementById("lh-notes-new").onclick = function () { lhNotesNew(); };
   document.getElementById("lh-notes-search").oninput = function () { lhNotesRender(); };
   document.getElementById("lh-notes-back").onclick = function () { lhNotesShowList(); };
+  document.getElementById("lh-notes-prev").onclick = function () { lhNotesFlip(-1); };
+  document.getElementById("lh-notes-next").onclick = function () { lhNotesFlip(1); };
   document.getElementById("lh-notes-delete").onclick = function () {
     var id = lhNotesCurrent;
     askConfirm("delete this note?", function () {
@@ -8552,6 +8614,8 @@ body.colorsoft .lh-note-date { color:#a08ba0; }
         if (list[i].id === id) { list[i].text = text; list[i].updated = Date.now(); break; }
       }
       lhNotesSaveAll(list);
+      lhNotesRefreshVisible();
+      lhNotesUpdateArrows();
       document.getElementById("lh-notes-saved").textContent = "saved";
     }, 400);
   };
