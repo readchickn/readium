@@ -1964,7 +1964,6 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div id="log-entries">
 <h2>nov 29, 2026</h2>
     <p><b>login history</b> — settings has a new login history list showing the day and time of each of your logins, newest first.</p>
-    <p><b>send a suggestion to muse</b> — on any suggestion, chickn now has a "send to muse" button that drops it straight into the muse command queue.</p>
     <p><b>sidebar no longer covers the bottom of the screen</b> — the bottom quick-nav bar used to hide the last row (like the last user on the online list), even when collapsed. the page now leaves room for it.</p>
 <h2>nov 28, 2026</h2>
     <p><b>changelog notifications</b> — when the changelog changes, you get a little popup the next time you're on here. tap it to read what's new.</p>
@@ -4389,7 +4388,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "new: login history in settings, send suggestions to muse, and the sidebar no longer covers the bottom of the screen. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "new: login history in settings, and the sidebar no longer covers the bottom of the screen. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
@@ -22301,22 +22300,6 @@ function alcRenderRecipes() {
         };
         row.appendChild(ro);
       }
-    }
-    if (isFounderUid(myUid())) {
-      var museBtn = document.createElement("button");
-      museBtn.className = "mini secondary";
-      museBtn.textContent = "send to muse";
-      museBtn.title = "send this suggestion to the muse command queue";
-      museBtn.onclick = function () {
-        var cmd = { text: s.text || "", at: Date.now(), status: "pending", by: displayName() };
-        db.ref("museCmds").push(cmd, function (err) {
-          if (err) { flashNotice("couldn't send that to muse. try again."); return; }
-          museBtn.textContent = "sent to muse!";
-          museBtn.disabled = true;
-          flashNotice("sent to muse");
-        });
-      };
-      row.appendChild(museBtn);
     }
     wrap.appendChild(row);
     wrap.appendChild(cdiv);
