@@ -262,6 +262,7 @@
   .msg .name { font-weight: bold; cursor: pointer; }
   .msg .time { font-size: 12px; color: #555555; margin-left: 8px; }
   .founder-check { width: 16px; height: 16px; margin-left: 4px; vertical-align: middle; }
+  .verified-star { color: #f2b100; font-size: 16px; margin-left: 4px; vertical-align: middle; }
   .pfp { border: 2px solid #111111; image-rendering: pixelated; }
   .pfp-click { margin-right: 8px; cursor: pointer; display: inline-block; }
   .reply-quote {
@@ -1837,6 +1838,8 @@ body.colorsoft .feast-btn, body.colorsoft .event-btn { background-image: none !i
   <h1>changelog</h1>
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
+<h2>nov 28, 2026</h2>
+    <p><b>verified star for mango</b> — mango now shows a gold verified star next to her name everywhere, just like the founders' checkmark but a star: chat, profiles, leaderboards, dms, neighborhood, polls, and suggestions.</p>
 <h2>nov 25, 2026</h2>
     <p><b>outbreak</b> — new game! you are a virus. infect the whole world before the cure is finished. pick a virus type, name it, pick where patient zero starts, then tap next day to spread and spend DNA on upgrades. three difficulties, saves on your device, with a personal best.</p>
 
@@ -2757,7 +2760,7 @@ body.colorsoft .feast-btn, body.colorsoft .event-btn { background-image: none !i
         var btn = document.createElement("button");
         btn.className = "on-name";
         btn.textContent = cleanName(r.name, r.uid);
-        appendFounderCheck(btn, r.uid, r.name);
+        appendNameBadges(btn, r.uid, r.name);
         btn.onclick = function () { openProfileByName(r.name); };
         row.appendChild(dot);
         row.appendChild(btn);
@@ -2914,6 +2917,7 @@ body.colorsoft .feast-btn, body.colorsoft .event-btn { background-image: none !i
       logout.className = "mini secondary";
       document.getElementById("chip-name").textContent = flairName(displayName(), { flair: currentFlair }) + " · " + myXp + " xp" + ((myBoostUntil && Date.now() < myBoostUntil) ? " · 2x" : "");
       if (isFounderName(displayName(), myUid())) { document.getElementById("chip-name").appendChild(founderCheckEl()); }
+      if (isVerifiedName(displayName(), myUid())) { document.getElementById("chip-name").appendChild(verifiedStarEl()); }
       var cp = document.getElementById("chip-pfp");
       cp.innerHTML = "";
       var chipImg = pfpImg(currentPfp, 1);
@@ -3237,6 +3241,28 @@ body.colorsoft .feast-btn, body.colorsoft .event-btn { background-image: none !i
   }
   function appendFounderCheck(el, uid, name) {
     if (el && isFounderName(name, uid)) { el.appendChild(founderCheckEl()); }
+  }
+  /* VERIFIED STAR: gold star for mango (a moderator, NOT a founder, so she
+     gets her own mark instead of the founder checkmark). Same placement as
+     the founder check: next to the name everywhere. Matched by exact UID
+     first, and by exact username (mango) where a record carries no UID. */
+  var VERIFIED_UIDS = ["IJLskVO9xxZKBOtiF2cTzYtPiiP2"]; // mango
+  function isVerifiedUid(uid) { return !!uid && VERIFIED_UIDS.indexOf(uid) !== -1; }
+  function isVerifiedName(name, uid) {
+    if (isVerifiedUid(uid)) { return true; }
+    return String(name || "").toLowerCase() === "mango";
+  }
+  function verifiedStarEl() {
+    var s = document.createElement("span");
+    s.className = "verified-star"; s.textContent = "\u2605"; s.title = "verified";
+    return s;
+  }
+  function appendVerifiedStar(el, uid, name) {
+    if (el && isVerifiedName(name, uid)) { el.appendChild(verifiedStarEl()); }
+  }
+  function appendNameBadges(el, uid, name) {
+    appendFounderCheck(el, uid, name);
+    appendVerifiedStar(el, uid, name);
   }
   function petTagFor(pet) {
     // pets re-enabled 2026-11-23 (Tiny Pets art) - shows next to the owner's name
@@ -4672,7 +4698,7 @@ body.colorsoft .feast-btn, body.colorsoft .event-btn { background-image: none !i
           b.appendChild(dot);
         }
         b.appendChild(document.createTextNode(cleanName(c.name || "dm", otherUid)));
-        appendFounderCheck(b, otherUid, c.name);
+        appendNameBadges(b, otherUid, c.name);
 
         b.onclick = function () { openDm(c.dmId, c.name || "dm"); };
         box.appendChild(b);
@@ -8247,7 +8273,7 @@ function lhWbInit() {
       }
       ppn.appendChild(ppt);
     }
-    appendFounderCheck(ppn, uid, rec.name);
+    appendNameBadges(ppn, uid, rec.name);
     var pcard = document.getElementById("profile-card");
     pcard.className = "";
     var ptd = themeDefFor(rec.theme);
@@ -8947,7 +8973,7 @@ function lhWbInit() {
     var urecF = usersByName[String(m.name || "").toLowerCase()];
     ns.textContent = cleanName(flairName(m.name || "Reader", urecF ? urecF.rec : null), m.uid);
     styleModName(ns, urecF ? urecF.uid : null, m.name);
-    appendFounderCheck(ns, m.uid, m.name);
+    appendNameBadges(ns, m.uid, m.name);
     var ptag = petTagFor(urecF && urecF.rec ? urecF.rec.pet : null);
     if (ptag) { ns.appendChild(ptag); }
     var cttag = teamTagForUid(urecF ? urecF.uid : null);
@@ -9422,7 +9448,7 @@ function lhWbInit() {
     var b = document.createElement("b");
     b.textContent = cleanName(p.name || "Reader", p.uid);
     styleModName(b, p.uid, p.name);
-    appendFounderCheck(b, p.uid, p.name);
+    appendNameBadges(b, p.uid, p.name);
     head.appendChild(b);
     var hpt = petTagForName(p.name);
     if (hpt) { head.appendChild(hpt); }
@@ -9529,7 +9555,7 @@ function lhWbInit() {
         }
         var nm = document.createElement("b");
         nm.textContent = cleanName(c.name || "Reader", c.uid);
-        appendFounderCheck(nm, c.uid, c.name);
+        appendNameBadges(nm, c.uid, c.name);
         nm.appendChild(document.createTextNode(": "));
         var tx = document.createElement("span");
         tx.textContent = censor(c.text || "");
@@ -12870,12 +12896,12 @@ function loadBoard(listEl, tabsBox) {
             (function (nmEl, uid) {
               db.ref("users/" + uid + "/name").once("value", function (nsnap) {
                 var n = nsnap.val();
-                if (n) { nmEl.textContent = cleanName(n, uid); styleModName(nmEl, uid, n); appendFounderCheck(nmEl, uid, n); }
+                if (n) { nmEl.textContent = cleanName(n, uid); styleModName(nmEl, uid, n); appendNameBadges(nmEl, uid, n); }
               });
             })(nm, r.uid);
           }
           styleModName(nm, r.uid, nm.textContent);
-          appendFounderCheck(nm, r.uid, nm.textContent);
+          appendNameBadges(nm, r.uid, nm.textContent);
           var ptt = petTagFor(urec ? urec.pet : null);
 
           var xp = document.createElement("span");
@@ -16789,7 +16815,7 @@ var GAMBLE_LAST_ROUND = 0; // 60s cooldown between new rounds (super-hard nerf: 
         for (var j = 0; j < losers.length; j++) {
           var pl = document.createElement("p");
           pl.textContent = (j + 1) + ". " + losers[j].name + " — lost " + losers[j].lost + " xp";
-          appendFounderCheck(pl, null, losers[j].name);
+          appendNameBadges(pl, null, losers[j].name);
           lb.appendChild(pl);
         }
       }
@@ -16800,7 +16826,7 @@ var GAMBLE_LAST_ROUND = 0; // 60s cooldown between new rounds (super-hard nerf: 
         for (var k = 0; k < winners.length; k++) {
           var pw = document.createElement("p");
           pw.textContent = (k + 1) + ". " + winners[k].name + " — won " + winners[k].won + " xp";
-          appendFounderCheck(pw, null, winners[k].name);
+          appendNameBadges(pw, null, winners[k].name);
           wb.appendChild(pw);
         }
       }
@@ -19113,7 +19139,7 @@ function alcRenderRecipes() {
         }
         var nm = document.createElement("b");
         nm.textContent = cleanName(c.name || "Reader", c.uid);
-        appendFounderCheck(nm, c.uid, c.name);
+        appendNameBadges(nm, c.uid, c.name);
         nm.appendChild(document.createTextNode(": "));
         var tx = document.createElement("span");
         tx.textContent = censor(c.text || "");
@@ -20340,7 +20366,7 @@ function alcRenderRecipes() {
     var byx = document.createElement("span"); byx.textContent = "by ";
     var nmx = document.createElement("b"); nmx.textContent = s.name || "?";
     styleModName(nmx, s.uid, s.name);
-    appendFounderCheck(nmx, s.uid, s.name);
+    appendNameBadges(nmx, s.uid, s.name);
     var ptx = petTagForName(s.name);
     var restx = document.createElement("span");
     restx.textContent = " \u2014 " + sc + " point" + (sc === 1 || sc === -1 ? "" : "s");
@@ -20465,7 +20491,7 @@ function alcRenderRecipes() {
         }
         var nm = document.createElement("b");
         nm.textContent = (c.name || "?");
-        appendFounderCheck(nm, c.uid, c.name);
+        appendNameBadges(nm, c.uid, c.name);
         nm.appendChild(document.createTextNode(": "));
         var tx = document.createElement("span");
         tx.textContent = c.text || "";
@@ -21679,7 +21705,7 @@ function alcRenderRecipes() {
     var b = document.createElement("b");
     b.textContent = cleanName(p.name || "Reader", p.uid);
     styleModName(b, p.uid, p.name);
-    appendFounderCheck(b, p.uid, p.name);
+    appendNameBadges(b, p.uid, p.name);
     head.appendChild(b);
     var hpt = petTagForName(p.name);
     if (hpt) { head.appendChild(hpt); }
