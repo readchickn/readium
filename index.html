@@ -899,8 +899,6 @@ body.colorsoft .feast-btn, body.colorsoft .event-btn { background-image: none !i
 <div id="donate-screen" class="hidden">
   <h1>support readium</h1>
   <p>Support Readium! Donations help keep the site running.</p>
-  <p style="font-size:16px">Tap below to support Readium on Ko-fi.</p>
-  <button id="donate-btn">donate via Ko-fi</button>
   <h2>buy with venmo</h2>
   <p style="font-size:16px">Pay <b>@readium</b> on Venmo, then press "I paid!" below. Mia will confirm it in Venmo and your item will appear.</p>
   <div id="donate-shop"></div>
@@ -1840,6 +1838,7 @@ body.colorsoft .feast-btn, body.colorsoft .event-btn { background-image: none !i
   <div id="log-entries">
 <h2>nov 28, 2026</h2>
     <p><b>verified star for moderators</b> — every moderator now shows Mia's uploaded star badge next to their name everywhere, just like the founders' checkmark: chat, profiles, leaderboards, dms, neighborhood, polls, and suggestions. founders (chickn) keep the blue checkmark; hovering the badge says Moderator.</p>
+    <p><b>support readium</b> — the donate via Ko-fi button is gone; the Venmo shop is still there.</p>
 <h2>nov 25, 2026</h2>
     <p><b>outbreak</b> — new game! you are a virus. infect the whole world before the cure is finished. pick a virus type, name it, pick where patient zero starts, then tap next day to spread and spend DNA on upgrades. three difficulties, saves on your device, with a personal best.</p>
 
@@ -19186,14 +19185,9 @@ function alcRenderRecipes() {
   }
   document.getElementById("home-apps-btn").onclick = function () { showScreen("apps-screen"); updateMuseBtn(); };
   // donate
-  var DONATE_URL = "https://ko-fi.com/readium";
   document.getElementById("apps-donate-btn").onclick = function () { showScreen("donate-screen"); };
   document.getElementById("apps-blog-btn").onclick = function () { window.open("blog.html", "_blank"); };
   document.getElementById("donate-back-btn").onclick = function () { showScreen("apps-screen"); };
-  document.getElementById("donate-btn").onclick = function () {
-    if (DONATE_URL) { window.open(DONATE_URL, "_blank"); }
-    else { document.getElementById("donate-msg").textContent = "donations aren't set up yet — check back soon!"; }
-  };
   /* ---------- venmo shop + payment claims (2026-11-23) ----------
      No auto-verification exists for Venmo (no API): the buyer pays
      @readium, then "I paid!" writes a claim to paymentClaims. A founder
