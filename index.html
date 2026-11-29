@@ -3121,6 +3121,10 @@ body.colorsoft .feast-btn, body.colorsoft .event-btn { background-image: none !i
       try { pastelOn = (localStorage.getItem("readium_pastel") || "on") !== "off"; } catch (e) {}
       var pst = document.getElementById("pastel-theme");
       if (pst) { pst.disabled = !pastelOn; }
+      // keep the Settings buttons in sync too (their checkmarks / on-off labels)
+      try { applyTheme(); } catch (e2) {}
+      try { applyPastel(); } catch (e2) {}
+      try { applyFontSize(); } catch (e2) {}
     } catch (e) {}
   }
   // backup a setting to Firebase cloud
@@ -21894,7 +21898,7 @@ function alcRenderRecipes() {
         db.ref("userSettings/" + auth.currentUser.uid).once("value", function (snap) {
           var cloud = snap.val();
           if (!cloud) return;
-          var keys = ["readium_theme", "readium_fontsize", "readium_clock24", "readium_tz", "readium_sendOnEnter", "readium_online_list"];
+          var keys = ["readium_theme", "readium_pastel", "readium_fontsize", "readium_clock24", "readium_tz", "readium_sendOnEnter", "readium_online_list"];
           var restored = false;
           for (var i = 0; i < keys.length; i++) {
             var k = keys[i];
@@ -21931,6 +21935,9 @@ function alcRenderRecipes() {
       else if (wantHood) { enterHood(); }
       else if (wantSuggest) { enterSuggest(); }
     } else {
+      // logged out: re-apply the saved UI (theme / pastel / text size) so the
+      // sign-in screen keeps the chosen look instead of falling back to defaults
+      applyAllSettings();
       updateMsgsDot();
       stopPresence();
       if (xpRef) { xpRef.off(); xpRef = null; }
