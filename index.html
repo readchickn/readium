@@ -1602,7 +1602,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
 <div id="dash-screen" class="hidden">
   <h1>mod dashboard</h1>
   <div id="dash-tiles">
-    <button class="tile dash-tile" data-sec="dash-sec-stats">stats<small>users, online, rooms</small></button><button class="tile dash-tile" data-sec="dash-sec-find">find user<small>search anyone</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-xp">give xp<small>grant or take xp</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-claims">payment claims<small>venmo "i paid!" claims</small></button><button class="tile dash-tile" data-sec="dash-sec-reports">reports<small>message reports</small></button><button class="tile dash-tile" data-sec="dash-sec-dmreports">DM reports<small>reported DMs</small></button><button class="tile dash-tile" data-sec="dash-sec-bans">banned users<small>ban + banned list</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-mods">moderators<small>add / remove mods</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-helpers">mod helpers<small>add / remove helpers</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-mhapps">applications<small>helper applications</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-modblogs">mod blogs<small>review mod blog posts</small></button><button id="dash-tile-review" class="tile dash-tile" data-sec="dash-sec-review">account review<small>sort accounts + appeals</small></button><button class="tile dash-tile dash-tile-musechat" data-sec="dash-sec-musechat">talk to muse<small>message muse, live</small></button>
+    <button class="tile dash-tile" data-sec="dash-sec-stats">stats<small>users, online, rooms</small></button><button class="tile dash-tile" data-sec="dash-sec-find">find user<small>search anyone</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-xp">give xp<small>grant or take xp</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-claims">payment claims<small>venmo "i paid!" claims</small></button><button class="tile dash-tile" data-sec="dash-sec-reports">reports<small>message reports</small></button><button class="tile dash-tile" data-sec="dash-sec-dmreports">DM reports<small>reported DMs</small></button><button class="tile dash-tile" data-sec="dash-sec-bans">banned users<small>ban + banned list</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-mods">moderators<small>add / remove mods</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-helpers">mod helpers<small>add / remove helpers</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-mhapps">applications<small>helper applications</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-modblogs">mod blogs<small>review mod blog posts</small></button><button id="dash-tile-review" class="tile dash-tile" data-sec="dash-sec-review">account review<small>sort accounts + appeals</small></button><button class="tile dash-tile dash-tile-musechat" data-sec="dash-sec-musechat">talk to muse<small>message muse, live</small></button><button class="tile dash-tile dash-tile-musechat" data-sec="dash-sec-musetasks">muse tasks<small>scheduled jobs + what muse is doing</small></button>
   </div>
   <button id="dash-back-btn" class="secondary hidden">&larr; back to dashboard</button>
   <div id="dash-sec-stats" class="dash-sec hidden">
@@ -1695,6 +1695,16 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div id="musechat-msgs" style="max-height:320px;overflow-y:auto;border:2px solid #111111;padding:8px;margin-bottom:8px"></div>
   <div id="musechat-typing" class="muse-typing"><i></i><i></i><i></i></div>
   <div style="display:flex;gap:6px"><input id="musechat-input" type="text" maxlength="1000" placeholder="message muse..." autocomplete="off" style="flex:1;min-width:0;background:#ffffff;color:#111111;"><button id="musechat-send" class="secondary">send</button></div>
+  </div>
+  <div id="dash-sec-musetasks" class="dash-sec hidden">
+  <h2>muse tasks</h2>
+  <p style="font-size:15px">Scheduled jobs and what Muse is working on. Only you and mango can see this.</p>
+  <h3>scheduled jobs</h3>
+  <div id="musetasks-jobs"></div>
+  <h3>what muse is working on</h3>
+  <div id="musetasks-now"></div>
+  <h3>recent replies</h3>
+  <div id="musetasks-replies"></div>
   </div>
   <button id="dash-home-btn" class="secondary">home</button>
 </div>
@@ -4072,6 +4082,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
         if (t.getAttribute("data-sec") === "dash-sec-review") { loadAccountReview(); }
         if (t.getAttribute("data-sec") === "dash-sec-modblogs") { loadBlogSubs(); }
         if (t.getAttribute("data-sec") === "dash-sec-musechat") { loadMuseChat(); }
+        if (t.getAttribute("data-sec") === "dash-sec-musetasks") { loadMuseTasks(); }
       };
     })(dashTiles[dti]);
   }
@@ -5696,6 +5707,85 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (err) { return; }
       inp.value = "";
       museChatShowTyping();
+    });
+  }
+  // "muse tasks" tab: scheduled jobs + what Muse is working on, for
+  // chickn + mango only (same gate as talk-to-muse). Reads museCmds
+  // (founder-only read, so mango sees a note until the founder rules
+  // publish) and museChat (readable by both). (2026-11-30)
+  function loadMuseTasks() {
+    var jobs = document.getElementById("musetasks-jobs");
+    var nowBox = document.getElementById("musetasks-now");
+    var rep = document.getElementById("musetasks-replies");
+    if (!jobs || !nowBox || !rep) { return; }
+    jobs.innerHTML = "<p>loading...</p>";
+    nowBox.innerHTML = "<p>loading...</p>";
+    rep.innerHTML = "<p>loading...</p>";
+    function fmtT(t) { try { return t ? new Date(t).toLocaleString() : ""; } catch (e) { return ""; } }
+    function esc(x) { return escapeHtml(String(x == null ? "" : x)); }
+    // scheduled jobs (static list; last-run times filled in below)
+    jobs.innerHTML = "<p><b>talk-to-muse watcher</b> — every 10 minutes — watches the talk-to-muse panel and replies as muse. <span id=\"musetasks-watcher-last\">last reply: ...</span></p>"
+      + "<p><b>command checker</b> — every 3 hours — checks the command queue and runs your commands. <span id=\"musetasks-cmds-last\">last command finished: ...</span></p>";
+    // recent muse replies (last few)
+    db.ref("museChat").orderByChild("at").limitToLast(10).once("value", function (s2) {
+      var v = s2.val() || {};
+      var keys = Object.keys(v);
+      var replies = [];
+      for (var i = keys.length - 1; i >= 0; i--) {
+        var m = v[keys[i]] || {};
+        if (m.from === MUSECHAT_MUSE_UID) { replies.push(m); }
+        if (replies.length >= 3) { break; }
+      }
+      if (!replies.length) { rep.innerHTML = "<p>no replies yet.</p>"; }
+      else {
+        var h = "";
+        for (var j = 0; j < replies.length; j++) {
+          h += "<p><b>muse</b> <span style=\"font-size:13px;color:#888\">" + esc(fmtT(replies[j].at)) + "</span><br>" + esc(replies[j].text || "") + "</p>";
+        }
+        rep.innerHTML = h;
+      }
+      var wl = document.getElementById("musetasks-watcher-last");
+      if (wl) { wl.textContent = "last reply: " + (replies.length ? fmtT(replies[0].at) : "none yet"); }
+    }, function () { rep.innerHTML = "<p>couldn't load replies.</p>"; });
+    // command queue (founder-only read)
+    db.ref("museCmds").once("value", function (s3) {
+      var v = s3.val() || {};
+      var keys = Object.keys(v);
+      var pend = [], done = [], fail = [];
+      for (var i = 0; i < keys.length; i++) {
+        var c = v[keys[i]] || {};
+        var st = c.status || "pending";
+        if (st === "done") { done.push(c); }
+        else if (st === "failed") { fail.push(c); }
+        else { pend.push(c); }
+      }
+      done.sort(function (a, b) { return (b.doneAt || 0) - (a.doneAt || 0); });
+      var h = "<p>" + pend.length + " waiting · " + done.length + " done · " + fail.length + " failed</p>";
+      if (pend.length) {
+        h += "<p><b>waiting now:</b></p>";
+        for (var p = 0; p < Math.min(pend.length, 10); p++) {
+          h += "<p>" + esc(pend[p].text || pend[p].cmd || pend[p].command || "") + " <span style=\"font-size:13px;color:#888\">" + esc(pend[p].by || "") + " " + esc(fmtT(pend[p].at || pend[p].createdAt)) + "</span></p>";
+        }
+      } else { h += "<p>nothing waiting — the queue is clear.</p>"; }
+      if (done.length) {
+        h += "<p><b>recently done:</b></p>";
+        for (var d = 0; d < Math.min(done.length, 5); d++) {
+          h += "<p>" + esc(done[d].text || done[d].cmd || done[d].command || "") + " <span style=\"font-size:13px;color:#888\">" + esc(fmtT(done[d].doneAt)) + "</span><br><span style=\"font-size:13px\">" + esc(done[d].result || "") + "</span></p>";
+        }
+      }
+      if (fail.length) {
+        h += "<p><b>failed:</b></p>";
+        for (var f = 0; f < Math.min(fail.length, 5); f++) {
+          h += "<p>" + esc(fail[f].text || fail[f].cmd || fail[f].command || "") + " <span style=\"font-size:13px;color:#888\">" + esc(fail[f].result || "") + "</span></p>";
+        }
+      }
+      nowBox.innerHTML = h;
+      var cl = document.getElementById("musetasks-cmds-last");
+      if (cl) { cl.textContent = "last command finished: " + (done.length ? fmtT(done[0].doneAt) : "none yet"); }
+    }, function () {
+      nowBox.innerHTML = "<p>the command list isn't available to you yet — it needs the founder rules to be published first.</p>";
+      var cl2 = document.getElementById("musetasks-cmds-last");
+      if (cl2) { cl2.textContent = "last command finished: unavailable"; }
     });
   }
   function loadDashStats() {
