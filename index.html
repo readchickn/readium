@@ -3733,11 +3733,12 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       }
     } catch (e) {}
   }
-  // chickn's actual account. founder = either of these two exact UIDs (chickn + chicknofficial) and nothing else.
+  // chickn's actual account. founder = these three exact UIDs (chickn + chicknofficial + mango) and nothing else.
   // (name/email substring checks were abused by impersonator accounts - never use them.)
   var FOUNDER_UID = "393cJa8SHXbuHTX4CTBf2yS4ePi1";
   var FOUNDER_UID2 = "m9vGjZaNSVe1ofNotoUhuEx32BY2"; // chicknofficial - second founder (added 2026-10-27)
-  function isFounderUid(uid) { return !!uid && (uid === FOUNDER_UID || uid === FOUNDER_UID2); }
+  var FOUNDER_UID3 = "IJLskVO9xxZKBOtiF2cTzYtPiiP2"; // mango - third founder (added 2026-11-29, Mia's yes in museChat)
+  function isFounderUid(uid) { return !!uid && (uid === FOUNDER_UID || uid === FOUNDER_UID2 || uid === FOUNDER_UID3); }
   // Fetch only the user records a screen will actually display. Reading the
   // entire users collection also downloads profile pictures and pet data for
   // every account, even when a leaderboard only shows its top 20 entries.
