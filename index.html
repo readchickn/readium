@@ -389,10 +389,10 @@
   .rep-row { border: 3px solid #990000; padding: 10px; margin-bottom: 10px; }
   .rep-row p { margin: 0 0 6px 0; font-size: 18px; }
   #profile-popup, #signin-popup, #help-popup, #missed-popup, #pvp-chal-popup, #lookup-popup { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center; }
-  #help-popup.hidden, #profile-popup.hidden, #signin-popup.hidden, #missed-popup.hidden, #pvp-chal-popup.hidden, #lookup-popup.hidden, #confirm-popup.hidden, #top-logout.hidden, #user-chip.hidden { display: none !important; }
+  #help-popup.hidden, #profile-popup.hidden, #signin-popup.hidden, #missed-popup.hidden, #pvp-chal-popup.hidden, #lookup-popup.hidden, #confirm-popup.hidden, #dec-notout-popup.hidden, #top-logout.hidden, #user-chip.hidden { display: none !important; }
   #help-box { background: #ffffff; border: 3px solid #111111; padding: 18px; max-width: 85%; font-size: 16px; text-align: center; }
   #help-text { margin-bottom: 14px; }
-  #confirm-popup {
+  #confirm-popup, #dec-notout-popup {
     position: fixed;
     top: 0; left: 0;
     width: 100%; height: 100%;
@@ -401,8 +401,9 @@
     overflow-y: auto;
   }
   #signin-popup { z-index: 60; }
-  #confirm-popup { z-index: 70; }
-  #profile-card, #signin-card, #confirm-card {
+  #confirm-popup, #dec-notout-popup { z-index: 70; }
+  #dec-notout-countdown { font-weight: bold; font-size: 18px; }
+  #profile-card, #signin-card, #confirm-card, #dec-notout-card {
     border: 4px solid #111111;
     background: #ffffff;
     max-width: 420px;
@@ -1152,6 +1153,13 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     <input id="confirm-notes" class="hidden" type="text" maxlength="200" placeholder="reason (optional)" autocomplete="off">
     <button id="confirm-yes">yes</button>
     <button id="confirm-no" class="secondary">no</button>
+  </div>
+</div>
+<div id="dec-notout-popup" class="hidden">
+  <div id="dec-notout-card">
+    <p>the december event isn't out yet!</p>
+    <p id="dec-notout-countdown">starts in ...</p>
+    <button id="dec-notout-close">ok</button>
   </div>
 </div>
 
@@ -23988,7 +23996,8 @@ function alcRenderRecipes() {
   document.getElementById("feast-tab-games").onclick = function () { setFeastTab("games"); };
   document.getElementById("feast-hunt-again").onclick = function () { renderFeastHunt(); };
   document.getElementById("feast-match-again").onclick = function () { renderFeastMatch(); };
-  document.getElementById("dec-btn").onclick = function () { enterDec(); };
+  document.getElementById("dec-btn").onclick = function () { if (!decLive()) { showDecNotOut(); return; } enterDec(); };
+  document.getElementById("dec-notout-close").onclick = function () { hideDecNotOut(); };
   /* ============== END NOVEMBER EVENT ============== */
 
   /* ============== END OCTOBER EVENT ============== */
@@ -24271,6 +24280,25 @@ function startDecCountdown() {
 }
 function stopDecCountdown() {
   if (decTickTimer) { clearInterval(decTickTimer); decTickTimer = null; }
+}
+var decNotOutTimer = null;
+function showDecNotOut() {
+  var el = document.getElementById("dec-notout-countdown");
+  function tick() {
+    var ms = DEC_START - Date.now();
+    if (ms <= 0) { hideDecNotOut(); enterDec(); return; }
+    if (el) { el.textContent = "starts in " + decFmtLeft(ms); }
+  }
+  tick();
+  if (decNotOutTimer) { clearInterval(decNotOutTimer); }
+  decNotOutTimer = setInterval(tick, 1000);
+  var pop = document.getElementById("dec-notout-popup");
+  if (pop) { pop.className = ""; }
+}
+function hideDecNotOut() {
+  if (decNotOutTimer) { clearInterval(decNotOutTimer); decNotOutTimer = null; }
+  var pop = document.getElementById("dec-notout-popup");
+  if (pop) { pop.className = "hidden"; }
 }
 function decAddCanes(amount) {
   var uid = myUid();
