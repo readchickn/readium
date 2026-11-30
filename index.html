@@ -539,6 +539,14 @@
   body.sb-on.sb-collapsed { padding-bottom: 48px; }
   body.chat-full-on.sb-on { padding-bottom: 0; }
   body.sb-on { padding-bottom: 62px; }
+  /* (2026-11-30) the fixed bottom bar also covered the text box + Send on
+     the fixed-height screens -- body padding cannot shrink a viewport-height
+     screen, so shorten those screens while the bar is on. 82px = 20px + 62px
+     bar, 68px = 20px + 48px collapsed bar. Full-screen chat keeps full
+     height (the bar is hidden there). */
+  body.sb-on #chat-screen, body.sb-on #muse-screen, body.sb-on #pinterest-screen, body.sb-on #outbreak-screen { height: calc(100vh - 82px); height: calc(100dvh - 82px); }
+  body.sb-on.sb-collapsed #chat-screen, body.sb-on.sb-collapsed #muse-screen, body.sb-on.sb-collapsed #pinterest-screen, body.sb-on.sb-collapsed #outbreak-screen { height: calc(100vh - 68px); height: calc(100dvh - 68px); }
+  body.chat-full-on #chat-screen.chat-full { height: 100vh; height: 100dvh; }
   body.dark #side-nav { background: #1a1a1a; border-top-color: #555555; }
   .section-body { border: 3px solid #111111; padding: 12px; margin-bottom: 8px; }
   #online-panel {
@@ -24281,6 +24289,7 @@ var DEC_WHEEL_PRIZES = [50, 100, 100, 200, 200, 300, 500, 1000];
 var myDecTeam = null;
 var myDecCanes = 0;
 var decCandyRef = null;
+var decStationsRef = null;
 var myDecStations = {};
 var myDecParts = { wood: 0, fabric: 0, paint: 0, wheels: 0 };
 var myDecToys = { teddy: 0, train: 0, doll: 0, blocks: 0, robot: 0 };
@@ -24490,7 +24499,15 @@ function enterDec() {
     if (cl) { cl.textContent = myDecCanes; }
     renderDecPartsShop();
   });
-  db.ref("decStations/" + uid).once("value", function (snap) {
+  /* persistent stations listener (2026-11-30): the craft / deliver /
+     advent / spin / gift / cook transactions read decStations/<uid> from
+     the LOCAL cache, and a one-time read does not keep it warm — the
+     transaction saw null parts and aborted as "not enough parts" even
+     when the screen showed enough. keep it synced like decCandyRef so
+     the transactions always see the real parts/toys. */
+  if (decStationsRef) { decStationsRef.off("value"); }
+  decStationsRef = db.ref("decStations/" + uid);
+  decStationsRef.on("value", function (snap) {
     myDecStations = snap.val() || {};
     if (myDecStations.parts) {
       for (var i = 0; i < DEC_PARTS.length; i++) {
