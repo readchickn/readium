@@ -750,6 +750,7 @@ button.secondary .dot { background: #5a4a5a !important; }
 #chat-bar { gap: 6px !important; }
 #msg-input { border: 2px solid #f3c6d8 !important; border-radius: 16px !important; background: #ffffff !important; color: #5a4a5a !important; font-size: 15px !important; }
 #muse-input { background: #ffffff !important; color: #5a4a5a !important; border: 2px solid #f3c6d8 !important; border-radius: 16px !important; }
+#musechat-input { background: #ffffff !important; color: #5a4a5a !important; border: 2px solid #f3c6d8 !important; border-radius: 16px !important; }
 #chat-sidebar { border: 2px solid #f3c6d8 !important; border-radius: 16px !important; background: #ffffff !important; }
 #chat-sidebar button { background: #ffffff !important; color: #5a4a5a !important; border: 2px solid #f3c6d8 !important; }
 #chat-sidebar button.cur { background: #dbeafe !important; color: #33415e !important; }
@@ -823,6 +824,7 @@ body.dark .pfp { border: 2px solid #6b4a5e !important; }
 body.dark .reply-quote { color: #c9a8bf !important; border-left-color: #6b4a5e !important; }
 body.dark #msg-input { border: 2px solid #6b4a5e !important; border-radius: 16px !important; background: #241d24 !important; color: #f0e4ec !important; font-size: 15px !important; }
 body.dark #muse-input { background: #241d24 !important; color: #f0e4ec !important; border: 2px solid #6b4a5e !important; border-radius: 16px !important; }
+body.dark #musechat-input { background: #241d24 !important; color: #f0e4ec !important; border: 2px solid #6b4a5e !important; border-radius: 16px !important; }
 body.dark #chat-sidebar { border: 2px solid #6b4a5e !important; border-radius: 16px !important; background: #332631 !important; }
 body.dark #chat-sidebar button { background: #3a2e3a !important; color: #f0e4ec !important; border: 2px solid #6b4a5e !important; }
 body.dark #chat-sidebar button.cur { background: #463a5e !important; color: #e6e2f5 !important; }
@@ -892,6 +894,7 @@ body.colorsoft .pfp { border: 2px solid #e8cfae !important; }
 body.colorsoft .reply-quote { color: #a08ba0 !important; border-left-color: #e8cfae !important; }
 body.colorsoft #msg-input { border: 2px solid #e8cfae !important; border-radius: 16px !important; background: #fffdf4 !important; color: #5a4a5a !important; font-size: 15px !important; }
 body.colorsoft #muse-input { background: #fffdf4 !important; color: #5a4a5a !important; border: 2px solid #e8cfae !important; border-radius: 16px !important; }
+body.colorsoft #musechat-input { background: #fffdf4 !important; color: #5a4a5a !important; border: 2px solid #e8cfae !important; border-radius: 16px !important; }
 body.colorsoft #chat-sidebar { border: 2px solid #e8cfae !important; border-radius: 16px !important; background: #fffdf4 !important; }
 body.colorsoft #chat-sidebar button { background: #fffdf4 !important; color: #5a4a5a !important; border: 2px solid #e8cfae !important; }
 body.colorsoft #chat-sidebar button.cur { background: #fdeeda !important; color: #5a4a5a !important; }
@@ -1674,7 +1677,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <h2>talk to muse</h2>
   <p style="font-size:15px">Message Muse here — it works from your Kindle with your computer off, and replies show up live. Only you and mango can see this.</p>
   <div id="musechat-msgs" style="max-height:320px;overflow-y:auto;border:2px solid #111111;padding:8px;margin-bottom:8px"></div>
-  <div style="display:flex;gap:6px"><input id="musechat-input" type="text" maxlength="1000" placeholder="message muse..." autocomplete="off" style="flex:1;min-width:0"><button id="musechat-send" class="secondary">send</button></div>
+  <div style="display:flex;gap:6px"><input id="musechat-input" type="text" maxlength="1000" placeholder="message muse..." autocomplete="off" style="flex:1;min-width:0;background:#ffffff;color:#111111;"><button id="musechat-send" class="secondary">send</button></div>
   </div>
   <button id="dash-home-btn" class="secondary">home</button>
 </div>
