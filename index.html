@@ -2830,6 +2830,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   var dmConvosRef = null;
   var dmMsgWatch = {};
   var dmUnread = {};
+  var DM_EYE_SRC = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAYAAABV7bNHAAABZ0lEQVR4nO2ZSRLDIAwESR7rR/mzyYmLy3hYhARJ9zkFohkTGacEAAAA8J+8Iic/juNT+9vzPENqdZ20RYjCS9j0SSyllJgpa9rAHmKuzBBlPmCEmCuWoswG6hHTspDZ45cwEVRbvOXOes05XHBNoTMP0dnzDxWuivPsXWbV0r2Ap4KimrqU7Ot6r1CEJU/z9xz0zYspTRIt5g6LWpsStJOclMp1tSSpWtBucjKjkrrOoH+iStCu6cmMpKg7QbvIyfTWKwWt8PI5E7W+rgTtlp6MeaP46+nJPK2zOUG7pifTWj9/8wIECYqC7p7L3R+vzN06SucQCRIgSIAgAYIAAGBflumMV+3cwwuI/nStWPILaIkIUSGNYu9FXMQFHp20wF3QaAq8U0SCBK6CrHbfM0UkSIAgAYIECBK4CrLqhD07ahIkcBc0uvve72MkSBAiqDcFEW/z3AcJwgVlVr1RBAAAAAAAAH++WiCr7YmzEoYAAAAASUVORK5CYII="; // one "seen" eye (arch + dot), drawn to match Mia's image (DM eyeballs, 2026-11-30)
   var dmSeenRef = null;
   var dmSeenData = null;
   var dmOpenedAt = 0;
@@ -5537,8 +5538,14 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (!wrap) { continue; }
       var el = document.createElement("div");
       el.className = "dm-seen";
-      el.appendChild(emojiImgEl("1f440", 14));
-      el.appendChild(emojiImgEl("1f440", 14));
+      var eye = document.createElement("img");
+      eye.className = "emoji-img";
+      eye.src = DM_EYE_SRC;
+      eye.alt = "";
+      eye.draggable = false;
+      eye.style.width = "14px";
+      eye.style.height = "14px";
+      el.appendChild(eye);
       wrap.appendChild(el);
     }
   }
