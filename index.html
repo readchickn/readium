@@ -343,6 +343,14 @@
      much smaller so they take up less space under each message. */
   .msg-actions button.tiny { font-size: 9px; padding: 1px 4px; margin: 1px 2px 0 0; border-width: 1px; line-height: 1.1; }
    .dm-seen { font-size: 10px; opacity: 0.7; text-align: right; margin-top: 2px; }
+  /* talk-to-muse "responding" dots: three grey dots bouncing in sequence
+     (2026-11-30, Mia's request — the site's first keyframe animation). */
+  .muse-typing { display: none; padding: 6px 2px; }
+  .muse-typing.on { display: block; }
+  .muse-typing i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #888888; margin-right: 5px; animation: muse-typing-bounce 1.2s infinite; }
+  .muse-typing i:nth-child(2) { animation-delay: 0.2s; }
+  .muse-typing i:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes muse-typing-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.45; } 30% { transform: translateY(-5px); opacity: 1; } }
   .emoji-picker { margin-top: 4px; }
   #emoji-btn { width: auto; margin: 0; white-space: nowrap; }
   #msg-emoji-picker:not(.hidden) { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 6px; max-height: 150px; overflow-y: auto; }
@@ -1685,6 +1693,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <h2>talk to muse</h2>
   <p style="font-size:15px">Message Muse here — it works from your Kindle with your computer off, and replies show up live. Only you and mango can see this.</p>
   <div id="musechat-msgs" style="max-height:320px;overflow-y:auto;border:2px solid #111111;padding:8px;margin-bottom:8px"></div>
+  <div id="musechat-typing" class="muse-typing"><i></i><i></i><i></i></div>
   <div style="display:flex;gap:6px"><input id="musechat-input" type="text" maxlength="1000" placeholder="message muse..." autocomplete="off" style="flex:1;min-width:0;background:#ffffff;color:#111111;"><button id="musechat-send" class="secondary">send</button></div>
   </div>
   <button id="dash-home-btn" class="secondary">home</button>
@@ -5635,9 +5644,27 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   var MUSECHAT_MUSE_UID = "HOUOQSDBzPYgoElZJCudLebA6ZI2"; // muse (Muse's own account, so it can reply here)
   function isMuseChatAllowed(uid) { return !!uid && (isFounderUid(uid) || uid === MUSECHAT_MANGO_UID); }
   var museChatRef = null;
+  var museChatLastFrom = null;
+  var museTypingTimer = null;
+  // three-dot "muse is responding" indicator in the talk-to-muse panel.
+  // shows when you send a message, hides when a muse reply lands (or
+  // after 10 min, so it never gets stuck). (2026-11-30)
+  function museChatShowTyping() {
+    var t = document.getElementById("musechat-typing");
+    if (t) { t.className = "muse-typing on"; }
+    if (museTypingTimer) { clearTimeout(museTypingTimer); }
+    museTypingTimer = setTimeout(museChatHideTyping, 10 * 60 * 1000);
+  }
+  function museChatHideTyping() {
+    var t = document.getElementById("musechat-typing");
+    if (t) { t.className = "muse-typing"; }
+    if (museTypingTimer) { clearTimeout(museTypingTimer); museTypingTimer = null; }
+  }
   function museChatAddMsg(m) {
     var box = document.getElementById("musechat-msgs");
     if (!box || !m || typeof m.text !== "string") { return; }
+    museChatLastFrom = m.from;
+    if (m.from === MUSECHAT_MUSE_UID) { museChatHideTyping(); }
     var p = document.createElement("p");
     var when = "";
     try { when = m.at ? new Date(m.at).toLocaleString() : ""; } catch (e) {}
@@ -5652,6 +5679,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     box.innerHTML = "";
     museChatRef = db.ref("museChat").orderByChild("at").limitToLast(50);
     museChatRef.on("child_added", function (snap) { museChatAddMsg(snap.val()); });
+    setTimeout(function () { if (museChatLastFrom && museChatLastFrom !== MUSECHAT_MUSE_UID) { museChatShowTyping(); } }, 800);
     var inp = document.getElementById("musechat-input");
     var btn = document.getElementById("musechat-send");
     if (btn) { btn.onclick = sendMuseChat; }
@@ -5667,6 +5695,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     db.ref("museChat").push({from: uid, name: displayName(), text: text, at: Date.now()}, function (err) {
       if (err) { return; }
       inp.value = "";
+      museChatShowTyping();
     });
   }
   function loadDashStats() {
