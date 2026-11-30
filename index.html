@@ -344,6 +344,9 @@
   .msg-actions button.tiny { font-size: 9px; padding: 1px 4px; margin: 1px 2px 0 0; border-width: 1px; line-height: 1.1; }
    .dm-seen { font-size: 10px; opacity: 0.7; text-align: right; margin-top: 2px; }
   .emoji-picker { margin-top: 4px; }
+  #emoji-btn { width: auto; margin: 0; white-space: nowrap; }
+  #msg-emoji-picker:not(.hidden) { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 6px; max-height: 150px; overflow-y: auto; }
+  #msg-emoji-picker .emoji-btn { padding: 6px 8px; }
   .emoji-picker .emoji-btn { font-size: 20px; font-weight: bold; padding: 8px 12px; }
   #pins-box { margin-bottom: 10px; }
   #chess-board { width: 328px; max-width: 98vw; font-size: 0; border: 3px solid #111111; border-radius: 8px; box-shadow: 0 3px 0 #111111; margin: 6px auto; background: #111111; }
@@ -1988,7 +1991,9 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div id="mute-notice"></div>
   <div id="typing-ind" style="font-size:15px;color:#555555;min-height:20px"></div>
   <div id="reply-bar" class="hidden"><span id="reply-text"></span><button id="reply-cancel" class="mini secondary">x</button></div>
+  <div id="msg-emoji-picker" class="emoji-picker hidden"></div>
   <div id="chat-bar">
+    <button id="emoji-btn" class="secondary" title="add an emoji">:)</button>
     <input id="msg-input" type="text" maxlength="500" placeholder="Type a message... (use @name to mention)" autocomplete="off">
     <button id="send-btn">Send</button>
   </div>
@@ -2147,6 +2152,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <h2>nov 29, 2026</h2>
+    <p><b>emoji button</b> — tap the :) button next to the message box to pick an emoji to add to your message. the emojis show as little pictures, even on Kindle.</p>
     <p><b>login history</b> — settings has a new login history list showing the day and time of each of your logins, newest first.</p>
     <p><b>sidebar no longer covers the bottom of the screen</b> — the bottom quick-nav bar used to hide the last row (like the last user on the online list), even when collapsed. the page now leaves room for it.</p>
 <h2>nov 28, 2026</h2>
@@ -4570,7 +4576,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-11-29";
+  var CHANGELOG_VERSION = "2026-11-29b";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -10351,6 +10357,7 @@ function lhWbInit() {
     try { document.getElementById("send-btn").disabled = false; } catch (e) {}
   }
   function sendMessage() {
+    hideMsgEmojiPicker();
     var input = document.getElementById("msg-input");
     var text = input.value.replace(/^\s+|\s+$/g, "");
     if (!text || !auth.currentUser || !messagesRef) { return; }
@@ -10428,6 +10435,40 @@ function lhWbInit() {
       });
     }, function () { sendMsgDone(); flashNotice("couldn't send — try again."); });
   }
+  /* ---------- emoji button (2026-11-29, museCmds -P7dLd3tyVsu8ltemPME) ----------
+     a :) button next to the message box opens a picker of the emoji that
+     show as pictures in messages (Twemoji art, so Kindles show them too).
+     tapping one drops it into the box at the cursor. rooms and DMs share
+     the same message box, so one button covers both. */
+  var msgEmojiPicker = document.getElementById("msg-emoji-picker");
+  function hideMsgEmojiPicker() { if (msgEmojiPicker) { msgEmojiPicker.className = "emoji-picker hidden"; } }
+  Object.keys(EMOJI_CHAR_CODE).forEach(function (ch) {
+    var b = document.createElement("button");
+    b.className = "mini secondary emoji-btn";
+    b.type = "button";
+    var code = EMOJI_CHAR_CODE[ch];
+    if (code) { b.appendChild(emojiImgEl(code, 22)); } else { b.textContent = ch; }
+    b.title = ch;
+    b.setAttribute("aria-label", "add emoji");
+    b.onclick = function () {
+      var input = document.getElementById("msg-input");
+      if (!input) { return; }
+      var start = (typeof input.selectionStart === "number") ? input.selectionStart : input.value.length;
+      var end = (typeof input.selectionEnd === "number") ? input.selectionEnd : input.value.length;
+      input.value = input.value.slice(0, start) + ch + input.value.slice(end);
+      var pos = start + ch.length;
+      try { input.setSelectionRange(pos, pos); } catch (e) {}
+      input.focus();
+      pokeTyping();
+    };
+    msgEmojiPicker.appendChild(b);
+  });
+  document.getElementById("emoji-btn").onclick = function () {
+    if (!msgEmojiPicker) { return; }
+    var isHidden = msgEmojiPicker.className.indexOf("hidden") !== -1;
+    msgEmojiPicker.className = isHidden ? "emoji-picker" : "emoji-picker hidden";
+    if (isHidden) { document.getElementById("msg-input").focus(); }
+  };
   document.getElementById("send-btn").onclick = sendMessage;
   document.getElementById("msg-input").onkeydown = function (e) {
     if (e.keyCode === 13 && !e.shiftKey) {
