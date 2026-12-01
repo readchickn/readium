@@ -1456,7 +1456,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
 
       <div id="dec-panel-sleigh" class="dec-panel">
         <h2>sleigh delivery</h2>
-        <p>deliver toys to earn candy canes!</p>
+        <p>deliver toys to earn candy canes! deliveries pay up to 500 candy canes a day &mdash; and there is no limit on how many candy canes you can save up in total.</p>
         <div id="dec-houses"></div>
         <p id="dec-delivered-line"></p>
         <p id="dec-deliver-msg"></p>
@@ -2189,6 +2189,8 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <h1>changelog</h1>
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
+<h2>dec 1, 2026</h2>
+    <p><b>december event daily delivery limit</b> — sleigh deliveries now pay up to 500 candy canes a day, so nobody can grind deliveries all day long. the kitchen (50 a day), wheel, daily gift, and advent doors are unchanged, and there is no limit on how many candy canes you can save up in total.</p>
 <h2>nov 29, 2026</h2>
     <p><b>emoji button</b> — tap the :) button next to the message box to pick an emoji to add to your message. the emojis show as little pictures, even on Kindle.</p>
     <p><b>login history</b> — settings has a new login history list showing the day and time of each of your logins, newest first.</p>
@@ -4633,7 +4635,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-11-29b";
+  var CHANGELOG_VERSION = "2026-12-01";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -4642,7 +4644,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "new: login history in settings, and the sidebar no longer covers the bottom of the screen. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "new: sleigh deliveries now pay up to 500 candy canes a day, and there is no limit on how many you can save up. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
@@ -5692,72 +5694,6 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     try { when = m.at ? new Date(m.at).toLocaleString() : ""; } catch (e) {}
     p.innerHTML = "<b>" + escapeHtml(m.name || "someone") + "</b> <span style=\"font-size:13px;color:#888\">" + escapeHtml(when) + "</span><br>" + escapeHtml(m.text);
     box.appendChild(p);
-    // suggestion review: if the message carries a sugg list, render each
-    // suggestion with 4 little buttons (yes / no / later / add on). (2026-11-30)
-    // sugg may arrive as an array or as an object with numeric keys, so
-    // normalize it to an array first.
-    var suggList = [];
-    if (m.sugg) {
-      if (typeof m.sugg.length === "number") { suggList = m.sugg; }
-      else {
-        var sk = Object.keys(m.sugg).sort(function (a, b) { return (+a) - (+b); });
-        for (var ki = 0; ki < sk.length; ki++) { suggList.push(m.sugg[sk[ki]]); }
-      }
-    }
-    if (suggList.length) {
-      var wrap = document.createElement("div");
-      for (var si = 0; si < suggList.length; si++) {
-        (function (s) {
-          var key = String(s.key || "");
-          var row = document.createElement("div");
-          row.style.cssText = "border:1px solid #ccc;padding:6px;margin:6px 0;";
-          var meta = "+" + (s.score == null ? "" : s.score) + " by " + (s.by || "");
-          row.innerHTML = "<b>" + escapeHtml(String(s.text || "")) + "</b><br><span style=\"font-size:13px;color:#888\">" + escapeHtml(meta) + "</span><br>";
-          function mkBtn(label, fn) {
-            var b = document.createElement("button");
-            b.textContent = label;
-            b.style.cssText = "margin:2px;padding:3px 8px;font-size:13px;";
-            b.onclick = fn;
-            return b;
-          }
-          function postCmd(text) {
-            var uid = myUid();
-            if (!uid || !isMuseChatAllowed(uid)) { return false; }
-            db.ref("museChat").push({from: uid, name: displayName(), text: text, at: Date.now()});
-            return true;
-          }
-          // yes: tell muse to build it (watcher picks up "yes <key>")
-          row.appendChild(mkBtn("yes", function () {
-            if (!key) { return; }
-            if (postCmd("yes " + key)) { row.innerHTML = "<i>sent — muse will build it</i>"; }
-          }));
-          // no: delete the suggestion permanently. founders/mods can write
-          // suggestions, so the client removes it directly; if that fails,
-          // fall back to a "no <key>" command for the watcher (service account).
-          row.appendChild(mkBtn("no", function () {
-            if (!key) { return; }
-            db.ref("suggestions/" + key).remove(function (err) {
-              if (err) {
-                if (postCmd("no " + key)) { row.innerHTML = "<i>deleting…</i>"; }
-                else { row.innerHTML = "<i>couldn't delete it — try again</i>"; }
-              } else { row.innerHTML = "<i>deleted</i>"; }
-            });
-          }));
-          // later: tell muse to snooze it (watcher picks up "later <key>")
-          row.appendChild(mkBtn("later", function () {
-            if (!key) { return; }
-            if (postCmd("later " + key)) { row.innerHTML = "<i>snoozed — skipped in the next review</i>"; }
-          }));
-          // add on: prefill the panel input so they type what to add
-          row.appendChild(mkBtn("add on", function () {
-            var inp = document.getElementById("musechat-input");
-            if (inp) { inp.value = "add on to " + key + ": "; inp.focus(); }
-          }));
-          wrap.appendChild(row);
-        })(suggList[si]);
-      }
-      box.appendChild(wrap);
-    }
     box.scrollTop = box.scrollHeight;
   }
   function loadMuseChat() {
@@ -24540,6 +24476,8 @@ var myDecStations = {};
 var myDecParts = { wood: 0, fabric: 0, paint: 0, wheels: 0 };
 var myDecToys = { teddy: 0, train: 0, doll: 0, blocks: 0, robot: 0 };
 var myDecDelivered = 0;
+var myDecDeliverDay = "";
+var myDecDeliverCanes = 0;
 var myDecHouses = null;
 var myDecLastSpin = "";
 var myDecSpinStreak = 0;
@@ -24570,6 +24508,9 @@ function decDayStr(d) {
   var m = ("0" + (d.getMonth() + 1)).slice(-2);
   var day = ("0" + d.getDate()).slice(-2);
   return y + "-" + m + "-" + day;
+}
+function decDeliverTodayCanes() {
+  return (myDecDeliverDay === decDayStr(new Date())) ? (myDecDeliverCanes || 0) : 0;
 }
 function decToyByKey(key) {
   for (var i = 0; i < DEC_TOYS.length; i++) { if (DEC_TOYS[i].key === key) { return DEC_TOYS[i]; } }
@@ -24768,6 +24709,8 @@ function enterDec() {
       }
     }
     if (typeof myDecStations.delivered === "number") { myDecDelivered = myDecStations.delivered; }
+    if (typeof myDecStations.deliverDay === "string") { myDecDeliverDay = myDecStations.deliverDay; }
+    if (typeof myDecStations.deliverCanes === "number") { myDecDeliverCanes = myDecStations.deliverCanes; }
     var houses = [];
     var haveHouses = true;
     for (var h = 0; h < 5; h++) {
@@ -25065,7 +25008,7 @@ function renderDecDelivery() {
     })(i);
   }
   var dl = document.getElementById("dec-delivered-line");
-  if (dl) { dl.textContent = "toys delivered: " + myDecDelivered; }
+  if (dl) { dl.textContent = "toys delivered: " + myDecDelivered + " \u00b7 deliveries today: " + decDeliverTodayCanes() + "/" + DEC_DELIVER_CAP + " candy canes"; }
 }
 function deliverDecToy(idx) {
   var uid = myUid();
@@ -25080,6 +25023,12 @@ function deliverDecToy(idx) {
   if (!want) { renderDecDelivery(); return; }
   if ((myDecToys[wantKey] || 0) <= 0) {
     decMsg("need 1 " + want.name + " — craft it!");
+    renderDecDelivery();
+    return;
+  }
+  var today = decDayStr(new Date());
+  if (decDeliverTodayCanes() + want.deliver > DEC_DELIVER_CAP) {
+    decMsg("that's the delivery limit for today (" + DEC_DELIVER_CAP + " candy canes) — come back tomorrow!");
     renderDecDelivery();
     return;
   }
@@ -25102,6 +25051,8 @@ function deliverDecToy(idx) {
     cur = cur || {};
     var toys = cur.toys || {};
     if ((toys[wantKey] || 0) <= 0) { return; }
+    var dayCanes = (cur.deliverDay === today) ? (typeof cur.deliverCanes === "number" ? cur.deliverCanes : 0) : 0;
+    if (dayCanes + want.deliver > DEC_DELIVER_CAP) { return; }
     var next = {};
     for (var k in cur) { if (cur.hasOwnProperty(k)) { next[k] = cur[k]; } }
     var nt = {};
@@ -25109,6 +25060,8 @@ function deliverDecToy(idx) {
     nt[wantKey] = (nt[wantKey] || 0) - 1;
     next.toys = nt;
     next.delivered = (typeof cur.delivered === "number" ? cur.delivered : 0) + 1;
+    next.deliverDay = today;
+    next.deliverCanes = dayCanes + want.deliver;
     next["house" + idx] = newToy;
     return next;
   }, function (err, committed) {
@@ -25120,12 +25073,15 @@ function deliverDecToy(idx) {
       myDecCanes = (myDecCanes || 0) - want.deliver;
       var clE = document.getElementById("dec-candy-line");
       if (clE) { clE.textContent = myDecCanes; }
-      decMsg(err ? "couldn't deliver that — try again." : "need 1 " + want.name + " — craft it!");
+      if (!err && !committed && decDeliverTodayCanes() + want.deliver > DEC_DELIVER_CAP) { decMsg("that's the delivery limit for today (" + DEC_DELIVER_CAP + " candy canes) — come back tomorrow!"); }
+      else { decMsg(err ? "couldn't deliver that — try again." : "need 1 " + want.name + " — craft it!"); }
       renderDecPartsLine();
       renderDecWorkshop();
       renderDecDelivery();
       return;
     }
+    myDecDeliverDay = today;
+    myDecDeliverCanes = decDeliverTodayCanes() + want.deliver;
     decAddCanes(want.deliver);
     var m = "house " + (idx + 1) + " got a " + want.name + "! +" + want.deliver;
     decMsg(m);
@@ -25557,6 +25513,7 @@ var DEC_COOK_ROUND_S = 90;
 var DEC_COOK_ORDER_S = 25;
 var DEC_COOK_PAY = 5;
 var DEC_COOK_CAP = 50;
+var DEC_DELIVER_CAP = 500; // (2026-12-01, museCmds -P7jzFSlvWBGm-LXq1FN) sleigh deliveries pay at most 500 candy canes a day, so nobody can grind deliveries all day. Advent / wheel / gift / kitchen are once-a-day by design and are NOT counted here; the total balance has no cap.
 var DEC_COOK_DISHES = [
   { name: "gingerbread cookie", steps: ["dough", "ginger", "icing", "sprinkles"] },
   { name: "hot cocoa", steps: ["milk", "cocoa", "marshmallow", "candy cane"] },
