@@ -1,0 +1,19 @@
+name: tmp-replace-index34
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: replace index
+        run: |
+          cp index-dec-deliver-cap-fixed.html index.html
+          rm index-dec-deliver-cap-fixed.html
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html index-dec-deliver-cap-fixed.html
+          git commit -m "December delivery limit 500/day + no total cap, with sugg-buttons restored"
+          git push
