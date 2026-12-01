@@ -1,0 +1,18 @@
+name: tmp-replace-index28
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          cp index-xp-live-teams-even.html index.html
+          rm index-xp-live-teams-even.html
+          git add index.html index-xp-live-teams-even.html
+          git commit -m "XP leaderboard live updates + December teams stay even"
+          git push
