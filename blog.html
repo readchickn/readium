@@ -58,6 +58,7 @@
   .tile .covertext { width: 100%; height: 250px; box-sizing: border-box; padding: 12px; font-size: 15px; line-height: 1.4; overflow: hidden; border-bottom: 3px solid #111111; }
   .textpage { flex: 1 1 auto; min-width: 0; max-width: 620px; width: 100%; min-height: 300px; border: 3px solid #111111; box-sizing: border-box; padding: 14px; font-size: 17px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: break-word; }
   .subrow { border: 2px solid #111111; padding: 8px; margin: 8px 0; box-sizing: border-box; font-size: 15px; }
+  .delpost { color: #b00000; border-color: #b00000; }
 </style>
 </head>
 <body>
@@ -101,6 +102,10 @@
       <span class="arrow" id="blog-next">&rarr;</span>
     </div>
     <p class="hint">tap the arrows to flip pages</p>
+    <div id="blog-post-del" class="hidden" style="margin-top:10px;">
+      <button class="btn small delpost" id="blog-del-btn" type="button">delete this post</button>
+      <span id="blog-del-msg" style="font-size:15px"></span>
+    </div>
 
     <div class="comments" id="blog-comments">
       <h2>comments</h2>
@@ -127,6 +132,7 @@ var POSTS = [{"id": "about-me", "title": "About Me!!", "cover": "blog/about-me-1
 var STATIC_POSTS = POSTS.slice(); /* Mia's posts; approved mod posts append below */
 var curPost = -1;
 var curPage = 0;
+var delArmed = false; /* delete button needs two taps to confirm */
 /* mod blogs (cmd 9): approved mod posts from Firebase, my own submissions,
    and whether one of my posts was already approved (then I publish direct). */
 var modPosts = [];
@@ -378,7 +384,48 @@ function renderPage() {
   var next = document.getElementById("blog-next");
   prev.className = "arrow" + (curPage <= 0 ? " off" : "");
   next.className = "arrow" + (curPage >= post.pages.length - 1 ? " off" : "");
+  /* delete: only live mod posts (they carry authorUid; Mia's static posts
+     don't), and only for the founder or the post's own author. the live
+     rules already allow both to delete blogPosts + its comments. */
+  var delBox = document.getElementById("blog-post-del");
+  var delBtn = document.getElementById("blog-del-btn");
+  var delMsg = document.getElementById("blog-del-msg");
+  delArmed = false;
+  delBtn.disabled = false;
+  delBtn.textContent = "delete this post";
+  delMsg.textContent = "";
+  var canDel = !!post.authorUid && !!myUid && (isFounderUid(myUid) || post.authorUid === myUid);
+  delBox.className = canDel ? "" : "hidden";
 }
+document.getElementById("blog-del-btn").onclick = function () {
+  if (curPost < 0) { return; }
+  var post = POSTS[curPost];
+  if (!post || !post.authorUid) { return; }
+  if (!myUid || !(isFounderUid(myUid) || post.authorUid === myUid)) { return; }
+  var btn = document.getElementById("blog-del-btn");
+  var msg = document.getElementById("blog-del-msg");
+  if (!delArmed) {
+    delArmed = true;
+    btn.textContent = "tap again to delete for good";
+    msg.textContent = " this removes the post and its comments.";
+    return;
+  }
+  delArmed = false;
+  btn.disabled = true;
+  var pid = post.id;
+  db.ref("blogPosts/" + pid).remove(function (e1) {
+    if (e1) {
+      btn.disabled = false;
+      btn.textContent = "delete this post";
+      msg.textContent = " couldn't delete. try again.";
+      return;
+    }
+    db.ref("blogComments/" + pid).remove(function () {
+      showTiles();
+      loadBlogPosts();
+    });
+  });
+};
 function goPrev() {
   if (curPost < 0 || curPage <= 0) { return; }
   curPage--;
@@ -584,7 +631,7 @@ function loadBlogPosts() {
     for (var i = 0; i < keys.length; i++) {
       var p = v[keys[i]] || {};
       if (!p.title) { continue; }
-      var post = { id: keys[i], title: p.title, authorName: p.authorName || "", kind: p.kind || "images", ts: p.ts || 0 };
+      var post = { id: keys[i], title: p.title, authorUid: p.authorUid || "", authorName: p.authorName || "", kind: p.kind || "images", ts: p.ts || 0 };
       if (post.kind === "text") {
         post.pages = textPages(p.text || "");
         post.cover = "";
