@@ -14852,6 +14852,7 @@ function themeDefFor(id) {
 }
 var boardTab = "day";
 var boardPopupKind = "";
+var boardRef = null; /* live leaderboard listener (2026-11-30) */
 function openBoardPopup(title) {
   document.getElementById("board-popup-title").textContent = title || "leaderboard";
   document.getElementById("board-popup-tabs").innerHTML = "";
@@ -14861,6 +14862,7 @@ function openBoardPopup(title) {
 }
 function closeBoardPopup() {
   boardPopupKind = "";
+  if (boardRef) { boardRef.off("value"); boardRef = null; }
   document.getElementById("board-popup").className = "hidden";
 }
 document.getElementById("board-popup-close").onclick = closeBoardPopup;
@@ -14901,7 +14903,11 @@ function loadBoard(listEl, tabsBox) {
   else if (boardTab === "day") { ref = db.ref("xpDaily/" + xpDayKey(now)).orderByValue().limitToLast(20); }
   else if (boardTab === "week") { ref = db.ref("xpWeekly/" + xpWeekKey(now)).orderByValue().limitToLast(20); }
   else { ref = db.ref("xpMonthly/" + xpMonthKey(now)).orderByValue().limitToLast(20); }
-  ref.once("value", function (snap) {
+  /* live leaderboard (2026-11-30): .on so the board refreshes the moment
+     anyone gains XP; detach the old listener first so tab switches never stack */
+  if (boardRef) { boardRef.off("value"); boardRef = null; }
+  boardRef = ref;
+  boardRef.on("value", function (snap) {
     var v = snap.val() || {};
     var rows = [];
     for (var uid in v) {
@@ -24689,14 +24695,25 @@ function enterDec() {
 document.getElementById("dec-join-btn").onclick = function () {
   var uid = myUid();
   if (!uid) { return; }
-  if (!decLive()) { decMsg("the december event starts dec 1 — come back then!"); return; }
-  var team = DEC_TEAMS[Math.floor(Math.random() * DEC_TEAMS.length)];
-  db.ref("decTeams/" + uid).set(team, function (err) {
-    if (err) { decMsg("couldn't join a team. try again."); return; }
-    myDecTeam = team;
-    showDecMain();
-    decMsg("you're on " + DEC_TEAM_NAMES[team] + "!");
-  });
+  if (!decLive()) { decMsg("the december event isn't running right now."); return; }
+  /* even teams (2026-11-30): sort onto the team with the fewest members
+     (random among teams tied for fewest) instead of a pure random pick,
+     so the four teams stay roughly even as people join */
+  db.ref("decTeams").once("value", function (tsnap) {
+    var counts = { snowflakes: 0, reindeers: 0, cookies: 0, snowmen: 0 };
+    var tv = tsnap.val() || {};
+    for (var tk in tv) { if (counts[tv[tk]] !== undefined) { counts[tv[tk]]++; } }
+    var minC = Math.min(counts.snowflakes, counts.reindeers, counts.cookies, counts.snowmen);
+    var smallest = [];
+    for (var ti = 0; ti < DEC_TEAMS.length; ti++) { if (counts[DEC_TEAMS[ti]] === minC) { smallest.push(DEC_TEAMS[ti]); } }
+    var team = smallest[Math.floor(Math.random() * smallest.length)];
+    db.ref("decTeams/" + uid).set(team, function (err) {
+      if (err) { decMsg("couldn't join a team. try again."); return; }
+      myDecTeam = team;
+      showDecMain();
+      decMsg("you're on " + DEC_TEAM_NAMES[team] + "!");
+    });
+  }, function () { decMsg("couldn't load teams — try again."); });
 };
 function showDecMain() {
   document.getElementById("dec-join").className = "hidden";
