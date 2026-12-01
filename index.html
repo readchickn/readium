@@ -4484,6 +4484,9 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
         else if (n.kind === "reply") { b.textContent = mfrom + " " + replyNotifLabel(n); }
         else if (n.kind === "all") { b.textContent = mfrom + " pinged everyone in " + (n.title || "chat"); }
         else if (n.kind === "altlink") { b.textContent = mfrom + ": if this account is an alt please link it to your main by pressing this button!"; }
+        else if (n.kind === "muse-suggest") { b.textContent = "muse: new suggestion — " + (n.text || ""); }
+        else if (n.kind === "muse-update") { b.textContent = "muse: " + (n.text || ""); }
+        else if (n.kind === "muse-reply") { b.textContent = "muse replied in talk to muse"; }
         else { b.textContent = mfrom + " mentioned you in " + (n.title || "chat"); }
         b.onclick = function () {
           db.ref("mentionNotifs/" + myUid() + "/" + k).remove();
@@ -4491,6 +4494,8 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
           if (n.kind === "altlink") { openLinkedAccountsSettings(); }
           else if ((n.refPath || "") === "hoodPosts") { enterHood(); }
           else if ((n.refPath || "") === "suggestions") { enterSuggest(); }
+          else if ((n.refPath || "") === "musechat") { enterDash(); openDashSection("dash-sec-musechat"); loadMuseChat(); }
+          else if ((n.refPath || "") === "musetasks") { enterDash(); openDashSection("dash-sec-musetasks"); loadMuseTasks(); }
           else { openChat(n.refPath, n.title || "chat", (n.refPath || "").indexOf("dms/") === 0 ? "dm" : "msgs"); }
         };
         box.appendChild(b);
@@ -4540,6 +4545,9 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     if (n.kind === "reply") { return mfrom + " " + replyNotifLabel(n); }
     if (n.kind === "all") { return mfrom + " pinged everyone in " + (n.title || "chat"); }
     if (n.kind === "altlink") { return mfrom + ": if this account is an alt please link it to your main by pressing this button!"; }
+    if (n.kind === "muse-suggest") { return "muse: new suggestion — " + (n.text || ""); }
+    if (n.kind === "muse-update") { return "muse: " + (n.text || ""); }
+    if (n.kind === "muse-reply") { return "muse replied in talk to muse"; }
     return mfrom + " mentioned you in " + (n.title || "chat");
   }
   function showMissed(items) {
