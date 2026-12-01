@@ -1705,6 +1705,8 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div id="musetasks-now"></div>
   <h3>recent replies</h3>
   <div id="musetasks-replies"></div>
+  <h3>top suggestions</h3>
+  <div id="musetasks-suggest"></div>
   </div>
   <button id="dash-home-btn" class="secondary">home</button>
 </div>
@@ -5714,22 +5716,26 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   // listeners (2026-11-30) so it updates on its own; re-opening the
   // tab detaches the old listeners first. museCmds is founder-only
   // (mango is a founder now); the note below is a failure fallback.
-  var museTasksChatQ = null, museTasksCmdsQ = null;
+  var museTasksChatQ = null, museTasksCmdsQ = null, museTasksSuggQ = null;
   function loadMuseTasks() {
     var jobs = document.getElementById("musetasks-jobs");
     var nowBox = document.getElementById("musetasks-now");
     var rep = document.getElementById("musetasks-replies");
-    if (!jobs || !nowBox || !rep) { return; }
+    var suggBox = document.getElementById("musetasks-suggest");
+    if (!jobs || !nowBox || !rep || !suggBox) { return; }
     if (museTasksChatQ) { museTasksChatQ.off("value"); museTasksChatQ = null; }
     if (museTasksCmdsQ) { museTasksCmdsQ.off("value"); museTasksCmdsQ = null; }
+    if (museTasksSuggQ) { museTasksSuggQ.off("value"); museTasksSuggQ = null; }
     jobs.innerHTML = "<p>loading...</p>";
     nowBox.innerHTML = "<p>loading...</p>";
     rep.innerHTML = "<p>loading...</p>";
+    suggBox.innerHTML = "<p>loading...</p>";
     function fmtT(t) { try { return t ? new Date(t).toLocaleString() : ""; } catch (e) { return ""; } }
     function esc(x) { return escapeHtml(String(x == null ? "" : x)); }
     // scheduled jobs (static list; last-run times filled in below)
-    jobs.innerHTML = "<p><b>talk-to-muse watcher</b> — every 10 minutes — watches the talk-to-muse panel and replies as muse. <span id=\"musetasks-watcher-last\">last reply: ...</span></p>"
-      + "<p><b>command checker</b> — every 3 hours — checks the command queue and runs your commands. <span id=\"musetasks-cmds-last\">last command finished: ...</span></p>";
+    jobs.innerHTML = "<p><b>talk-to-muse watcher</b> — every 1 minute — watches the talk-to-muse panel and replies as muse. <span id=\"musetasks-watcher-last\">last reply: ...</span></p>"
+      + "<p><b>command checker</b> — every 3 hours — checks the command queue and runs your commands. <span id=\"musetasks-cmds-last\">last command finished: ...</span></p>"
+      + "<p><b>daily suggestions review</b> — every morning ~9am — posts the top 10 open suggestions to the talk-to-muse panel for you and mango to approve.</p>";
     // recent muse replies (last few)
     museTasksChatQ = db.ref("museChat").orderByChild("at").limitToLast(10);
     museTasksChatQ.on("value", function (s2) {
@@ -5793,6 +5799,29 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       var cl2 = document.getElementById("musetasks-cmds-last");
       if (cl2) { cl2.textContent = "last command finished: unavailable"; }
     });
+    /* top suggestions, live (2026-11-30): open only, scored by votes, top 10 */
+    museTasksSuggQ = db.ref("suggestions");
+    museTasksSuggQ.on("value", function (s4) {
+      var v = s4.val() || {};
+      var keys = Object.keys(v);
+      var open = [];
+      for (var i = 0; i < keys.length; i++) {
+        var sg = v[keys[i]] || {};
+        if (sg.done || sg.rejected) { continue; }
+        var sc = 0;
+        var vt = sg.votes || {};
+        for (var vk in vt) { sc += (typeof vt[vk] === "number" ? vt[vk] : 0); }
+        open.push({ id: keys[i], text: sg.text || "", name: sg.name || "", score: sc, ts: sg.ts || 0 });
+      }
+      open.sort(function (a, b) { return (b.score - a.score) || ((b.ts || 0) - (a.ts || 0)); });
+      open = open.slice(0, 10);
+      if (!open.length) { suggBox.innerHTML = "<p>no open suggestions.</p>"; return; }
+      var h = "";
+      for (var j = 0; j < open.length; j++) {
+        h += "<p><b>+" + open[j].score + "</b> " + esc(open[j].text) + " <span style=\"font-size:13px;color:#888\">" + esc(open[j].name) + "</span></p>";
+      }
+      suggBox.innerHTML = h;
+    }, function () { suggBox.innerHTML = "<p>couldn't load suggestions.</p>"; });
   }
   function loadDashStats() {
     var box = document.getElementById("dash-stats");
