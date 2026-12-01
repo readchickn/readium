@@ -5692,11 +5692,21 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     try { when = m.at ? new Date(m.at).toLocaleString() : ""; } catch (e) {}
     p.innerHTML = "<b>" + escapeHtml(m.name || "someone") + "</b> <span style=\"font-size:13px;color:#888\">" + escapeHtml(when) + "</span><br>" + escapeHtml(m.text);
     box.appendChild(p);
-    // suggestion review: if the message carries a sugg array, render each
+    // suggestion review: if the message carries a sugg list, render each
     // suggestion with 4 little buttons (yes / no / later / add on). (2026-11-30)
-    if (m.sugg && m.sugg.length) {
+    // sugg may arrive as an array or as an object with numeric keys, so
+    // normalize it to an array first.
+    var suggList = [];
+    if (m.sugg) {
+      if (typeof m.sugg.length === "number") { suggList = m.sugg; }
+      else {
+        var sk = Object.keys(m.sugg).sort(function (a, b) { return (+a) - (+b); });
+        for (var ki = 0; ki < sk.length; ki++) { suggList.push(m.sugg[sk[ki]]); }
+      }
+    }
+    if (suggList.length) {
       var wrap = document.createElement("div");
-      for (var si = 0; si < m.sugg.length; si++) {
+      for (var si = 0; si < suggList.length; si++) {
         (function (s) {
           var key = String(s.key || "");
           var row = document.createElement("div");
@@ -5744,7 +5754,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
             if (inp) { inp.value = "add on to " + key + ": "; inp.focus(); }
           }));
           wrap.appendChild(row);
-        })(m.sugg[si]);
+        })(suggList[si]);
       }
       box.appendChild(wrap);
     }
