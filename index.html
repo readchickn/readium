@@ -5694,6 +5694,72 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     try { when = m.at ? new Date(m.at).toLocaleString() : ""; } catch (e) {}
     p.innerHTML = "<b>" + escapeHtml(m.name || "someone") + "</b> <span style=\"font-size:13px;color:#888\">" + escapeHtml(when) + "</span><br>" + escapeHtml(m.text);
     box.appendChild(p);
+    // suggestion review: if the message carries a sugg list, render each
+    // suggestion with 4 little buttons (yes / no / later / add on). (2026-11-30)
+    // sugg may arrive as an array or as an object with numeric keys, so
+    // normalize it to an array first.
+    var suggList = [];
+    if (m.sugg) {
+      if (typeof m.sugg.length === "number") { suggList = m.sugg; }
+      else {
+        var sk = Object.keys(m.sugg).sort(function (a, b) { return (+a) - (+b); });
+        for (var ki = 0; ki < sk.length; ki++) { suggList.push(m.sugg[sk[ki]]); }
+      }
+    }
+    if (suggList.length) {
+      var wrap = document.createElement("div");
+      for (var si = 0; si < suggList.length; si++) {
+        (function (s) {
+          var key = String(s.key || "");
+          var row = document.createElement("div");
+          row.style.cssText = "border:1px solid #ccc;padding:6px;margin:6px 0;";
+          var meta = "+" + (s.score == null ? "" : s.score) + " by " + (s.by || "");
+          row.innerHTML = "<b>" + escapeHtml(String(s.text || "")) + "</b><br><span style=\"font-size:13px;color:#888\">" + escapeHtml(meta) + "</span><br>";
+          function mkBtn(label, fn) {
+            var b = document.createElement("button");
+            b.textContent = label;
+            b.style.cssText = "margin:2px;padding:3px 8px;font-size:13px;";
+            b.onclick = fn;
+            return b;
+          }
+          function postCmd(text) {
+            var uid = myUid();
+            if (!uid || !isMuseChatAllowed(uid)) { return false; }
+            db.ref("museChat").push({from: uid, name: displayName(), text: text, at: Date.now()});
+            return true;
+          }
+          // yes: tell muse to build it (watcher picks up "yes <key>")
+          row.appendChild(mkBtn("yes", function () {
+            if (!key) { return; }
+            if (postCmd("yes " + key)) { row.innerHTML = "<i>sent — muse will build it</i>"; }
+          }));
+          // no: delete the suggestion permanently. founders/mods can write
+          // suggestions, so the client removes it directly; if that fails,
+          // fall back to a "no <key>" command for the watcher (service account).
+          row.appendChild(mkBtn("no", function () {
+            if (!key) { return; }
+            db.ref("suggestions/" + key).remove(function (err) {
+              if (err) {
+                if (postCmd("no " + key)) { row.innerHTML = "<i>deleting…</i>"; }
+                else { row.innerHTML = "<i>couldn't delete it — try again</i>"; }
+              } else { row.innerHTML = "<i>deleted</i>"; }
+            });
+          }));
+          // later: tell muse to snooze it (watcher picks up "later <key>")
+          row.appendChild(mkBtn("later", function () {
+            if (!key) { return; }
+            if (postCmd("later " + key)) { row.innerHTML = "<i>snoozed — skipped in the next review</i>"; }
+          }));
+          // add on: prefill the panel input so they type what to add
+          row.appendChild(mkBtn("add on", function () {
+            var inp = document.getElementById("musechat-input");
+            if (inp) { inp.value = "add on to " + key + ": "; inp.focus(); }
+          }));
+          wrap.appendChild(row);
+        })(suggList[si]);
+      }
+      box.appendChild(wrap);
+    }
     box.scrollTop = box.scrollHeight;
   }
   function loadMuseChat() {
