@@ -1698,7 +1698,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   </div>
   <div id="dash-sec-musetasks" class="dash-sec hidden">
   <h2>muse tasks</h2>
-  <p style="font-size:15px">Scheduled jobs and what Muse is working on. Only you and mango can see this.</p>
+  <p style="font-size:15px">Scheduled jobs and what Muse is working on. Updates live as things change. Only you and mango can see this.</p>
   <h3>scheduled jobs</h3>
   <div id="musetasks-jobs"></div>
   <h3>what muse is working on</h3>
@@ -5710,14 +5710,18 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     });
   }
   // "muse tasks" tab: scheduled jobs + what Muse is working on, for
-  // chickn + mango only (same gate as talk-to-muse). Reads museCmds
-  // (founder-only read, so mango sees a note until the founder rules
-  // publish) and museChat (readable by both). (2026-11-30)
+  // chickn + mango only (same gate as talk-to-muse). Live .on("value")
+  // listeners (2026-11-30) so it updates on its own; re-opening the
+  // tab detaches the old listeners first. museCmds is founder-only
+  // (mango is a founder now); the note below is a failure fallback.
+  var museTasksChatQ = null, museTasksCmdsQ = null;
   function loadMuseTasks() {
     var jobs = document.getElementById("musetasks-jobs");
     var nowBox = document.getElementById("musetasks-now");
     var rep = document.getElementById("musetasks-replies");
     if (!jobs || !nowBox || !rep) { return; }
+    if (museTasksChatQ) { museTasksChatQ.off("value"); museTasksChatQ = null; }
+    if (museTasksCmdsQ) { museTasksCmdsQ.off("value"); museTasksCmdsQ = null; }
     jobs.innerHTML = "<p>loading...</p>";
     nowBox.innerHTML = "<p>loading...</p>";
     rep.innerHTML = "<p>loading...</p>";
@@ -5727,7 +5731,8 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     jobs.innerHTML = "<p><b>talk-to-muse watcher</b> — every 10 minutes — watches the talk-to-muse panel and replies as muse. <span id=\"musetasks-watcher-last\">last reply: ...</span></p>"
       + "<p><b>command checker</b> — every 3 hours — checks the command queue and runs your commands. <span id=\"musetasks-cmds-last\">last command finished: ...</span></p>";
     // recent muse replies (last few)
-    db.ref("museChat").orderByChild("at").limitToLast(10).once("value", function (s2) {
+    museTasksChatQ = db.ref("museChat").orderByChild("at").limitToLast(10);
+    museTasksChatQ.on("value", function (s2) {
       var v = s2.val() || {};
       var keys = Object.keys(v);
       var replies = [];
@@ -5748,7 +5753,8 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (wl) { wl.textContent = "last reply: " + (replies.length ? fmtT(replies[0].at) : "none yet"); }
     }, function () { rep.innerHTML = "<p>couldn't load replies.</p>"; });
     // command queue (founder-only read)
-    db.ref("museCmds").once("value", function (s3) {
+    museTasksCmdsQ = db.ref("museCmds");
+    museTasksCmdsQ.on("value", function (s3) {
       var v = s3.val() || {};
       var keys = Object.keys(v);
       var pend = [], done = [], fail = [];
