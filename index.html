@@ -2189,6 +2189,10 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <h1>changelog</h1>
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
+<h2>dec 5, 2026</h2>
+    <p><b>xp log</b> - your profile now has an xp log showing every bit of xp you've earned and what it was for, newest first. only you and mods can see it.</p>
+    <p><b>critter duels fixed</b> - when someone accepts your challenge, the battle now shows up on the critter screen under "your battles", so you can jump back in even if you missed the popup. your friend's profile also shows "battle!" while a battle is going, instead of letting you send another challenge.</p>
+    <p><b>cancelling dm requests fixed</b> - the cancel button on a dm request you sent now actually takes it back.</p>
 <h2>dec 1, 2026</h2>
     <p><b>december event daily delivery limit</b> — sleigh deliveries now pay up to 500 candy canes a day, so nobody can grind deliveries all day long. the kitchen (50 a day), wheel, daily gift, and advent doors are unchanged, and there is no limit on how many candy canes you can save up in total.</p>
 <h2>nov 29, 2026</h2>
@@ -2433,6 +2437,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
 <div id="critter-screen" class="hidden">
   <h1>critter catch <button class="mini secondary game-help-btn" data-help="catch wild critters! explore to find them, weaken them in battle, then throw a trap. fire beats leaf, water beats fire, leaf beats water, spark beats water, shadow beats spark!">?</button></h1>
   <div id="critter-main"></div>
+  <div id="pvp-battles-box" style="margin-top:14px"></div>
   <div id="winboard-critter" style="margin-top:14px"></div>
   <button id="critter-back-btn" class="secondary">back</button>
 </div>
@@ -2763,6 +2768,10 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     <p>followers: <span id="pp-followers">0</span></p>
     <p>last online: <span id="pp-lastonline"></span></p>
     <p>login streak: <span id="pp-streak"></span></p>
+    <div id="pp-xplog" class="hidden">
+      <h3 style="margin:10px 0 4px;">xp log</h3>
+      <div id="pp-xplog-list"></div>
+    </div>
     <button id="pp-follow-btn" class="secondary">follow</button>
     <div id="pp-badges" style="margin:8px 0;"></div>
     <button id="pp-dm-btn" class="secondary">dm</button>
@@ -4635,7 +4644,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-12-01";
+  var CHANGELOG_VERSION = "2026-12-05";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -4644,7 +4653,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "new: sleigh deliveries now pay up to 500 candy canes a day, and there is no limit on how many you can save up. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "new: an xp log on your profile, critter duels you can jump back into, and cancelling dm requests works now. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
@@ -5293,7 +5302,9 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
           var up = {};
           up["dmRequestsOut/" + uid + "/" + toUid] = null;
           up["dmRequests/" + toUid + "/" + uid] = null;
-          db.ref().update(up);
+          db.ref().update(up, function (err) {
+            if (err) { flashNotice("couldn't cancel that request - try again."); }
+          });
         };
         row.appendChild(cancel);
         box.appendChild(row);
@@ -5331,7 +5342,9 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
             var up = {};
             up["dmRequests/" + myUid() + "/" + fromUid] = null;
             up["dmRequestsOut/" + fromUid + "/" + myUid()] = null;
-            db.ref().update(up);
+            db.ref().update(up, function (err) {
+              if (err) { flashNotice("couldn't dismiss that request - try again."); }
+            });
           };
           brow.appendChild(bdis);
           box.appendChild(brow);
@@ -5354,7 +5367,9 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
           var up = {};
           up["dmRequests/" + myUid() + "/" + fromUid] = null;
           up["dmRequestsOut/" + fromUid + "/" + myUid()] = null;
-          db.ref().update(up);
+          db.ref().update(up, function (err) {
+            if (err) { flashNotice("couldn't decline that request - try again."); }
+          });
         };
         row.appendChild(acc);
         row.appendChild(dec);
@@ -5965,7 +5980,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       var uid = Object.keys(snap.val())[0];
       var confirmMsg = "Give " + amt + " XP to " + name + "?" + (reason ? "\nReason: " + reason : "");
       askConfirm(confirmMsg, function () {
-        changeXp(uid, amt);
+        changeXp(uid, amt, "xp from a mod" + (reason ? ": " + reason : ""));
         // save the grant with reason so they see a popup
         db.ref("xpGrants/" + uid).push({
           amt: amt,
@@ -5990,7 +6005,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (!snap.exists()) { flashNotice("user not found"); return; }
       var uid = Object.keys(snap.val())[0];
       askConfirm("Take away " + amt + " XP from " + name + "?", function () {
-        changeXp(uid, -amt);
+        changeXp(uid, -amt, "xp taken by a mod");
         flashNotice("took away " + amt + " xp from " + name);
         nameEl.value = ""; amtEl.value = "";
       });
@@ -6048,7 +6063,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     if (c.item === "beta") {
       db.ref("users/" + c.uid + "/betaAccess").set(true, function (err) { done(!err); });
     } else if (PAY_XP[c.item]) {
-      changeXp(c.uid, PAY_XP[c.item]);
+      changeXp(c.uid, PAY_XP[c.item], "bought " + PAY_XP[c.item] + " xp");
       done(true);
     } else { done(false); }
   }
@@ -6404,7 +6419,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
         help.onclick = function () {
           askConfirm("Mark helpful? " + (r.reporterName || "reporter") + " gets +5 xp.", function () {
             if (r.reporter) {
-              changeXp(r.reporter, 5);
+              changeXp(r.reporter, 5, "your report was marked helpful");
               db.ref("users/" + r.reporter + "/helpfulReports").transaction(function (cur) {
                 return (typeof cur === "number" ? cur : 0) + 1;
               });
@@ -7399,7 +7414,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     if (snakeFood && head.x === snakeFood.x && head.y === snakeFood.y) {
       snakeScore++;
       // 1 XP per food
-      try { if (myUid()) { changeXp(myUid(), 1); } } catch (e) {}
+      try { if (myUid()) { changeXp(myUid(), 1, "ate food in snake"); } } catch (e) {}
       // speed up slightly
       if (snakeSpeed > 60) snakeSpeed -= 2;
       snakePlaceFood();
@@ -7970,7 +7985,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
         var bal = snap.val() || 0;
         if (bal < it.cost) { try { flashNotice("not enough XP! (" + bal + ")"); } catch (e) {} return; }
         askConfirm("buy " + it.name + " for " + it.cost + " XP?", function () {
-          try { changeXp(myUid(), -it.cost); } catch (e2) {}
+          try { changeXp(myUid(), -it.cost, "bought " + it.name + " in starfall"); } catch (e2) {}
           sfSave.inv[it.id] = (sfSave.inv[it.id] || 0) + 1;
           sfStore();
           sfRenderShop();
@@ -8169,7 +8184,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       }
     });
     if (spared) { sfSave.spare++; } else { sfSave.fight++; }
-    if (myUid()) { try { changeXp(myUid(), b.siteXp); } catch (e) {} }
+    if (myUid()) { try { changeXp(myUid(), b.siteXp, (spared ? "spared " : "defeated ") + b.name + " in starfall"); } catch (e) {} }
     var msg = (spared ? "spared " : "defeated ") + b.name + "! +" + each + " xp each";
     if (myUid()) { msg += " (+" + b.siteXp + " site xp)"; }
     msg += ". " + lvlMsgs.join(" ");
@@ -9732,7 +9747,20 @@ function lhWbInit() {
           for (var k in v) {
             var c = v[k] || {};
             if (c.status === "pending" && ((c.from === me && c.to === uid) || (c.from === uid && c.to === me))) {
-              chb.textContent = "challenged!";
+              if (chb.textContent !== "battle!") { chb.textContent = "challenged!"; }
+              break;
+            }
+          }
+        });
+      } catch (e) {}
+      // show "battle!" if an active battle already exists between us
+      try {
+        db.ref("critterBattles").once("value", function (snap) {
+          var v = snap.val() || {};
+          for (var k in v) {
+            var b = v[k] || {};
+            if (b.status === "active" && b.p1 && b.p2 && ((b.p1.uid === me && b.p2.uid === uid) || (b.p1.uid === uid && b.p2.uid === me))) {
+              chb.textContent = "battle!";
               break;
             }
           }
@@ -9797,6 +9825,18 @@ function lhWbInit() {
     }
     renderPopupBadges(uid);
     streakShowOnProfile(uid);
+    // xp log: only you and mods can see it (2026-12-05, museCmds -P7nry1gKiXsb5NBkOOA)
+    var xpl = document.getElementById("pp-xplog");
+    var xplList = document.getElementById("pp-xplog-list");
+    if (xpl && xplList) {
+      if (uid === me || canModerate() || isFounderUid(me)) {
+        xpl.className = "";
+        loadXpLog(uid);
+      } else {
+        xpl.className = "hidden";
+        xplList.innerHTML = "";
+      }
+    }
     document.getElementById("profile-popup").className = "";
   }
   document.getElementById("pp-close-btn").onclick = function () {
@@ -10904,7 +10944,7 @@ function lhWbInit() {
           try { last = parseInt(localStorage.getItem(k) || "0", 10); } catch (e) {}
           if (Date.now() - last < 3600000) { flashNotice("you already appreciated this one!"); return; }
           try { localStorage.setItem(k, String(Date.now())); } catch (e2) {}
-          changeXp(authorUid, 1);
+          changeXp(authorUid, 1, "someone appreciated your post");
           flashNotice("you gave " + authorName + " +1 xp for being awesome!");
         };
       })(postId, p.uid, p.name || "them");
@@ -14672,7 +14712,7 @@ function xpWeekKey(d) {
 function bumpXp(path, n) {
   db.ref(path).transaction(function (cur) { return (typeof cur === "number" ? cur : 0) + n; });
 }
-function changeXp(uid, n) {
+function changeXp(uid, n, reason) {
   if (!uid || !n) { return; }
   db.ref("xp/" + uid).transaction(function (cur) {
     var v = (cur && typeof cur.xp === "number") ? cur.xp : 0;
@@ -14688,6 +14728,25 @@ function changeXp(uid, n) {
     bumpXpDown("xpWeekly/" + xpWeekKey(now2) + "/" + uid, n);
     bumpXpDown("xpMonthly/" + xpMonthKey(now2) + "/" + uid, n);
   }
+  logXp(uid, n, reason);
+}
+/* ---------- xp log (2026-12-05, museCmds -P7nry1gKiXsb5NBkOOA)
+   Every XP change is logged to xpLog/<uid> as {amt, reason, at, by} so
+   each user (and mods) can see exactly what every bit of xp was for.
+   Only the owner and mods can read it (rules); owners can only add
+   entries to their own log, never edit or delete them. */
+function logXp(uid, n, reason) {
+  if (!uid || !n) { return; }
+  try {
+    db.ref("xpLog/" + uid).push({ amt: n, reason: String(reason || "xp"), at: Date.now(), by: myUid() || "" });
+  } catch (e) {}
+}
+function xpLabelForKey(key) {
+  var k = String(key || "");
+  if (k.indexOf("fishfirst-") === 0) { return "first " + k.slice(10) + " caught today"; }
+  if (k.indexOf("mate1-") === 0) { return "solved a chess puzzle"; }
+  var labels = { msg: "sent a chat message", comment: "left a comment", hoodpost: "posted in the neighborhood", gamewin: "won a game", fishcatch: "caught a fish", lifesim: "finished a life in life sim", trailwin: "finished the oregon trail", outbreakwin: "beat outbreak", outbreakfirst: "infected your first region in outbreak", outbreakall: "infected all 8 regions in outbreak", suggestpost: "posted a suggestion", feastgrat: "posted on the gratitude wall" };
+  return labels[k] || "earned xp";
 }
 function bumpXpDown(path, n) {
   db.ref(path).transaction(function (cur) {
@@ -14703,7 +14762,7 @@ function grantXp(n, key, cooldownMs) {
   try { last = parseInt(lsGet(k) || "0", 10); } catch (e) {}
   if (Date.now() - last < cooldownMs) { return; }
   lsSet(k, String(Date.now()));
-  changeXp(u.uid, n * xpBoostMult());
+  changeXp(u.uid, n * xpBoostMult(), xpLabelForKey(key));
 }
 /* ---------- login history (2026-11-29, museCmds -P7_Sc5NsrUJhAozF6e0) ----------
    Every explicit sign-in saves {at} under users/<uid>/loginHistory. The live
@@ -14828,7 +14887,7 @@ function streakOnChat() {
     db.ref("userSettings/" + me + "/loginStreak").set({ count: myStreak.count, lastDate: today, lastMilestone: myStreak.lastMilestone });
   } catch (e) {}
   if (granted && typeof changeXp === "function") {
-    changeXp(me, granted);
+    changeXp(me, granted, "login streak, " + myStreak.count + " days");
     flashNotice(myStreak.count + "-day streak! +" + granted + " xp");
   }
   streakRenderHome();
@@ -14853,6 +14912,32 @@ function streakShowOnProfile(uid) {
     });
   } catch (e) { el.textContent = ""; }
 }
+  /* ---------- xp log viewer (2026-12-05, museCmds -P7nry1gKiXsb5NBkOOA)
+     Shows the last 30 entries for the viewed user, newest first. Only
+     called from the profile popup when the viewer is the owner or a
+     mod/founder; the rules block everyone else from reading xpLog. */
+  function loadXpLog(uid) {
+    var box = document.getElementById("pp-xplog-list");
+    if (!box) { return; }
+    box.innerHTML = "<p>loading...</p>";
+    try {
+      db.ref("xpLog/" + uid).orderByChild("at").limitToLast(30).once("value", function (snap) {
+        var v = snap.val() || {};
+        var keys = Object.keys(v);
+        keys.sort(function (a, b) { return (v[b].at || 0) - (v[a].at || 0); });
+        if (!keys.length) { box.innerHTML = "<p>no xp earned yet.</p>"; return; }
+        box.innerHTML = "";
+        keys.forEach(function (k) {
+          var e = v[k] || {};
+          var p = document.createElement("p");
+          p.style.cssText = "font-size:15px;margin:3px 0;";
+          var sign = (e.amt || 0) >= 0 ? "+" : "";
+          p.textContent = fmtLoginDay(e.at || 0) + " " + fmtClockTime(e.at || 0) + "  " + sign + (e.amt || 0) + " xp - " + (e.reason || "xp");
+          box.appendChild(p);
+        });
+      }, function () { box.innerHTML = "<p>couldn't load the xp log.</p>"; });
+    } catch (e) { box.innerHTML = "<p>couldn't load the xp log.</p>"; }
+  }
 function xpWinOnce(game) {
   if (gameXpGiven) { return; }
   gameXpGiven = true;
@@ -14934,8 +15019,8 @@ function tipXp(toUid, amount) {
   if (Date.now() - last < 60000) { flashNotice("wait a bit before tipping again."); return; }
   if (myXp < amount) { flashNotice("not enough xp to tip."); return; }
   lsSet(k, String(Date.now()));
-  changeXp(me, -amount);
-  changeXp(toUid, amount);
+  changeXp(me, -amount, "tipped " + amount + " xp");
+  changeXp(toUid, amount, "got a tip of " + amount + " xp");
   flashNotice("tipped " + amount + " xp!");
 }
 var storeItems = [
@@ -15167,7 +15252,7 @@ function storeBuyItem(it) {
   if ((it.kind === "pet" || it.kind === "theme") && storeOwned(it.id)) { flashNotice("already owned!"); document.getElementById("store-modal").className = "hidden"; return; }
   if (myXp < it.cost) { flashNotice("not enough xp!"); return; }
   if (it.kind === "box") {
-    changeXp(me, -it.cost);
+    changeXp(me, -it.cost, "bought a mystery box");
     openMysteryBox();
     document.getElementById("store-modal").className = "hidden";
     return;
@@ -15178,7 +15263,7 @@ function storeBuyItem(it) {
       var until = Math.max(Date.now(), (typeof fresh === "number" ? fresh : 0) || myBoostUntil || 0) + 24 * 3600 * 1000;
       db.ref("users/" + me + "/xpBoostUntil").set(until, function (err) {
         if (err) { flashNotice("purchase failed."); return; }
-        changeXp(me, -it.cost);
+        changeXp(me, -it.cost, "bought a 2x xp boost");
         myBoostUntil = until; renderStore(); refreshHome();
         flashNotice("2x xp for 24 hours!");
         document.getElementById("store-modal").className = "hidden";
@@ -15191,7 +15276,7 @@ function storeBuyItem(it) {
   up["store/" + me + "/" + it.id] = true;
   db.ref().update(up, function (err) {
     if (!err) {
-      changeXp(me, -it.cost);
+      changeXp(me, -it.cost, "bought " + it.name);
       if (!myStore) { myStore = {}; }
       myStore[it.id] = true;
       // auto-select the purchased item
@@ -15275,7 +15360,7 @@ function storeBuyBtn(it, after, consumable) {
   buy.textContent = "buy (" + it.cost + " xp)";
   buy.onclick = function () {
     if (myXp < it.cost) { flashNotice("not enough xp!"); return; }
-    changeXp(me, -it.cost);
+    changeXp(me, -it.cost, "bought " + it.name);
     if (consumable) { if (after) { after(); } return; }
     var up = {}; up["store/" + me + "/" + it.id] = true;
     db.ref().update(up, function () { if (after) { after(); } });
@@ -15365,6 +15450,7 @@ function petDeductXp(amount, cb) {
     bumpXpDown("xpDaily/" + xpDayKey(now2) + "/" + me, -amount);
     bumpXpDown("xpWeekly/" + xpWeekKey(now2) + "/" + me, -amount);
     bumpXpDown("xpMonthly/" + xpMonthKey(now2) + "/" + me, -amount);
+    logXp(me, -amount, "played fetch with your pet");
     if (cb) { cb(true); }
   });
 }
@@ -15491,7 +15577,7 @@ function petWalk() {
       myPetStats = petCurrentStats(snap.val() || {});
       var msg;
       if (foundShiny) { msg = "your " + (petNames[pet] || pet) + " found a shiny on your walk!"; }
-      else if (foundXp) { changeXp(me, 5); msg = "your " + (petNames[pet] || pet) + " found 5 xp on your walk!"; }
+      else if (foundXp) { changeXp(me, 5, "your pet found xp on a walk"); msg = "your " + (petNames[pet] || pet) + " found 5 xp on your walk!"; }
       else { msg = "you took your " + (petNames[pet] || pet) + " for a nice walk."; }
       petAfterActivity(before, msg, true);
     });
@@ -15527,7 +15613,7 @@ function petPickFetch(spot) {
     myPetStats = petCurrentStats(snap.val() || {});
     var msg;
     if (won) {
-      changeXp(me, 5);
+      changeXp(me, 5, "played fetch with your pet");
       msg = "you found it! your " + (petNames[pet] || pet) + " is so happy! (+5 xp back)";
     } else {
       msg = "not there! your " + (petNames[pet] || pet) + " brings the ball back anyway.";
@@ -15849,11 +15935,11 @@ function openMysteryBox() {
   var r = Math.random();
   if (r < 0.70) {
     var amt = 25 + Math.floor(Math.random() * 36);
-    changeXp(me, amt);
+    changeXp(me, amt, "mystery box");
     flashNotice("mystery box: +" + amt + " xp!");
   } else if (r < 0.90) {
     var availThemes = themeDefs.filter(function (td) { return td.id !== myTheme && !myStore["theme_" + td.id]; });
-    if (!availThemes.length) { changeXp(me, 50); flashNotice("mystery box: duplicate theme, +50 xp instead!"); }
+    if (!availThemes.length) { changeXp(me, 50, "mystery box (duplicate theme)"); flashNotice("mystery box: duplicate theme, +50 xp instead!"); }
     else {
       var tk = availThemes[Math.floor(Math.random() * availThemes.length)].id;
       db.ref("users/" + me + "/theme").set(tk, function () {
@@ -18849,11 +18935,11 @@ var GAMBLE_LAST_ROUND = 0; // 60s cooldown between new rounds (super-hard nerf: 
     if (!msg) { msg = document.getElementById("gamble-msg"); }
     if (win) {
       var profit = GAMBLE_BET * profitMult;
-      changeXp(u, profit);
+      changeXp(u, profit, "won a gamble");
       gambleRecord(0, profit);
       msg.textContent = label + "you won +" + profit + " xp!";
     } else {
-      changeXp(u, -GAMBLE_BET);
+      changeXp(u, -GAMBLE_BET, "lost a gamble");
       gambleRecord(GAMBLE_BET, 0);
       msg.textContent = label + "you lost " + GAMBLE_BET + " xp.";
     }
@@ -20297,7 +20383,7 @@ function alcRenderRecipes() {
     }
     if (rbox) rbox.textContent = r;
     msg.textContent = isNew ? "NEW! " + r + " discovered! +2 xp" : r;
-    if (isNew && typeof changeXp === "function" && myUid()) { changeXp(myUid(), 2); }
+    if (isNew && typeof changeXp === "function" && myUid()) { changeXp(myUid(), 2, "discovered a new alchemy recipe"); }
     alcSel = [];
     alcRender();
     if (alcRecipeBookOpen) { alcRenderRecipes(); }
@@ -20317,7 +20403,53 @@ function alcRenderRecipes() {
     showScreen("critter-screen");
     critterBattle = null;
     critterRender();
+    loadPvpBattles();
     critterRestore(); // pull cloud backup in case localStorage was wiped
+  }
+  /* ---------- critter pvp: my active battles (2026-12-05, museCmds -P7nqTd_6c-dDRBIeCFx)
+     Accepting a challenge used to be the only way into a battle: the
+     challenger only got a popup notification, so if they missed it the
+     battle sat at turn 1 forever (three Dec 1 alexk6767/apurv33 battles
+     all stalled this way). The critter screen now lists every active
+     battle you are in, with a button to jump back in. */
+  function loadPvpBattles() {
+    var box = document.getElementById("pvp-battles-box");
+    if (!box) { return; }
+    var me = myUid();
+    if (!me) { box.innerHTML = ""; return; }
+    box.innerHTML = "<p>loading your battles...</p>";
+    try {
+      db.ref("critterBattles").once("value", function (snap) {
+        var v = snap.val() || {};
+        var mine = [];
+        for (var k in v) {
+          var b = v[k] || {};
+          if (b.status === "active" && b.p1 && b.p2 && (b.p1.uid === me || b.p2.uid === me)) {
+            mine.push({ id: k, b: b });
+          }
+        }
+        box.innerHTML = "";
+        if (!mine.length) { return; }
+        var h = document.createElement("h2");
+        h.textContent = "your battles";
+        box.appendChild(h);
+        mine.forEach(function (it) {
+          var b = it.b;
+          var foe = (b.p1.uid === me) ? b.p2 : b.p1;
+          var row = document.createElement("div");
+          var p = document.createElement("p");
+          p.style.display = "inline";
+          p.textContent = "vs " + ((foe && foe.name) || "someone") + (b.turn === me ? " - your turn!" : " - waiting for them...");
+          row.appendChild(p);
+          var go = document.createElement("button");
+          go.className = "mini";
+          go.textContent = "continue";
+          go.onclick = (function (bid) { return function () { enterPvp(bid); }; })(it.id);
+          row.appendChild(go);
+          box.appendChild(row);
+        });
+      }, function () { box.innerHTML = ""; });
+    } catch (e) { box.innerHTML = ""; }
   }
   /* ---------- critter pvp challenges ---------- */
   var pvpBattleId = null;
@@ -20357,25 +20489,37 @@ function alcRenderRecipes() {
     if (!pvpTeamAlive(pvpSnapTeam(critterSave.team))) { flashNotice("catch some critters first!"); return; }
     var btn = document.getElementById("pp-chal-btn");
     try {
-      db.ref("critterChallenges").once("value", function (snap) {
-        var v = snap.val() || {};
-        for (var k in v) {
-          var c = v[k] || {};
-          if (c.status === "pending" && ((c.from === me && c.to === ppUid) || (c.from === ppUid && c.to === me))) {
-            flashNotice("challenge already pending!"); return;
+      db.ref("critterBattles").once("value", function (bsnap) {
+        var bv = bsnap.val() || {};
+        for (var bk in bv) {
+          var bb = bv[bk] || {};
+          if (bb.status === "active" && bb.p1 && bb.p2 && ((bb.p1.uid === me && bb.p2.uid === ppUid) || (bb.p1.uid === ppUid && bb.p2.uid === me))) {
+            enterPvp(bk);
+            return;
           }
         }
-        try {
-          db.ref("critterChallenges").push({
-            from: me, fromName: displayName(), to: ppUid,
-            toName: document.getElementById("pp-name").textContent || "someone",
-            team: pvpSnapTeam(critterSave.team),
-            status: "pending", at: Date.now()
-          }, function () {
-            btn.textContent = "challenged!";
-            flashNotice("challenge sent!");
-          });
-        } catch (e) { flashNotice("couldn't send challenge."); }
+        db.ref("critterChallenges").once("value", function (snap) {
+          var v = snap.val() || {};
+          for (var k in v) {
+            var c = v[k] || {};
+            if (c.status === "pending" && ((c.from === me && c.to === ppUid) || (c.from === ppUid && c.to === me))) {
+              flashNotice("challenge already pending!");
+              return;
+            }
+          }
+          try {
+            db.ref("critterChallenges").push({
+              from: me, fromName: displayName(), to: ppUid,
+              toName: document.getElementById("pp-name").textContent || "someone",
+              team: pvpSnapTeam(critterSave.team),
+              status: "pending", at: Date.now()
+            }, function (err) {
+              if (err) { flashNotice("couldn't send challenge."); return; }
+              btn.textContent = "challenged!";
+              flashNotice("challenge sent!");
+            });
+          } catch (e) { flashNotice("couldn't send challenge."); }
+        });
       });
     } catch (e) {}
   };
@@ -20533,7 +20677,7 @@ function alcRenderRecipes() {
       if (!pvpRewarded[pvpBattleId]) {
         pvpRewarded[pvpBattleId] = 1;
         if (b.winner === myUid()) {
-          try { changeXp(myUid(), 20); } catch (e) {}
+          try { changeXp(myUid(), 20, "won a critter battle"); } catch (e) {}
           try { xpWinOnce("critter"); } catch (e) {}
         }
       }
@@ -20941,7 +21085,7 @@ function alcRenderRecipes() {
       critterStore();
       critterBackup();
       b.msg = "wild " + wild.name + " fainted! " + mine.name + " grew to Lv" + mine.lvl + "! +" + xpGain + " xp" + evoMsg;
-      if (typeof changeXp === "function" && myUid()) { changeXp(myUid(), xpGain); }
+      if (typeof changeXp === "function" && myUid()) { changeXp(myUid(), xpGain, "beat a wild critter"); }
       xpWinOnce("critter");
       // heal a bit
       var _bWin = b;
@@ -25529,6 +25673,7 @@ function decGrantXp(n) {
   decBumpXpDown("xpDaily/" + decXpDayKey(now2) + "/" + me, n);
   decBumpXpDown("xpWeekly/" + decXpWeekKey(now2) + "/" + me, n);
   decBumpXpDown("xpMonthly/" + decXpMonthKey(now2) + "/" + me, n);
+  logXp(me, n, "opened an advent door");
 }
 
 
