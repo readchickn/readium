@@ -1,0 +1,19 @@
+name: tmp-replace-index35
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: replace index
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp index-fit-shell.html index.html
+          rm index-fit-shell.html
+          git add index.html index-fit-shell.html
+          git commit -m "fit-shell: screens fit viewport, less scrolling (2026-12-06)"
+          git push
