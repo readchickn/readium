@@ -1854,6 +1854,16 @@ h2 { margin: 12px 0 6px 0; }
     <p style="font-size:16px">Every time you log in, the day and time are saved here. Newest first.</p>
     <div id="login-history-list"><p>loading...</p></div>
   </div>
+  <button id="set-sec-move" class="secondary section-head">move to another device +</button>
+  <div id="set-body-move" class="hidden section-body">
+    <p style="font-size:16px">Move your game saves and stuff saved only on this device to another device with a code.</p>
+    <button id="move-make-btn" class="secondary">get a code</button>
+    <p id="move-code-out" style="font-size:16px"></p>
+    <label for="move-code-input">Have a code?</label>
+    <input id="move-code-input" type="text" maxlength="6" inputmode="numeric" placeholder="6-digit code" autocomplete="off">
+    <button id="move-use-btn" class="secondary">use this code</button>
+    <p id="move-msg" style="font-size:16px"></p>
+  </div>
   <button id="settings-back-btn" class="secondary">back</button>
 </div>
 
@@ -2222,6 +2232,7 @@ h2 { margin: 12px 0 6px 0; }
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <h2>dec 6, 2026</h2>
+    <p><b>move your stuff to another device</b> - settings has a new "move to another device" section: tap "get a code" on your kindle and it shows a 6-digit code, then type that code on your other device and your game saves and stuff saved only on the kindle move over. the code works once and only for 15 minutes.</p>
     <p><b>less scrolling</b> - every screen now fits on one page: the home buttons are two across with a smaller logo, the apps and games are in tighter grids, and long lists like suggestions and the store scroll inside their own box instead of moving the whole page. chat already fit and still does.</p>
 <h2>dec 5, 2026</h2>
     <p><b>xp log</b> - your profile now has an xp log showing every bit of xp you've earned and what it was for, newest first. only you and mods can see it.</p>
@@ -4154,6 +4165,69 @@ h2 { margin: 12px 0 6px 0; }
   document.getElementById("set-sec-enter").onclick = function () { setSectionToggle("enter", "send on enter"); };
   document.getElementById("set-sec-acct").onclick = function () { setSectionToggle("acct", "account"); };
   document.getElementById("set-sec-logins").onclick = function () { setSectionToggle("logins", "login history"); loadLoginHistory(); };
+  document.getElementById("set-sec-move").onclick = function () { setSectionToggle("move", "move to another device"); };
+  /* ---------- move local data to another device (2026-12-06) ----------
+     A 6-digit code + a Firebase transfers/<code> box. The box holds every
+     localStorage key the site owns (readium_* game saves + settings that
+     only live on this device, lh_whiteboard, mate1_solved,
+     pinterest_last_url) as {key: value} strings, plus by/at. The code
+     works once and only for 15 minutes (the transfers rules enforce
+     both); after a device uses it, it deletes the box. Nothing private
+     in there - game saves and settings only, no passwords. */
+  function moveCollectLocal() {
+    var out = {};
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k) { continue; }
+        if (k.indexOf("readium_") === 0 || k === "lh_whiteboard" || k === "mate1_solved" || k === "pinterest_last_url") {
+          out[k] = localStorage.getItem(k);
+        }
+      }
+    } catch (e) {}
+    return out;
+  }
+  document.getElementById("move-make-btn").onclick = function () {
+    var out = document.getElementById("move-code-out");
+    var msg = document.getElementById("move-msg");
+    var u = auth.currentUser;
+    if (!u) { out.textContent = "you are not signed in."; return; }
+    var data = moveCollectLocal();
+    var keys = Object.keys(data);
+    if (!keys.length) { out.textContent = "nothing saved on this device to move."; return; }
+    var code = String(Math.floor(100000 + Math.random() * 900000));
+    out.textContent = "making your code...";
+    msg.textContent = "";
+    db.ref("transfers/" + code).set({ data: data, by: u.uid, at: Date.now() }).then(function () {
+      out.innerHTML = "your code is: <b style=\"font-size:28px\">" + code + "</b><br>type it on the other device within 15 minutes. it works once.";
+    }).catch(function () {
+      out.textContent = "couldn't make a code just now. try again.";
+    });
+  };
+  document.getElementById("move-use-btn").onclick = function () {
+    var code = (document.getElementById("move-code-input").value || "").replace(/\D/g, "").slice(0, 6);
+    var msg = document.getElementById("move-msg");
+    if (code.length !== 6) { msg.textContent = "type the 6-digit code."; return; }
+    msg.textContent = "getting your stuff...";
+    db.ref("transfers/" + code).once("value", function (snap) {
+      var v = snap.val();
+      if (!v || !v.data) { msg.textContent = "that code didn't work. it may have expired or been used already."; return; }
+      var n = 0;
+      try {
+        var keys = Object.keys(v.data);
+        for (var i = 0; i < keys.length; i++) { localStorage.setItem(keys[i], v.data[keys[i]]); n++; }
+      } catch (e) {}
+      db.ref("transfers/" + code).remove();
+      msg.textContent = "moved " + n + " things! reload the page and it will all be here.";
+      try { document.getElementById("move-code-input").value = ""; } catch (e2) {}
+    }, function (err) {
+      if (err && err.code === "PERMISSION_DENIED") {
+        msg.textContent = "that code didn't work. it may have expired or been used already.";
+      } else {
+        msg.textContent = "couldn't reach the server just now. try again.";
+      }
+    });
+  };
   document.getElementById("delete-account-btn").onclick = function () {
     var u = auth.currentUser;
     var msg = document.getElementById("delete-acct-msg");
@@ -4678,7 +4752,7 @@ h2 { margin: 12px 0 6px 0; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-12-06";
+  var CHANGELOG_VERSION = "2026-12-06-b";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -4687,7 +4761,7 @@ h2 { margin: 12px 0 6px 0; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "new: screens now fit without scrolling - home, apps and games are in tighter grids and long lists scroll in place. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "new: move your game saves to another device with a code, in settings. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
