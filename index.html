@@ -1081,7 +1081,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
 <!-- ALL APPS -->
 <div id="apps-screen" class="hidden">
   <h1>all apps</h1>
-  <button id="apps-suggest-btn" class="secondary">suggestions</button><button id="apps-store-btn" class="secondary">store</button><button id="apps-pet-btn" class="secondary">my pet</button><button id="apps-board-btn" class="secondary">leaderboard</button><button id="apps-poll-btn" class="secondary">polls <span id="poll-dot2" class="dot hidden"></span></button><button id="apps-log-btn" class="secondary">changelog</button><button id="apps-settings-btn" class="secondary">settings</button><button id="apps-chatbot-btn" class="secondary">assistant</button><button id="apps-muse-btn" class="secondary hidden">muse</button><button id="apps-mhapply-btn" class="secondary">apply to be a mod!</button><button id="apps-poxel-btn" class="secondary">poxel</button><button id="apps-lifehub-btn" class="secondary">lifestyle</button><button id="apps-pinterest-btn" class="secondary">pinterest</button><button id="apps-flip-btn" class="secondary">flipbook</button><button id="apps-fullscreen-btn" class="secondary">full screen</button><button id="apps-donate-btn" class="secondary">support readium</button><button id="apps-blog-btn" class="secondary">chickn's blog</button><button id="apps-back-btn" class="secondary">back</button>
+  <button id="apps-suggest-btn" class="secondary">suggestions</button><button id="apps-store-btn" class="secondary">store</button><button id="apps-pet-btn" class="secondary">my pet</button><button id="apps-board-btn" class="secondary">leaderboard</button><button id="apps-poll-btn" class="secondary">polls <span id="poll-dot2" class="dot hidden"></span></button><button id="apps-log-btn" class="secondary">changelog</button><button id="apps-settings-btn" class="secondary">settings</button><button id="apps-chatbot-btn" class="secondary">assistant</button><button id="apps-muse-btn" class="secondary hidden">muse</button><button id="apps-monologue-btn" class="secondary hidden">monologue show</button><button id="apps-mhapply-btn" class="secondary">apply to be a mod!</button><button id="apps-poxel-btn" class="secondary">poxel</button><button id="apps-lifehub-btn" class="secondary">lifestyle</button><button id="apps-pinterest-btn" class="secondary">pinterest</button><button id="apps-flip-btn" class="secondary">flipbook</button><button id="apps-fullscreen-btn" class="secondary">full screen</button><button id="apps-donate-btn" class="secondary">support readium</button><button id="apps-blog-btn" class="secondary">chickn's blog</button><button id="apps-back-btn" class="secondary">back</button>
   <h2 style="font-size:20px;margin-top:16px">kindle sites</h2>
   <p style="font-size:16px">other spots made for kindle browsers:</p>
   <p><a href="https://rekindle.ink" target="_blank" rel="noopener">rekindle</a> — kindle dashboard with apps and games</p>
@@ -1118,6 +1118,18 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div id="muse-history" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; border: 1px solid #ccc; padding: 8px; margin: 8px 0; text-align: left;"></div>
   <div id="muse-bar" style="display:flex;gap:8px;margin:8px 0;"><input id="muse-input" type="text" placeholder="type a command..." style="flex:1 1 auto;min-width:0;background:#ffffff;color:#111111;"><button id="muse-send-btn" style="width:auto;margin:0;white-space:nowrap;">send</button></div>
   <button id="muse-back-btn" class="secondary">back</button>
+</div>
+
+<!-- MONOLOGUE SHOW (just chickn) -->
+<div id="monologue-screen" class="hidden">
+  <h1>the monologue show (from hell)</h1>
+  <p style="font-size:16px">by don zolidis — just for you.</p>
+  <p style="font-size:16px">the full script isn't free: the author's site only shares a free preview (the first part of the play). the whole play is sold by concord theatricals — the links below go to them.</p>
+  <button id="monologue-full-btn">read the free preview (full-length)</button>
+  <button id="monologue-oneact-btn">read the free preview (one-act)</button>
+  <button id="monologue-buy-full-btn" class="secondary">get the full script (full-length)</button>
+  <button id="monologue-buy-oneact-btn" class="secondary">get the full script (one-act)</button>
+  <button id="monologue-back-btn" class="secondary">back</button>
 </div>
 
 <!-- APPLY TO BE A MOD (MH applications) -->
@@ -2234,6 +2246,8 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <h1>changelog</h1>
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
+<h2>dec 7, 2026</h2>
+    <p><b>monologue show app</b> — just for chickn: a new app in all apps with the monologue show (from hell) by don zolidis. the author's site only shares a free preview of the play, so the app opens that preview, with links to get the full script from concord theatricals.</p>
 <h2>dec 6, 2026</h2>
     <p><b>scrolling is back</b> - the no-scrolling layout is gone: screens scroll like they used to, with the home buttons stacked and the apps and games back to their normal sizes.</p>
     <p><b>would you rather</b> - new game! pick one, then see what everyone else picked - 200 questions, and your votes are counted with the whole site. founders can add their own questions too.</p>
@@ -3525,7 +3539,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     return u ? (u.displayName || "Reader") : "Reader";
   }
   function showScreen(id) {
-    var screens = ["home-screen", "msgs-screen", "mentions-screen", "hood-screen", "suggest-screen", "store-screen", "board-screen", "create-screen", "join-screen", "dm-screen", "dash-screen", "profile-screen", "settings-screen", "pfp-screen", "chat-screen", "games-screen", "gamemenu-screen", "life-screen", "trail-screen", "ttt-screen", "c4-screen", "chess-screen", "pic-screen", "gol-screen", "sol-screen", "log-screen", "poll-screen", "apps-screen", "muse-screen", "mhapply-screen", "chatbot-screen", "critter-screen", "critter-pvp-screen", "alc-screen", "gamble-screen", "gametitle-screen", "event-screen", "feast-screen", "dec-screen", "donate-screen", "poxel-screen", "lifehub-screen", "pinterest-screen", "cookie-screen", "flipbook-screen", "snake-screen", "starfall-screen", "2048-screen", "pet-screen", "pet-room-screen", "outbreak-screen", "fishing-screen", "wyr-screen"];
+    var screens = ["home-screen", "msgs-screen", "mentions-screen", "hood-screen", "suggest-screen", "store-screen", "board-screen", "create-screen", "join-screen", "dm-screen", "dash-screen", "profile-screen", "settings-screen", "pfp-screen", "chat-screen", "games-screen", "gamemenu-screen", "life-screen", "trail-screen", "ttt-screen", "c4-screen", "chess-screen", "pic-screen", "gol-screen", "sol-screen", "log-screen", "poll-screen", "apps-screen", "muse-screen", "monologue-screen", "mhapply-screen", "chatbot-screen", "critter-screen", "critter-pvp-screen", "alc-screen", "gamble-screen", "gametitle-screen", "event-screen", "feast-screen", "dec-screen", "donate-screen", "poxel-screen", "lifehub-screen", "pinterest-screen", "cookie-screen", "flipbook-screen", "snake-screen", "starfall-screen", "2048-screen", "pet-screen", "pet-room-screen", "outbreak-screen", "fishing-screen", "wyr-screen"];
     for (var i = 0; i < screens.length; i++) {
       var el = document.getElementById(screens[i]);
       if (el) { el.className = (screens[i] === id) ? "" : "hidden"; }
@@ -4756,7 +4770,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-12-06-d";
+  var CHANGELOG_VERSION = "2026-12-07";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -4765,7 +4779,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "new: scrolling is back - screens scroll like they used to. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "new: a monologue show app, just for chickn. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
@@ -21763,7 +21777,7 @@ function alcRenderRecipes() {
     box.appendChild(inp);
     box.appendChild(btn);
   }
-  document.getElementById("home-apps-btn").onclick = function () { showScreen("apps-screen"); updateMuseBtn(); };
+  document.getElementById("home-apps-btn").onclick = function () { showScreen("apps-screen"); updateMuseBtn(); updateMonologueBtn(); };
   // donate
   document.getElementById("apps-donate-btn").onclick = function () { showScreen("donate-screen"); };
   document.getElementById("apps-blog-btn").onclick = function () { window.open("blog.html", "_blank"); };
@@ -21855,6 +21869,22 @@ function alcRenderRecipes() {
   /* ---------- muse assistant (founder only) ---------- */
   function updateMuseBtn() { document.getElementById("apps-muse-btn").classList.toggle("hidden", !isFounderUid(myUid())); }
   document.getElementById("apps-muse-btn").onclick = function () { enterMuse(); };
+  /* ---------- monologue show (just chickn) ---------- */
+  var MONOLOGUE_PREVIEW_FULL = "https://donzolidis.com/wp-content/uploads/2026/08/The-Monologue-Show-From-Hell-by-Don-Zolidis_A.pdf";
+  var MONOLOGUE_PREVIEW_ONEACT = "https://donzolidis.com/wp-content/uploads/2026/08/The-Monologue-Show-From-Hell-by-Don-Zolidis_A-1.pdf";
+  var MONOLOGUE_BUY_FULL = "https://www.concordtheatricals.com/p/99196/the-monologue-show-from-hell-full-length-version";
+  var MONOLOGUE_BUY_ONEACT = "https://www.concordtheatricals.com/p/101096/the-monologue-show-from-hell-one-act-version";
+  function updateMonologueBtn() { document.getElementById("apps-monologue-btn").classList.toggle("hidden", !isFounderDisplayUid(myUid())); }
+  function enterMonologue() {
+    if (!isFounderDisplayUid(myUid())) { flashNotice("that's just for chickn"); return; }
+    showScreen("monologue-screen");
+  }
+  document.getElementById("apps-monologue-btn").onclick = function () { enterMonologue(); };
+  document.getElementById("monologue-full-btn").onclick = function () { window.open(MONOLOGUE_PREVIEW_FULL, "_blank"); };
+  document.getElementById("monologue-oneact-btn").onclick = function () { window.open(MONOLOGUE_PREVIEW_ONEACT, "_blank"); };
+  document.getElementById("monologue-buy-full-btn").onclick = function () { window.open(MONOLOGUE_BUY_FULL, "_blank"); };
+  document.getElementById("monologue-buy-oneact-btn").onclick = function () { window.open(MONOLOGUE_BUY_ONEACT, "_blank"); };
+  document.getElementById("monologue-back-btn").onclick = function () { showScreen("apps-screen"); };
   document.getElementById("muse-back-btn").onclick = function () { showScreen("apps-screen"); };
   document.getElementById("muse-send-btn").onclick = sendMuseCmd;
   document.getElementById("muse-input").onkeypress = function (e) {
