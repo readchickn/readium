@@ -1042,39 +1042,6 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     margin: 8px 0;
     cursor: pointer;
   }
-<style id="fit-shell">
-/* FIT SHELL (2026-12-06) - the page itself never scrolls. every screen
-   fits the viewport; only long lists scroll inside their own box. */
-html { height: 100%; }
-body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; box-sizing: border-box; }
-body > div[id$="-screen"]:not(.hidden) { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; }
-/* online panel is a body-level item when shown - cap it so it can't squeeze a screen away */
-#online-panel:not(.hidden) { flex: 0 0 auto; max-height: 32vh; max-height: 32dvh; overflow-y: auto; }
-/* screen titles stick to the top while a long screen scrolls */
-body > div[id$="-screen"]:not(.hidden) > h1 { position: -webkit-sticky; position: sticky; top: 0; z-index: 5; background: #fff8fb; padding: 4px 0 6px 0; margin-bottom: 8px; }
-body.dark > div[id$="-screen"]:not(.hidden) > h1 { background: #111111; }
-body.colorsoft > div[id$="-screen"]:not(.hidden) > h1 { background: #fdf8ec; }
-/* chat already fit - let flex size it instead of the old calc heights (this also
-   accounts for the bottom quick-nav bar on its own) */
-#chat-screen, body.sb-on #chat-screen, body.sb-on.sb-collapsed #chat-screen { height: auto; }
-/* home: smaller logo, nav buttons two-across */
-#home-screen .logo-img { max-height: 16vh; max-height: 16dvh; width: auto; margin: 8px auto !important; }
-#home-screen #home-tagline { margin: 6px 0; }
-#home-screen #home-streak { margin: 4px 0; }
-#home-screen > button:not(.mini) { display: inline-block; width: calc(50% - 4px); vertical-align: top; }
-/* all apps: buttons two-across and shorter */
-#apps-screen button { display: inline-block; width: calc(50% - 4px); min-height: 56px !important; font-size: 17px !important; vertical-align: top; }
-#apps-screen #apps-back-btn { width: 100%; }
-#apps-screen h2 { margin: 10px 0 4px 0; }
-/* games: tiles three-across */
-#games-screen .tile { width: 31%; }
-/* suggestions + store: the list scrolls inside its own box, post box + home button stay pinned */
-#suggest-screen:not(.hidden), #store-screen:not(.hidden) { display: flex; flex-direction: column; overflow: hidden; }
-#suggest-list, #store-items { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-/* tighter base spacing so more fits */
-p { margin: 0 0 10px 0; }
-h2 { margin: 12px 0 6px 0; }
-</style>
 </head>
 <body>
 <div id="notif-wrap"></div>
@@ -2267,9 +2234,9 @@ h2 { margin: 12px 0 6px 0; }
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <h2>dec 6, 2026</h2>
+    <p><b>scrolling is back</b> - the no-scrolling layout is gone: screens scroll like they used to, with the home buttons stacked and the apps and games back to their normal sizes.</p>
     <p><b>would you rather</b> - new game! pick one, then see what everyone else picked - 200 questions, and your votes are counted with the whole site. founders can add their own questions too.</p>
     <p><b>move your stuff to another device</b> - settings has a new "move to another device" section: tap "get a code" on your kindle and it shows a 6-digit code, then type that code on your other device and your game saves and stuff saved only on the kindle move over. the code works once and only for 15 minutes.</p>
-    <p><b>less scrolling</b> - every screen now fits on one page: the home buttons are two across with a smaller logo, the apps and games are in tighter grids, and long lists like suggestions and the store scroll inside their own box instead of moving the whole page. chat already fit and still does.</p>
 <h2>dec 5, 2026</h2>
     <p><b>xp log</b> - your profile now has an xp log showing every bit of xp you've earned and what it was for, newest first. only you and mods can see it.</p>
     <p><b>critter duels fixed</b> - when someone accepts your challenge, the battle now shows up on the critter screen under "your battles", so you can jump back in even if you missed the popup. your friend's profile also shows "battle!" while a battle is going, instead of letting you send another challenge.</p>
@@ -4788,7 +4755,7 @@ h2 { margin: 12px 0 6px 0; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-12-06-c";
+  var CHANGELOG_VERSION = "2026-12-06-d";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -4797,7 +4764,7 @@ h2 { margin: 12px 0 6px 0; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "new: would you rather is here - pick one and see what everyone else picked. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "new: scrolling is back - screens scroll like they used to. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
