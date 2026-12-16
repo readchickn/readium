@@ -1,0 +1,19 @@
+name: tmp-replace-index38
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: replace index
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp index-pcmode.html index.html
+          rm index-pcmode.html
+          git add index.html index-pcmode.html
+          git commit -m "pc mode: wider desktop layout toggle in settings (2026-12-16)"
+          git push
