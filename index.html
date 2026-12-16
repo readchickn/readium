@@ -1079,6 +1079,52 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   body.pc-mode #apps-screen button { width: 14.5%; margin: 0.9%; }
   body.pc-mode #apps-screen #apps-back-btn { width: 98.2%; }
 </style>
+<style id="compact-ui">
+  /* compact home, chat and settings (2026-12-16): less scrolling everywhere.
+     Pages still scroll normally; this only tightens sizes and pairing. */
+  /* 1. smaller home logo + tighter tagline/streak */
+  #home-screen .logo-img { max-height: 100px; width: auto; }
+  #home-tagline { margin: 2px 0 6px 0; }
+  #home-streak { margin: 0 0 6px 0; }
+  /* 2. home: messages + december event wide, the rest paired two across */
+  #home-screen > button:not(.mini) {
+    display: inline-block; vertical-align: top;
+    width: 48%; margin: 1%; min-height: 60px;
+    box-sizing: border-box; font-size: 19px; padding: 10px 6px;
+  }
+  #home-screen > #messages-btn, #home-screen > #dec-btn { width: 98%; min-height: 66px; }
+  /* pc mode keeps its exact three-across home (incl. messages/december) */
+  body.pc-mode #home-screen > #messages-btn, body.pc-mode #home-screen > #dec-btn { width: calc(33.333% - 10px); }
+  /* 3. chat: one-line header (title sits in the nav row) + slimmer input bar */
+  #chat-screen .chat-nav { align-items: center; margin-bottom: 6px; }
+  #chat-screen .chat-nav button { flex: 0 0 auto; min-height: 44px; padding: 6px 12px; margin: 0; }
+  #chat-title {
+    flex: 1 1 auto; min-width: 0; margin: 0; font-size: 19px; text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #chat-bar button { min-height: 48px; padding: 8px 14px; }
+  #msg-input { min-height: 48px; box-sizing: border-box; padding: 8px 10px; }
+  /* 4. denser messages: name and text flow on one line, thin divider */
+  #messages { padding: 6px 8px; }
+  .msg { margin: 0; padding: 5px 2px; border-bottom: 1px solid #dddddd; line-height: 1.35; }
+  .msg.own { border-bottom: none; margin: 4px 0 4px auto; padding: 6px 8px; }
+  .msg-head { display: inline; }
+  .msg-body { display: inline; }
+  .msg .pfp-click { vertical-align: middle; margin-right: 6px; }
+  .msg .time { margin: 0 6px; }
+  .reply-quote { margin: 2px 0; }
+  /* 5. settings: toggle rows (label left, value right) + tighter buttons */
+  #settings-screen .section-head { padding: 10px 14px; margin: 4px 0; }
+  #settings-screen .section-body { padding: 10px; }
+  #settings-screen .section-body button:not(.mini):not(.set-row) { margin: 4px 0; padding: 9px 12px; }
+  #settings-screen button.set-row {
+    display: block; width: 100%; text-align: left; box-sizing: border-box;
+    background: transparent !important; border: none !important;
+    border-bottom: 2px solid #999999 !important; box-shadow: none !important;
+    min-height: 56px; padding: 12px 4px; margin: 0; font-size: 18px;
+  }
+  #settings-screen .set-row .set-val { float: right; font-weight: bold; }
+</style>
 </head>
 <body>
 <div id="notif-wrap"></div>
@@ -1100,7 +1146,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       <button id="top-board-btn" class="mini secondary hidden" title="leaderboard">&#127942;</button><span id="user-chip" class="hidden"><span id="chip-pfp"></span><span id="chip-name"></span></span><button id="top-logout" class="mini secondary hidden">log out</button>
     </span>
   </div>
-  <img src="christmas-logo.gif" alt="Readium!" class="logo-img" style="display:block;margin:30px auto 10px auto;max-width:100%;height:auto;">
+  <img src="christmas-logo.gif" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
   <div class="logo-bar" style="display:none"></div>
   <p class="subtext" id="home-tagline">October event is LIVE!!! -chickn</p>
   <p id="home-streak" style="font-size:16px"></p>
@@ -1819,26 +1865,26 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     <button id="theme-dark-btn" class="secondary">dark mode</button>
     <button id="theme-soft-btn" class="secondary">colorsoft mode</button>
     <p style="font-size:16px">colorsoft mode uses soft colors made for the kindle colorsoft screen.</p>
-    <button id="pastel-toggle-btn" class="secondary">pastel look: off</button>
+    <button id="pastel-toggle-btn" class="secondary set-row"><span>pastel look</span><span class="set-val" id="pastel-toggle-btn-val">off</span></button>
     <p style="font-size:16px">pastel look is the soft pink style. turn it off to go back to the original look.</p>
     <p style="font-size:16px;margin:4px 0">pastel color: <button id="pastel-color-pink" class="mini secondary">pink</button> <button id="pastel-color-blue" class="mini secondary">blue</button> <button id="pastel-color-mint" class="mini secondary">mint</button> <button id="pastel-color-lavender" class="mini secondary">lavender</button> <button id="pastel-color-peach" class="mini secondary">peach</button></p>
-    <button id="pc-mode-toggle-btn" class="secondary">pc mode: off</button>
+    <button id="pc-mode-toggle-btn" class="secondary set-row"><span>pc mode</span><span class="set-val" id="pc-mode-toggle-btn-val">off</span></button>
     <p style="font-size:16px">pc mode makes the site wider for computers, with buttons side by side and the room list next to the chat.</p>
   </div>
   <button id="set-sec-online" class="secondary section-head">online list +</button>
   <div id="set-body-online" class="hidden section-body">
     <p style="font-size:16px">Show who's online right now in a side panel. It remembers your choice on this device.</p>
-    <button id="set-online-toggle" class="secondary">online list: off</button>
+    <button id="set-online-toggle" class="secondary set-row"><span>online list</span><span class="set-val" id="set-online-toggle-val">off</span></button>
   </div>
   <button id="set-sec-sb" class="secondary section-head">sidebar +</button>
   <div id="set-body-sb" class="hidden section-body">
     <p style="font-size:16px">A slim bar at the bottom of the screen with quick jumps to home, chat, DMs, games, apps, and settings. It's off by default — turn it on here. Tap the ▲ nav button on the bar to collapse it. It remembers your choice on this device.</p>
-    <button id="set-sidebar-toggle" class="secondary">sidebar: off</button>
+    <button id="set-sidebar-toggle" class="secondary set-row"><span>sidebar</span><span class="set-val" id="set-sidebar-toggle-val">off</span></button>
   </div>
   <button id="set-sec-enter" class="secondary section-head">send on enter +</button>
   <div id="set-body-enter" class="hidden section-body">
     <p style="font-size:16px">When on, pressing Enter sends your message. When off, Enter makes a new line (use the Send button to send).</p>
-    <button id="set-enter-toggle" class="secondary">send on enter: on</button>
+    <button id="set-enter-toggle" class="secondary set-row"><span>send on enter</span><span class="set-val" id="set-enter-toggle-val">on</span></button>
   </div>
   <button id="set-sec-pins" class="secondary section-head">pin apps +</button>
   <div id="set-body-pins" class="hidden section-body">
@@ -2064,8 +2110,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
 <!-- CHAT -->
 <div id="chat-screen" class="hidden">
   <div id="chat-main">
-  <h1 id="chat-title">room <span class="dm-dot dot hidden" title="unread dms"></span></h1>
-  <div class="chat-nav"><button id="back-btn" class="secondary">←</button><button id="chat-home-btn" class="secondary">⌂</button><button id="sidebar-toggle-btn" class="secondary hidden">&#x2630; rooms</button><button id="dm-menu-btn" class="secondary hidden">&#x22EE; menu</button><button id="chat-full-btn" class="secondary">full screen</button></div>
+  <div class="chat-nav"><button id="back-btn" class="secondary">←</button><button id="chat-home-btn" class="secondary">⌂</button><h1 id="chat-title">room <span class="dm-dot dot hidden" title="unread dms"></span></h1><button id="sidebar-toggle-btn" class="secondary hidden">&#x2630; rooms</button><button id="dm-menu-btn" class="secondary hidden">&#x22EE; menu</button><button id="chat-full-btn" class="secondary">full screen</button></div>
   <div id="dm-menu" class="hidden"></div>
   <div id="chat-sidebar" class="hidden"></div>
   <button id="dm-report-btn" class="mini secondary hidden" style="margin-bottom:8px">report this DM</button>
@@ -2274,6 +2319,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <h2>dec 16, 2026</h2>
+    <p><b>more compact everywhere</b> - the home screen logo is smaller and the buttons sit side by side in pairs, so everything fits without scrolling. chat has a slimmer one-line header and messages are denser, with the name and text on the same line. settings toggles are now neat rows with the on/off on the right.</p>
     <p><b>compact apps + games</b> - the apps and games screens fit more on each row now, so there is way less scrolling to find things.</p>
     <p><b>more from your suggestions</b> - the million-xp bug is fixed: opening an advent door no longer resets anyone over a million xp back down to exactly a million. alchemy recipe book now shows your progress and how many recipes are still undiscovered. critter catch has a store: buy traps and levels with xp. suggestions can be sorted by newest, oldest, most voted, or ones you have/haven't voted on. pastel look comes in new colors - blue, mint, lavender, and peach (settings, appearance). fishing is kinder: lines snap less, the ocean is actually fishable, and there are two new upgrades (fishing gloves and stronger arms). poll authors can delete their own polls.</p>
     <p><b>fixes from your suggestions</b> - messages now show the date when they aren't from today. to-do items can be edited. the scroll to bottom button floats over the chat so you can actually find it. life sim pays xp as you grow up, not just at the end. moderator badges show on profiles properly. dm menu has "clear this chat" and it stays cleared. big xp wins (like high-level critter catch) now pay out in full instead of vanishing. tipping xp is paused for now because it wasn't reaching the other person. and would you rather has a brand new icon!</p>
@@ -3502,7 +3548,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     var panel = document.getElementById("online-panel");
     if (panel) { panel.className = on ? "" : "hidden"; }
     var tgl = document.getElementById("set-online-toggle");
-    if (tgl) { tgl.textContent = "online list: " + (on ? "on" : "off"); }
+    var tv = document.getElementById("set-online-toggle-val"); if (tv) { tv.textContent = on ? "on" : "off"; }
     if (on && auth.currentUser) { watchOnline(); }
     else if (onlineListRef) { onlineListRef.off(); onlineListRef = null; }
   }
@@ -3530,7 +3576,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     try { document.body.classList.toggle("sb-on", on); } catch (e) {}
     try { document.body.classList.toggle("sb-collapsed", collapsed); } catch (e) {}
     var tgl = document.getElementById("set-sidebar-toggle");
-    if (tgl) { tgl.textContent = "sidebar: " + (on ? "on" : "off"); }
+    var tv = document.getElementById("set-sidebar-toggle-val"); if (tv) { tv.textContent = on ? "on" : "off"; }
     var st = document.getElementById("sn-toggle");
     if (st) { st.textContent = collapsed ? "▼" : "▲"; }
   }
@@ -4455,7 +4501,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   }
   function updateEnterToggle() {
     var b = document.getElementById("set-enter-toggle");
-    if (b) { b.textContent = "send on enter: " + (getSendOnEnter() ? "on" : "off"); }
+    var bv = document.getElementById("set-enter-toggle-val"); if (bv) { bv.textContent = getSendOnEnter() ? "on" : "off"; }
   }
   document.getElementById("set-enter-toggle").onclick = function () {
     try { localStorage.setItem("readium_sendOnEnter", getSendOnEnter() ? "0" : "1"); } catch (e) {}
@@ -4825,7 +4871,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-12-16-d";
+  var CHANGELOG_VERSION = "2026-12-16-e";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -4834,7 +4880,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "apps and games screens are more compact now - way less scrolling. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "home, chat and settings are more compact now - way less scrolling. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
@@ -10609,6 +10655,7 @@ function lhWbInit() {
 
   function renderBody(text) {
     var div = document.createElement("div");
+    div.className = "msg-body";
     var parts = String(text).split(/(@[a-z0-9._-]{3,20})/g);
     for (var i = 0; i < parts.length; i++) {
       var p = parts[i];
@@ -11475,7 +11522,7 @@ function lhWbInit() {
       if (st) { st.disabled = !on; }
     }
     var b = document.getElementById("pastel-toggle-btn");
-    if (b) { b.textContent = on ? "pastel look: on" : "pastel look: off"; }
+    var bv = document.getElementById("pastel-toggle-btn-val"); if (bv) { bv.textContent = on ? "on" : "off"; }
     ["pink", "blue", "mint", "lavender", "peach"].forEach(function (c) {
       var cb = document.getElementById("pastel-color-" + c);
       if (cb) { cb.textContent = (c === color ? "\u2713 " : "") + c; }
@@ -11513,7 +11560,7 @@ function lhWbInit() {
       if (on) { document.body.className = (document.body.className + " pc-mode").replace(/^\s+|\s+$/g, ""); }
     } catch (e) {}
     var b = document.getElementById("pc-mode-toggle-btn");
-    if (b) { b.textContent = on ? "pc mode: on" : "pc mode: off"; }
+    var bv = document.getElementById("pc-mode-toggle-btn-val"); if (bv) { bv.textContent = on ? "on" : "off"; }
     try { placeChatSidebar(); } catch (e2) {}
   }
   function setPcMode(on) {
