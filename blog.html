@@ -23,9 +23,9 @@
   .err { color: #b00000; font-size: 15px; margin: 6px 0; }
   /* tile grid */
   .tiles { display: flex; flex-wrap: wrap; gap: 12px; }
-  .tile { width: 200px; border: 3px solid #111111; background: #ffffff; cursor: pointer; box-sizing: border-box; }
-  .tile img { width: 100%; height: 250px; object-fit: cover; object-position: top; display: block; border-bottom: 3px solid #111111; }
-  .tile .t { font-size: 18px; font-weight: bold; padding: 8px; text-align: center; }
+  .tile { width: calc(33.333% - 8px); border: 3px solid #111111; background: #ffffff; cursor: pointer; box-sizing: border-box; }
+  .tile img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: top; display: block; border-bottom: 3px solid #111111; }
+  .tile .t { font-size: 16px; font-weight: bold; padding: 8px; text-align: center; }
   /* post view: arrows, not buttons */
   .backlink { font-size: 20px; cursor: pointer; display: inline-block; margin: 4px 0 8px 0; }
   .pagetitle { font-size: 24px; font-weight: bold; margin: 4px 0; }
@@ -55,7 +55,7 @@
   .addblog .note { font-size: 14px; color: #444444; margin: 6px 0; }
   .addblog input, .addblog textarea { margin: 4px 0; }
   .tile .by { font-size: 14px; color: #444444; padding: 0 8px 8px 8px; text-align: center; }
-  .tile .covertext { width: 100%; height: 250px; box-sizing: border-box; padding: 12px; font-size: 15px; line-height: 1.4; overflow: hidden; border-bottom: 3px solid #111111; }
+  .tile .covertext { width: 100%; height: auto; aspect-ratio: 4 / 5; box-sizing: border-box; padding: 12px; font-size: 15px; line-height: 1.4; overflow: hidden; border-bottom: 3px solid #111111; }
   .textpage { flex: 1 1 auto; min-width: 0; max-width: 620px; width: 100%; min-height: 300px; border: 3px solid #111111; box-sizing: border-box; padding: 14px; font-size: 17px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: break-word; }
   .subrow { border: 2px solid #111111; padding: 8px; margin: 8px 0; box-sizing: border-box; font-size: 15px; }
   .delpost { color: #b00000; border-color: #b00000; }
@@ -128,7 +128,7 @@
 </div>
 
 <script>
-var POSTS = [{"id": "about-me", "title": "About Me!!", "cover": "blog/about-me-1.jpg", "pages": ["blog/about-me-1.jpg", "blog/about-me-2.jpg", "blog/about-me-3.jpg", "blog/about-me-4.jpg", "blog/about-me-5.jpg", "blog/about-me-6.jpg", "blog/about-me-7.jpg"]}, {"id": "another-blog-ig", "title": "another blog ig.", "cover": "blog/november-1.jpg", "pages": ["blog/november-1.jpg", "blog/november-2.jpg", "blog/november-3.jpg", "blog/november-4.jpg", "blog/november-5.jpg", "blog/november-6.jpg", "blog/november-7.jpg", "blog/november-8.jpg", "blog/november-9.jpg"]}];
+var POSTS = [{"id": "about-me", "title": "About Me!!", "cover": "blog/about-me-1.jpg", "pages": ["blog/about-me-1.jpg", "blog/about-me-2.jpg", "blog/about-me-3.jpg", "blog/about-me-4.jpg", "blog/about-me-5.jpg", "blog/about-me-6.jpg", "blog/about-me-7.jpg"]}, {"id": "another-blog-ig", "title": "another blog ig.", "cover": "blog/november-1.jpg", "pages": ["blog/november-1.jpg", "blog/november-2.jpg", "blog/november-3.jpg", "blog/november-4.jpg", "blog/november-5.jpg", "blog/november-6.jpg", "blog/november-7.jpg", "blog/november-8.jpg", "blog/november-9.jpg"]}, {"id": "code-a-game", "title": "code a game with me!", "cover": "blog/code-a-game-1.jpg", "pages": ["blog/code-a-game-1.jpg", "blog/code-a-game-2.jpg", "blog/code-a-game-3.jpg", "blog/code-a-game-4.jpg", "blog/code-a-game-5.jpg", "blog/code-a-game-6.jpg", "blog/code-a-game-7.jpg", "blog/code-a-game-8.jpg", "blog/code-a-game-9.jpg", "blog/code-a-game-10.jpg"]}];
 var STATIC_POSTS = POSTS.slice(); /* Mia's posts; approved mod posts append below */
 var curPost = -1;
 var curPage = 0;
