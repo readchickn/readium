@@ -1207,6 +1207,17 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   /* M. aspect-ratio fallback for old engines */
   #games-screen .tile { min-height: 64px; }
 </style>
+<style id="batch7-ui">
+  /* batch 7 (2026-12-16): home pairs fix. The paired buttons are 48% wide
+     with 1% margins = exactly 100% per pair, so as inline-blocks the
+     whitespace between them in the HTML pushed the second button of each
+     pair onto its own row. Floating them ignores that whitespace; the
+     wide buttons (98% + margins) still take a full row, and pinned apps
+     clear the floats below. PC mode widths still win by specificity and
+     pack three across as floats. */
+  #home-screen > button:not(.mini) { float: left; }
+  #pinned-apps { clear: both; }
+</style>
 </head>
 <body>
 <div id="notif-wrap"></div>
@@ -2412,6 +2423,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <h2>dec 16, 2026</h2>
+    <p><b>home buttons fixed</b> - fixed the home buttons so they sit in pairs side by side like they were supposed to.</p>
     <p><b>tidier lists + chat fixes</b> - room and dm lists are neat rows now, with unread chats bold and marked "new". the store shows items as cards side by side. neighborhood and suggestions show 10 at a time with a "show older" button. room star/report/delete moved into the menu button in chat (home stays put), and you can report someone right from their profile. buttons like send, buy and save now show they're working so double taps don't double-send. popups got big close buttons at the top. chat reading position stays steady when messages are deleted, the button says "new messages" when stuff arrives while you're scrolled up, and message buttons are bigger and easier to tap. mod dashboard tiles show how many reports, claims and applications are waiting. screen titles got a fancy double underline, and empty lists look nicer.</p>
     <p><b>less clutter</b> - screens are tidier now: instructions hide behind ? buttons, leaderboards sit behind a leaderboard button, and things like dm requests, following and followers, decorations and pet tricks only open when you tap them. nothing is gone, it's just tucked away.</p>
     <p><b>more compact everywhere</b> - the home screen logo is smaller and the buttons sit side by side in pairs, so everything fits without scrolling. chat has a slimmer one-line header and messages are denser, with the name and text on the same line. settings toggles are now neat rows with the on/off on the right.</p>
@@ -4986,7 +4998,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-12-16-g";
+  var CHANGELOG_VERSION = "2026-12-16-h";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -4995,7 +5007,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "tidier lists, store cards, chat fixes and more. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "home buttons fixed, plus tidier lists and chat fixes. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
