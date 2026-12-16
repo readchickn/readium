@@ -1255,6 +1255,151 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     background: #eeeeee; color: #111111; border-color: #eeeeee;
   }
 </style>
+<style id="batch10-ui">
+  /* batch 10 (2026-12-16): messages + apps screens from the design
+     example. Monospace eyebrow labels, thick square borders,
+     inverted primaries, dense ruled lines, bordered header cells.
+     currentColor borders so pastel/dark/colorsoft follow; hard
+     shadow only on the chat header card, never per-message. */
+  .eyebrow, #join-screen h2, #dm-screen h2, #chat-sidebar .side-head {
+    font-family: "Courier New", monospace; font-size: 13px;
+    letter-spacing: 2px; text-transform: uppercase;
+    margin: 18px 0 6px 0; padding-bottom: 4px;
+    border-bottom: 2px solid currentColor; color: inherit;
+  }
+  #chat-sidebar .side-head { margin-top: 4px; }
+  /* apps: icon above label in the shared-border grid */
+  #apps-screen #apps-grid button {
+    min-height: 88px !important; padding: 10px 2px 8px 2px;
+    vertical-align: top;
+  }
+  .app-ico {
+    display: block; font-size: 28px; line-height: 1.2;
+    font-weight: bold; margin-bottom: 2px;
+  }
+  #apps-screen #apps-back-btn, #apps-screen #kindle-sites-btn {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+    min-height: 52px;
+  }
+  /* messages home: ruled rows like the room list, main chat inverted */
+  #msgs-screen .tile {
+    display: block; width: 100%; box-sizing: border-box;
+    margin: 0; padding: 12px 8px; text-align: left;
+    min-height: 64px !important; font-size: 18px !important;
+    background: transparent !important; color: inherit !important;
+    border: none !important;
+    border-bottom: 1px solid currentColor !important;
+    border-radius: 0 !important; box-shadow: none !important;
+  }
+  #msgs-screen .tile .row-name { font-weight: bold; font-size: 18px; }
+  #msgs-screen #tile-main {
+    background: #111111 !important; color: #ffffff !important;
+    border: 3px solid #111111 !important; margin-bottom: 6px;
+    box-shadow: 4px 4px 0 currentColor;
+  }
+  body.dark #msgs-screen #tile-main {
+    background: #eeeeee !important; color: #111111 !important;
+    border-color: #eeeeee !important;
+  }
+  #msgs-screen #msgs-home-btn {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+    min-height: 52px; margin-top: 10px;
+  }
+  /* room + DM rows: taller, bold name, italic subtitle, square badge */
+  .room-btn { min-height: 64px; padding: 12px 8px; }
+  .room-btn .row-name { font-weight: bold; font-size: 18px; }
+  .row-sub {
+    display: block; font-size: 14px; font-style: italic;
+    opacity: 0.75; margin-top: 2px;
+  }
+  #dm-screen > button, #join-screen > button, #create-screen > button,
+  #mentions-screen > button {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+    min-height: 52px;
+  }
+  #dm-screen input[type="text"], #join-screen input[type="text"],
+  #create-screen input[type="text"] {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+    min-height: 52px; box-sizing: border-box;
+  }
+  #dm-screen .req-row {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+  }
+  /* chat header: bordered cells in one thick frame */
+  #chat-screen .chat-nav {
+    border: 3px solid currentColor; box-shadow: 4px 4px 0 currentColor;
+    align-items: stretch; margin-bottom: 10px; box-sizing: border-box;
+  }
+  #chat-screen .chat-nav button {
+    border: none !important;
+    border-right: 2px solid currentColor !important;
+    border-radius: 0 !important; box-shadow: none !important;
+    background: transparent !important; color: inherit !important;
+    margin: 0 !important; min-height: 48px; padding: 8px 10px;
+  }
+  #chat-screen .chat-nav button:last-child { border-right: none !important; }
+  #chat-title {
+    border-right: 2px solid currentColor; padding: 8px 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold;
+  }
+  #chat-screen.chat-full .chat-nav { border: none; box-shadow: none; }
+  /* menu expands as a bordered row under the header, two across */
+  #dm-menu {
+    border: 3px solid currentColor !important; border-top: none !important;
+    border-radius: 0 !important; margin: -10px 0 10px 0; overflow: hidden;
+    background: transparent !important;
+  }
+  #dm-menu button {
+    float: left; width: 48%; margin: 1%; min-height: 48px;
+    border: 2px solid currentColor !important; border-radius: 0 !important;
+    background: transparent !important; color: inherit !important;
+    text-align: center;
+  }
+  #dm-menu .menu-danger { margin-top: 20px; }
+  /* sidebar list matches */
+  #chat-sidebar {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+  }
+  #chat-sidebar button {
+    border: none !important;
+    border-bottom: 1px solid currentColor !important;
+    border-radius: 0 !important; box-shadow: none !important;
+    background: transparent !important; color: inherit !important;
+    min-height: 52px; padding: 10px 6px; margin: 0; text-align: left;
+  }
+  #chat-sidebar button.cur {
+    background: #111111 !important; color: #ffffff !important;
+    font-weight: bold;
+  }
+  body.dark #chat-sidebar button.cur {
+    background: #eeeeee !important; color: #111111 !important;
+  }
+  /* messages: square thick frame, ruled lines, own = bordered box */
+  #messages {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+  }
+  .msg { border-bottom: 1px solid currentColor; }
+  body.dark .msg { border-bottom-color: #777777; }
+  .msg.own {
+    border: 2px solid currentColor; border-radius: 0 !important;
+    padding: 6px 10px;
+  }
+  .msg .time { font-size: 13px; }
+  /* composer: thick square input, square inverted send */
+  #msg-input {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+    min-height: 52px;
+  }
+  #chat-bar button {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+    min-height: 52px;
+  }
+  #send-btn { font-weight: bold; }
+  #latest-btn {
+    border: 2px solid currentColor !important; border-radius: 0 !important;
+  }
+</style>
 </head>
 <body>
 <div id="notif-wrap"></div>
@@ -1293,7 +1438,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
 <!-- ALL APPS -->
 <div id="apps-screen" class="hidden">
   <h1>all apps</h1>
-  <div id="apps-grid"><button id="apps-suggest-btn" class="secondary">suggestions</button><button id="apps-store-btn" class="secondary">store</button><button id="apps-pet-btn" class="secondary">my pet</button><button id="apps-board-btn" class="secondary">leaderboard</button><button id="apps-poll-btn" class="secondary">polls <span id="poll-dot2" class="dot hidden"></span></button><button id="apps-log-btn" class="secondary">changelog</button><button id="apps-settings-btn" class="secondary">settings</button><button id="apps-chatbot-btn" class="secondary">assistant</button><button id="apps-muse-btn" class="secondary hidden">muse</button><button id="apps-mhapply-btn" class="secondary">apply to be a mod!</button><button id="apps-poxel-btn" class="secondary">poxel</button><button id="apps-lifehub-btn" class="secondary">lifestyle</button><button id="apps-pinterest-btn" class="secondary">pinterest</button><button id="apps-flip-btn" class="secondary">flipbook</button><button id="apps-fullscreen-btn" class="secondary">full screen</button><button id="apps-donate-btn" class="secondary">support readium</button><button id="apps-blog-btn" class="secondary">chickn's blog</button></div><button id="apps-back-btn" class="secondary">back</button>
+  <div id="apps-grid"><button id="apps-suggest-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9998;</span>suggestions</button><button id="apps-store-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9733;</span>store</button><button id="apps-pet-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9825;</span>my pet</button><button id="apps-board-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9813;</span>leaderboard</button><button id="apps-poll-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9638;</span>polls <span id="poll-dot2" class="dot hidden"></span></button><button id="apps-log-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9776;</span>changelog</button><button id="apps-settings-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9670;</span>settings</button><button id="apps-chatbot-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10022;</span>assistant</button><button id="apps-muse-btn" class="secondary hidden"><span class="app-ico" aria-hidden="true">&#9790;</span>muse</button><button id="apps-mhapply-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10010;</span>apply to be a mod!</button><button id="apps-poxel-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9632;</span>poxel</button><button id="apps-lifehub-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9728;</span>lifestyle</button><button id="apps-pinterest-btn" class="secondary"><span class="app-ico" aria-hidden="true">P</span>pinterest</button><button id="apps-flip-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9635;</span>flipbook</button><button id="apps-fullscreen-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#8599;</span>full screen</button><button id="apps-donate-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9829;</span>support readium</button><button id="apps-blog-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9645;</span>chickn's blog</button></div><button id="apps-back-btn" class="secondary">back</button>
   <button id="kindle-sites-btn" class="secondary">kindle sites</button>
   <div id="kindle-sites-wrap" style="display:none">
   <p style="font-size:16px">other spots made for kindle browsers:</p>
@@ -1403,7 +1548,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
 <!-- MESSAGE TILES -->
 <div id="msgs-screen" class="hidden">
   <h1>messages</h1>
-  <button id="tile-main" class="tile">main chat</button><button id="tile-create" class="tile secondary">create a room</button><button id="tile-join" class="tile secondary">join a room</button><button id="tile-dms" class="tile secondary">dms <span class="dm-dot dot hidden"></span></button><button id="tile-mentions" class="tile secondary">mentions <span class="mention-dot dot hidden"></span></button>
+  <button id="tile-main" class="tile"><span class="row-name">main chat</span><span class="row-sub">everyone, everything</span></button><button id="tile-create" class="tile secondary"><span class="row-name">create a room</span><span class="row-sub">start your own room</span></button><button id="tile-join" class="tile secondary"><span class="row-name">join a room</span><span class="row-sub">starred + public rooms</span></button><button id="tile-dms" class="tile secondary"><span class="row-name">dms</span> <span class="dm-dot dot hidden"></span><span class="row-sub">private chats</span></button><button id="tile-mentions" class="tile secondary"><span class="row-name">mentions</span> <span class="mention-dot dot hidden"></span><span class="row-sub">where people tagged you</span></button>
   <button id="msgs-home-btn" class="secondary">home</button>
 </div>
 
@@ -2460,6 +2605,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <h2>dec 16, 2026</h2>
+    <p><b>messages + apps makeover</b> - the messages screens and all apps got the new look: apps are icon boxes in a neat grid, room and dm lists are tall rows with a little line under each name (how many messages, or when you last chatted), main chat stands out in black, and in chat the top bar is one bordered strip, your own messages sit in a bordered box on the right, and the type box and send button are chunky squares.</p>
     <p><b>small polish</b> - the all apps grid is one neat set of boxes sharing borders now. your xp in the store sits in a black chip so it stands out, unread counts are chunky black squares, and home says so when you have no apps pinned yet.</p>
     <p><b>chat tidier</b> - flipbooks in chat wait for you to press play instead of playing on their own. switching rooms is cleaner, tapping a name always opens the right person, and sending a message scrolls you down to see it.</p>
     <p><b>home buttons fixed</b> - fixed the home buttons so they sit in pairs side by side like they were supposed to.</p>
@@ -5051,7 +5197,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-12-16-j";
+  var CHANGELOG_VERSION = "2026-12-16-k";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -5060,7 +5206,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "apps grid, xp chip and badges got tidier. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "messages + apps screens got a makeover. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
@@ -5318,8 +5464,12 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
         nm.className = "row-name";
         nm.textContent = "\u2605 " + id;
         b.appendChild(nm);
+        var sub = document.createElement("span");
+        sub.className = "row-sub";
+        b.appendChild(sub);
         b.onclick = function () { openChat("rooms/" + id + "/messages", "room: " + id, "msgs"); };
         roomCountLabel(id, function (n) {
+          sub.textContent = n + " message" + (n === 1 ? "" : "s");
           bd.textContent = n;
           bd.title = n + " message" + (n === 1 ? "" : "s");
           bd.className = "row-badge";
@@ -5506,6 +5656,12 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
           nm.className = "row-name";
           nm.textContent = (c.starred ? "\u2605 " : "") + cleanName(c.name || "dm", otherUid);
           b.appendChild(nm);
+          if (c.lastAt) {
+            var ssub = document.createElement("span");
+            ssub.className = "row-sub";
+            ssub.textContent = "last message " + (c.lastFrom === me ? "you \u00b7 " : "") + fmtMsgStamp(c.lastAt);
+            b.appendChild(ssub);
+          }
           b.onclick = function () { openDm(c.dmId, c.name || "dm"); };
           box.appendChild(b);
         });
@@ -5578,8 +5734,12 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
         nm.className = "row-name";
         nm.textContent = id;
         b.appendChild(nm);
+        var sub = document.createElement("span");
+        sub.className = "row-sub";
+        b.appendChild(sub);
         b.onclick = function () { openChat("rooms/" + id + "/messages", "room: " + id, "msgs"); };
         roomCountLabel(id, function (n) {
+          sub.textContent = n + " message" + (n === 1 ? "" : "s");
           bd.textContent = n;
           bd.title = n + " message" + (n === 1 ? "" : "s");
           bd.className = "row-badge";
@@ -5858,6 +6018,10 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
         nm.textContent = (c.starred ? "\u2605 " : "") + cleanName(c.name || "dm", otherUid);
         b.appendChild(nm);
         appendNameBadges(b, otherUid, c.name);
+        var dsub = document.createElement("span");
+        dsub.className = "row-sub";
+        dsub.textContent = c.lastAt ? ("last message " + (c.lastFrom === me ? "you \u00b7 " : "") + fmtMsgStamp(c.lastAt)) : "no messages yet";
+        b.appendChild(dsub);
 
         b.onclick = function () { openDm(c.dmId, c.name || "dm"); };
         box.appendChild(b);
