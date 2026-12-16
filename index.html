@@ -2423,6 +2423,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <h2>dec 16, 2026</h2>
+    <p><b>chat tidier</b> - flipbooks in chat wait for you to press play instead of playing on their own. switching rooms is cleaner, tapping a name always opens the right person, and sending a message scrolls you down to see it.</p>
     <p><b>home buttons fixed</b> - fixed the home buttons so they sit in pairs side by side like they were supposed to.</p>
     <p><b>tidier lists + chat fixes</b> - room and dm lists are neat rows now, with unread chats bold and marked "new". the store shows items as cards side by side. neighborhood and suggestions show 10 at a time with a "show older" button. room star/report/delete moved into the menu button in chat (home stays put), and you can report someone right from their profile. buttons like send, buy and save now show they're working so double taps don't double-send. popups got big close buttons at the top. chat reading position stays steady when messages are deleted, the button says "new messages" when stuff arrives while you're scrolled up, and message buttons are bigger and easier to tap. mod dashboard tiles show how many reports, claims and applications are waiting. screen titles got a fancy double underline, and empty lists look nicer.</p>
     <p><b>less clutter</b> - screens are tidier now: instructions hide behind ? buttons, leaderboards sit behind a leaderboard button, and things like dm requests, following and followers, decorations and pet tricks only open when you tap them. nothing is gone, it's just tucked away.</p>
@@ -3650,7 +3651,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
         btn.className = "on-name";
         btn.textContent = cleanName(r.name, r.uid);
         appendNameBadges(btn, r.uid, r.name);
-        btn.onclick = function () { openProfileByName(r.name); };
+        btn.onclick = function () { openProfileByUid(r.uid, r.name); };
         row.appendChild(dot);
         row.appendChild(btn);
 
@@ -4359,6 +4360,17 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   }
   function goHome() {
     stopAll();
+    // leaving chat via home: detach its listeners like the back button
+    // does, so nothing keeps updating the hidden chat screen
+    if (messagesRef) { messagesRef.off(); messagesRef = null; }
+    if (messagesQuery) { messagesQuery.off(); messagesQuery = null; }
+    if (pinsRef) { pinsRef.off(); pinsRef = null; }
+    if (typingRef) { typingRef.off(); typingRef = null; }
+    if (dmSeenRef) { dmSeenRef.off(); dmSeenRef = null; } dmSeenData = null;
+    clearTyping();
+    msgEls = {};
+    clearReply();
+    currentRefPath = null;
     wantMsgs = false;
     wantGames = false;
     wantHood = false;
@@ -4998,7 +5010,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-12-16-h";
+  var CHANGELOG_VERSION = "2026-12-16-i";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -5007,7 +5019,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "home buttons fixed, plus tidier lists and chat fixes. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "flipbooks wait for play now, plus chat fixes. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
@@ -7325,7 +7337,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
           var b = document.createElement("button");
           b.className = "room-btn secondary";
           b.textContent = v[k].name || "user";
-          b.onclick = function () { openProfileByName(v[k].name); };
+          b.onclick = function () { openProfileByUid(k, v[k].name); };
           box.appendChild(b);
         })(ks[i]);
       }
@@ -7345,7 +7357,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
             var b = document.createElement("button");
             b.className = "room-btn secondary";
             b.textContent = nm || "user";
-            b.onclick = function () { openProfileByName(nm); };
+            b.onclick = function () { openProfileByUid(k, nm); };
             box.appendChild(b);
           }
           if (storedName) { addFollowerBtn(storedName); return; }
@@ -10044,6 +10056,14 @@ function lhWbInit() {
       showProfilePopup(uid, snap.val()[uid]);
     });
   }
+  // names can repeat, so open by uid whenever we have one (2026-12-16)
+  function openProfileByUid(uid, fallbackName) {
+    if (!uid) { openProfileByName(fallbackName || "Reader"); return; }
+    db.ref("users/" + uid).once("value", function (snap) {
+      if (!snap.exists()) { flashNotice("user not found"); return; }
+      showProfilePopup(uid, snap.val());
+    }, function () { openProfileByName(fallbackName || "Reader"); });
+  }
   function showProfilePopup(uid, rec) {
     ppUid = uid;
     var pp = document.getElementById("pp-pfp");
@@ -10592,9 +10612,14 @@ function lhWbInit() {
   }
 
   function openChat(refPath, title, returnTo) {
-    if (messagesRef) { messagesRef.off(); }
+    // entry cleanup is authoritative: every path into a chat (room list,
+    // sidebar switch, DM menu, home then back in) gets the same teardown,
+    // so no listener from the last room can write into this one.
+    if (messagesRef) { messagesRef.off(); messagesRef = null; }
     if (messagesQuery) { messagesQuery.off(); messagesQuery = null; }
     if (pinsRef) { pinsRef.off(); pinsRef = null; }
+    if (typingRef) { typingRef.off(); typingRef = null; }
+    clearTyping();
     if (dmSeenRef) { dmSeenRef.off(); dmSeenRef = null; } dmSeenData = null;
     msgEls = {};
     currentRoomAuthors = {};
@@ -10665,6 +10690,9 @@ function lhWbInit() {
     typingRef = db.ref("typing/" + currentConvoKey);
     typingRef.on("value", function (snap) { renderTyping(snap.val()); });
     var attachChatListeners = function () {
+      // the users map loads async; if the user already switched rooms or
+      // left, don't attach this room's listeners on top of the new one
+      if (currentRefPath !== refPath) { return; }
       box.innerHTML = "";
       messagesRef = db.ref(refPath);
       messagesQuery = messagesRef.limitToLast(50);
@@ -10936,7 +10964,7 @@ function lhWbInit() {
     var ts = document.createElement("span");
     ts.className = "time";
     ts.textContent = fmtMsgStamp(m.ts) + (m.edited ? " (edited)" : "");
-    var goFn = function () { openProfileByName(m.name || "Reader"); };
+    var goFn = function () { openProfileByUid(m.uid, m.name || "Reader"); };
     pw.onclick = goFn;
     ns.onclick = goFn;
     head.appendChild(pw);
@@ -10954,7 +10982,8 @@ function lhWbInit() {
     }
     var bodyDiv = renderBody(censor(m.text || ""));
     wrap.appendChild(bodyDiv);
-    // flipbook animation - auto-plays
+    // flipbook animation - shows first frame, plays once when tapped
+    // (no auto-animation in chat; e-ink friendly)
     if (m.flipbook && Array.isArray(m.flipbook.frames) && m.flipbook.frames.length && (m.flipbook.size === 8 || m.flipbook.size === 16) && m.flipbook.frames.every(function (f) { return typeof f === "string" && f.length === m.flipbook.size * m.flipbook.size; })) {
       (function (fb) {
         var fwrap = document.createElement("div");
@@ -10981,17 +11010,31 @@ function lhWbInit() {
         try { drawFlip(); } catch (e) {}
         var fpsRaw = parseInt(fb.fps, 10);
         var fps = Math.min(Math.max(isNaN(fpsRaw) ? 6 : fpsRaw, 1), 12);
-        var timer = setInterval(function () {
-          if (!cv.parentNode) { clearInterval(timer); return; }
-          drawFlip();
-        }, 1000 / fps);
-        // tap to pause/resume
-        var paused = false;
-        cv.onclick = function () {
-          paused = !paused;
-          if (paused) { clearInterval(timer); }
-          else { timer = setInterval(function () { if (!cv.parentNode) { clearInterval(timer); return; } drawFlip(); }, 1000 / fps); }
+        var playBtn = document.createElement("button");
+        playBtn.className = "mini secondary";
+        playBtn.textContent = "play";
+        playBtn.style.display = "block";
+        playBtn.style.marginTop = "4px";
+        fwrap.appendChild(playBtn);
+        var timer = null;
+        var stopFlip = function () {
+          if (timer) { clearInterval(timer); timer = null; }
+          playBtn.textContent = "play";
         };
+        var playFlip = function () {
+          if (timer) { stopFlip(); return; } // tap again to stop
+          fi = 0;
+          playBtn.textContent = "stop";
+          timer = setInterval(function () {
+            // contains, not parentNode: clearing the message box leaves
+            // the canvas parented to a detached wrap
+            if (!document.body.contains(cv)) { stopFlip(); return; }
+            if (fi >= fb.frames.length) { stopFlip(); fi = 0; try { drawFlip(); } catch (e) {} return; }
+            drawFlip();
+          }, 1000 / fps);
+        };
+        playBtn.onclick = playFlip;
+        cv.onclick = playFlip;
         wrap.appendChild(fwrap);
       })(m.flipbook);
     }
@@ -11242,6 +11285,12 @@ function lhWbInit() {
     if (!text || !auth.currentUser || !messagesRef) { return; }
     if (sendingMsg) { return; }
     sendingMsg = true;
+    // always land on your own message after sending (edit save too)
+    chatNearBottom = true;
+    var _sbox = document.getElementById("messages");
+    if (_sbox) { _sbox.scrollTop = _sbox.scrollHeight; }
+    var _slb = document.getElementById("latest-btn");
+    if (_slb) { _slb.className = "mini secondary hidden"; _slb.textContent = "scroll to bottom"; }
     try {
       var sb2 = document.getElementById("send-btn");
       sb2.disabled = true;
