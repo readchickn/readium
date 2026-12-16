@@ -1218,6 +1218,43 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   #home-screen > button:not(.mini) { float: left; }
   #pinned-apps { clear: both; }
 </style>
+<style id="batch9-ui">
+  /* batch 9 (2026-12-16): shared-border apps grid (cells share single
+     lines instead of separate boxed buttons), store xp chip, chunky
+     solid unread badges. Games tiles and home logo untouched. */
+  #apps-grid {
+    overflow: hidden;
+    border-top: 3px solid currentColor;
+    border-left: 3px solid currentColor;
+  }
+  #apps-screen #apps-grid button {
+    float: left; width: 25%; margin: 0; box-sizing: border-box;
+    border: none !important;
+    border-right: 3px solid currentColor !important;
+    border-bottom: 3px solid currentColor !important;
+    border-radius: 0 !important;
+    min-height: 72px !important; font-size: 15px !important;
+    padding: 6px 4px;
+  }
+  body.pc-mode #apps-screen #apps-grid button { width: 16.666%; }
+  #apps-screen #apps-back-btn, #apps-screen #kindle-sites-btn {
+    width: 100%; margin: 8px 0 0 0;
+  }
+  body.pc-mode #apps-screen #apps-back-btn,
+  body.pc-mode #apps-screen #kindle-sites-btn { width: 100%; }
+  .xp-chip {
+    display: inline-block; background: #111111; color: #ffffff;
+    padding: 6px 14px; font-weight: bold;
+  }
+  body.dark .xp-chip { background: #eeeeee; color: #111111; }
+  .row-badge {
+    background: #111111; color: #ffffff; border-color: #111111;
+    min-width: 24px; padding: 3px 7px;
+  }
+  body.dark .row-badge {
+    background: #eeeeee; color: #111111; border-color: #eeeeee;
+  }
+</style>
 </head>
 <body>
 <div id="notif-wrap"></div>
@@ -1256,7 +1293,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
 <!-- ALL APPS -->
 <div id="apps-screen" class="hidden">
   <h1>all apps</h1>
-  <button id="apps-suggest-btn" class="secondary">suggestions</button><button id="apps-store-btn" class="secondary">store</button><button id="apps-pet-btn" class="secondary">my pet</button><button id="apps-board-btn" class="secondary">leaderboard</button><button id="apps-poll-btn" class="secondary">polls <span id="poll-dot2" class="dot hidden"></span></button><button id="apps-log-btn" class="secondary">changelog</button><button id="apps-settings-btn" class="secondary">settings</button><button id="apps-chatbot-btn" class="secondary">assistant</button><button id="apps-muse-btn" class="secondary hidden">muse</button><button id="apps-mhapply-btn" class="secondary">apply to be a mod!</button><button id="apps-poxel-btn" class="secondary">poxel</button><button id="apps-lifehub-btn" class="secondary">lifestyle</button><button id="apps-pinterest-btn" class="secondary">pinterest</button><button id="apps-flip-btn" class="secondary">flipbook</button><button id="apps-fullscreen-btn" class="secondary">full screen</button><button id="apps-donate-btn" class="secondary">support readium</button><button id="apps-blog-btn" class="secondary">chickn's blog</button><button id="apps-back-btn" class="secondary">back</button>
+  <div id="apps-grid"><button id="apps-suggest-btn" class="secondary">suggestions</button><button id="apps-store-btn" class="secondary">store</button><button id="apps-pet-btn" class="secondary">my pet</button><button id="apps-board-btn" class="secondary">leaderboard</button><button id="apps-poll-btn" class="secondary">polls <span id="poll-dot2" class="dot hidden"></span></button><button id="apps-log-btn" class="secondary">changelog</button><button id="apps-settings-btn" class="secondary">settings</button><button id="apps-chatbot-btn" class="secondary">assistant</button><button id="apps-muse-btn" class="secondary hidden">muse</button><button id="apps-mhapply-btn" class="secondary">apply to be a mod!</button><button id="apps-poxel-btn" class="secondary">poxel</button><button id="apps-lifehub-btn" class="secondary">lifestyle</button><button id="apps-pinterest-btn" class="secondary">pinterest</button><button id="apps-flip-btn" class="secondary">flipbook</button><button id="apps-fullscreen-btn" class="secondary">full screen</button><button id="apps-donate-btn" class="secondary">support readium</button><button id="apps-blog-btn" class="secondary">chickn's blog</button></div><button id="apps-back-btn" class="secondary">back</button>
   <button id="kindle-sites-btn" class="secondary">kindle sites</button>
   <div id="kindle-sites-wrap" style="display:none">
   <p style="font-size:16px">other spots made for kindle browsers:</p>
@@ -1395,7 +1432,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
 <!-- STORE -->
 <div id="store-screen" class="hidden">
   <h1>store</h1>
-  <p>your xp: <b><span id="store-xp">0</span></b></p>
+  <p><span class="xp-chip">your xp: <b><span id="store-xp">0</span></b></span></p>
   <p style="font-size:15px">earn xp by chatting, posting, commenting, and winning games. spend it on flair. you can tip xp from someone's profile.</p>
   <div id="store-items"></div>
   <button id="store-home-btn" class="secondary">home</button>
@@ -2423,6 +2460,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <h2>dec 16, 2026</h2>
+    <p><b>small polish</b> - the all apps grid is one neat set of boxes sharing borders now. your xp in the store sits in a black chip so it stands out, unread counts are chunky black squares, and home says so when you have no apps pinned yet.</p>
     <p><b>chat tidier</b> - flipbooks in chat wait for you to press play instead of playing on their own. switching rooms is cleaner, tapping a name always opens the right person, and sending a message scrolls you down to see it.</p>
     <p><b>home buttons fixed</b> - fixed the home buttons so they sit in pairs side by side like they were supposed to.</p>
     <p><b>tidier lists + chat fixes</b> - room and dm lists are neat rows now, with unread chats bold and marked "new". the store shows items as cards side by side. neighborhood and suggestions show 10 at a time with a "show older" button. room star/report/delete moved into the menu button in chat (home stays put), and you can report someone right from their profile. buttons like send, buy and save now show they're working so double taps don't double-send. popups got big close buttons at the top. chat reading position stays steady when messages are deleted, the button says "new messages" when stuff arrives while you're scrolled up, and message buttons are bigger and easier to tap. mod dashboard tiles show how many reports, claims and applications are waiting. screen titles got a fancy double underline, and empty lists look nicer.</p>
@@ -4734,6 +4772,9 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       })(app.fn);
       box.appendChild(btn);
     });
+    if (!box.children.length) {
+      box.innerHTML = "<p class=\"empty-note\">no apps pinned yet</p>";
+    }
   }
   document.getElementById("settings-back-btn").onclick = function () {
     if (settingsReturn === "home") { goHome(); }
@@ -5010,7 +5051,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-12-16-i";
+  var CHANGELOG_VERSION = "2026-12-16-j";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -5019,7 +5060,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "flipbooks wait for play now, plus chat fixes. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "apps grid, xp chip and badges got tidier. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
