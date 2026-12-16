@@ -1568,7 +1568,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div style="margin-bottom:8px"><label for="suggest-type-sel" style="font-size:15px">post as: </label><select id="suggest-type-sel"><option value="idea">idea</option><option value="bug">bug</option></select></div>
   <button id="suggest-post-btn">post</button>
   <div id="suggest-msg"></div>
-  <div style="margin-bottom:8px"><label for="suggest-tab-sel" style="font-size:15px">show: </label><select id="suggest-tab-sel"><option value="open">open</option><option value="done">completed</option><option value="rejected">rejected</option></select></div>
+  <div style="margin-bottom:8px"><label for="suggest-tab-sel" style="font-size:15px">show: </label><select id="suggest-tab-sel"><option value="open">open</option><option value="done">completed</option><option value="rejected">rejected</option></select> <label for="suggest-sort-sel" style="font-size:15px">sort: </label><select id="suggest-sort-sel"><option value="voted">most voted</option><option value="newest">newest</option><option value="oldest">oldest</option><option value="notvoted">haven't voted</option><option value="votedon">voted on</option></select></div>
   <div id="suggest-list"><p>loading...</p></div>
   <button id="suggest-home-btn" class="secondary">home</button>
 </div>
@@ -1808,6 +1808,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     <p style="font-size:16px">colorsoft mode uses soft colors made for the kindle colorsoft screen.</p>
     <button id="pastel-toggle-btn" class="secondary">pastel look: off</button>
     <p style="font-size:16px">pastel look is the soft pink style. turn it off to go back to the original look.</p>
+    <p style="font-size:16px;margin:4px 0">pastel color: <button id="pastel-color-pink" class="mini secondary">pink</button> <button id="pastel-color-blue" class="mini secondary">blue</button> <button id="pastel-color-mint" class="mini secondary">mint</button> <button id="pastel-color-lavender" class="mini secondary">lavender</button> <button id="pastel-color-peach" class="mini secondary">peach</button></p>
     <button id="pc-mode-toggle-btn" class="secondary">pc mode: off</button>
     <p style="font-size:16px">pc mode makes the site wider for computers, with buttons side by side and the room list next to the chat.</p>
   </div>
@@ -2260,6 +2261,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <h2>dec 16, 2026</h2>
+    <p><b>more from your suggestions</b> - the million-xp bug is fixed: opening an advent door no longer resets anyone over a million xp back down to exactly a million. alchemy recipe book now shows your progress and how many recipes are still undiscovered. critter catch has a store: buy traps and levels with xp. suggestions can be sorted by newest, oldest, most voted, or ones you have/haven't voted on. pastel look comes in new colors - blue, mint, lavender, and peach (settings, appearance). fishing is kinder: lines snap less, the ocean is actually fishable, and there are two new upgrades (fishing gloves and stronger arms). poll authors can delete their own polls.</p>
     <p><b>fixes from your suggestions</b> - messages now show the date when they aren't from today. to-do items can be edited. the scroll to bottom button floats over the chat so you can actually find it. life sim pays xp as you grow up, not just at the end. moderator badges show on profiles properly. dm menu has "clear this chat" and it stays cleared. big xp wins (like high-level critter catch) now pay out in full instead of vanishing. tipping xp is paused for now because it wasn't reaching the other person. and would you rather has a brand new icon!</p>
     <p><b>pc mode</b> - new setting under appearance: pc mode makes the site wider for computers, with buttons side by side and the room list next to the chat. it is off by default, so kindles look the same as always.</p>
 <h2>dec 8, 2026</h2>
@@ -4809,7 +4811,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-12-16-b";
+  var CHANGELOG_VERSION = "2026-12-16-c";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -4818,7 +4820,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "a pile of fixes from your suggestions, plus a new would you rather icon. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "critter store, pastel colors, kinder fishing, and the million-xp bug is fixed. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
@@ -11420,14 +11422,60 @@ function lhWbInit() {
   document.getElementById("theme-dark-btn").onclick = function () { setThemeMode("dark"); };
   document.getElementById("theme-soft-btn").onclick = function () { setThemeMode("colorsoft"); };
   applyTheme();
+  /* pastel colors (2026-12-16): variants are generated by swapping the
+     pink-family hexes in the pastel block, so every surface recolors. */
+  var PASTEL_MAPS = {
+    blue:     { "#fff8fb": "#f4f9ff", "#f3c6d8": "#bcd8f5", "#fbcfe8": "#cfe6fc", "#f9a8d4": "#a5cdf5", "#c26a9a": "#3a7bd5", "#6b2d4d": "#1d3a5f", "#5a4a5a": "#3d4a5c", "#a08ba0": "#8494a8", "#c9a8bf": "#a9c3de", "#f0e4ec": "#e2ecf7", "#6b4a5e": "#3d5875", "#332631": "#1f2a38", "#3a2e3a": "#2a3644", "#241d24": "#161e28" },
+    mint:     { "#fff8fb": "#f4fbf6", "#f3c6d8": "#b5e3c8", "#fbcfe8": "#c9f0d8", "#f9a8d4": "#93ddb4", "#c26a9a": "#2e9e63", "#6b2d4d": "#17452c", "#5a4a5a": "#3c5244", "#a08ba0": "#84a894", "#c9a8bf": "#a5cdb4", "#f0e4ec": "#e0f2e6", "#6b4a5e": "#3a6b4e", "#332631": "#1e2e24", "#3a2e3a": "#293a30", "#241d24": "#141f18" },
+    lavender: { "#fff8fb": "#f8f5ff", "#f3c6d8": "#d3c2f2", "#fbcfe8": "#e2d4fb", "#f9a8d4": "#c3a6f2", "#c26a9a": "#7d4fd0", "#6b2d4d": "#38215e", "#5a4a5a": "#4c425e", "#a08ba0": "#9488a8", "#c9a8bf": "#bda9d6", "#f0e4ec": "#ece4f7", "#6b4a5e": "#584a75", "#332631": "#292136", "#3a2e3a": "#352c44", "#241d24": "#1b1624" },
+    peach:    { "#fff8fb": "#fff8f2", "#f3c6d8": "#f5d3b5", "#fbcfe8": "#fbe3c9", "#f9a8d4": "#f5c48f", "#c26a9a": "#d97b2e", "#6b2d4d": "#5e3410", "#5a4a5a": "#5c4a3a", "#a08ba0": "#a89284", "#c9a8bf": "#d6bda3", "#f0e4ec": "#f7ecdf", "#6b4a5e": "#75604a", "#332631": "#382a1e", "#3a2e3a": "#443628", "#241d24": "#241a12" }
+  };
+  function pastelColor() {
+    var c = "pink";
+    try { c = localStorage.getItem("readium_pastel_color") || "pink"; } catch (e) {}
+    return (c === "pink" || PASTEL_MAPS[c]) ? c : "pink";
+  }
   function applyPastel() {
     var on = false;
     try { on = (localStorage.getItem("readium_pastel") || "off") !== "off"; } catch (e) {}
     var st = document.getElementById("pastel-theme");
-    if (st) { st.disabled = !on; }
+    var color = pastelColor();
+    var variant = document.getElementById("pastel-variant");
+    if (on && color !== "pink" && st) {
+      if (!variant) {
+        variant = document.createElement("style");
+        variant.id = "pastel-variant";
+        st.parentNode.insertBefore(variant, st.nextSibling);
+      }
+      var css = st.textContent;
+      var map = PASTEL_MAPS[color];
+      for (var from in map) {
+        css = css.split(from).join(map[from]);
+        css = css.split(from.toUpperCase()).join(map[from]);
+      }
+      variant.textContent = css;
+      variant.disabled = false;
+      st.disabled = true;
+    } else {
+      if (variant) { variant.disabled = true; }
+      if (st) { st.disabled = !on; }
+    }
     var b = document.getElementById("pastel-toggle-btn");
     if (b) { b.textContent = on ? "pastel look: on" : "pastel look: off"; }
+    ["pink", "blue", "mint", "lavender", "peach"].forEach(function (c) {
+      var cb = document.getElementById("pastel-color-" + c);
+      if (cb) { cb.textContent = (c === color ? "\u2713 " : "") + c; }
+    });
   }
+  function setPastelColor(c) {
+    try { localStorage.setItem("readium_pastel_color", c); } catch (e) {}
+    backupSetting("readium_pastel_color", c);
+    applyPastel();
+  }
+  ["pink", "blue", "mint", "lavender", "peach"].forEach(function (c) {
+    var cb = document.getElementById("pastel-color-" + c);
+    if (cb) { cb.onclick = function () { setPastelColor(c); }; }
+  });
   function setPastelMode(on) {
     try { localStorage.setItem("readium_pastel", on ? "on" : "off"); } catch (e) {}
     backupSetting("readium_pastel", on ? "on" : "off");
@@ -11806,7 +11854,7 @@ var FISH_COOLDOWN_S = 5;
 var SPOTS = {
   pond: {
     name: "pond", biteMin: 3, biteMax: 9, biteWindow: 2000,
-    dist: 60, tensionPerReel: 9, decayPerSec: 5, fightMin: 6, fightMax: 14,
+    dist: 60, tensionPerReel: 7, decayPerSec: 6, fightMin: 5, fightMax: 12,
     common: [
       { name: "bluegill", min: 8, max: 20 }, { name: "minnow", min: 5, max: 10 },
       { name: "perch", min: 10, max: 25 }, { name: "catfish", min: 20, max: 60 }
@@ -11825,7 +11873,7 @@ var SPOTS = {
   },
   river: {
     name: "river", biteMin: 2, biteMax: 7, biteWindow: 1500,
-    dist: 80, tensionPerReel: 11, decayPerSec: 4, fightMin: 9, fightMax: 18,
+    dist: 80, tensionPerReel: 9, decayPerSec: 5, fightMin: 7, fightMax: 15,
     common: [
       { name: "dace", min: 8, max: 15 }, { name: "chub", min: 10, max: 25 },
       { name: "grayling", min: 15, max: 30 }
@@ -11842,7 +11890,7 @@ var SPOTS = {
   },
   ocean: {
     name: "ocean", biteMin: 4, biteMax: 10, biteWindow: 2000,
-    dist: 160, tensionPerReel: 10, decayPerSec: 4, fightMin: 8, fightMax: 16,
+    dist: 120, tensionPerReel: 8, decayPerSec: 6, fightMin: 6, fightMax: 12,
     common: [
       { name: "sardine", min: 10, max: 20 }, { name: "mackerel", min: 20, max: 40 },
       { name: "herring", min: 15, max: 30 }
@@ -11867,7 +11915,9 @@ var SPOT_UNLOCK = { pond: 0, river: 10, ocean: 25 };
 var UPGRADES = [
   { id: "line", name: "stronger line", price: 100, desc: "tension rises slower when you reel (fewer snaps)." },
   { id: "finder", name: "fish finder", price: 150, desc: "shows a hint about what is biting while you wait." },
-  { id: "reel", name: "faster reel", price: 200, desc: "each tap pulls the fish in further." }
+  { id: "reel", name: "faster reel", price: 200, desc: "each tap pulls the fish in further." },
+  { id: "gloves", name: "fishing gloves", price: 150, desc: "when a fish fights back, the tension spike is half as big." },
+  { id: "arms", name: "stronger arms", price: 250, desc: "every reel tap pulls the fish in even further. stacks with the faster reel." }
 ];
 /* ads: one active at a time, lasts 60 seconds, brings extra customers
    per market tick (1 customer per tick with no ad). */
@@ -12053,7 +12103,7 @@ function fishReelIn() {
     if (fishState !== "reeling") { return; }
     fishTimers.push(setTimeout(function () {
       if (fishState !== "reeling") { return; }
-      fishTension += spot.fightMin + Math.random() * (spot.fightMax - spot.fightMin);
+      fishTension += (spot.fightMin + Math.random() * (spot.fightMax - spot.fightMin)) * (fishHasUpgrade("gloves") ? 0.5 : 1);
       if (fishTension >= 100) { fishSnap(); return; }
       fishShow();
       scheduleFight();
@@ -12063,8 +12113,8 @@ function fishReelIn() {
 function fishReel() {
   if (fishState !== "reeling") { return; }
   var spot = SPOTS[fishSave.spot];
-  fishDist -= fishHasUpgrade("reel") ? 12 : 8;
-  fishTension += fishHasUpgrade("line") ? 6 : spot.tensionPerReel;
+  fishDist -= (fishHasUpgrade("reel") ? 12 : 8) + (fishHasUpgrade("arms") ? 4 : 0);
+  fishTension += fishHasUpgrade("line") ? 5 : spot.tensionPerReel;
   if (fishTension >= 100) { fishSnap(); return; }
   if (fishDist <= 0) { fishCaught(); return; }
   fishShow();
@@ -20772,22 +20822,45 @@ function alcRenderRecipes() {
   if (!box) { return; }
   box.innerHTML = "";
   var found = [];
+  var locked = 0;
+  var total = 0;
   for (var key in ALC_RECIPES) {
+    total++;
     var res = ALC_RECIPES[key];
-    if (!alcDiscovered[res]) { continue; }
+    if (!alcDiscovered[res]) { locked++; continue; }
     var parts = key.split("+");
     found.push({ res: res, a: parts[0], b: parts[1] });
   }
   found.sort(function (x, y) { return x.res < y.res ? -1 : (x.res > y.res ? 1 : 0); });
   var h = document.createElement("p");
   h.style.fontWeight = "bold";
-  h.textContent = found.length ? found.length + " recipe" + (found.length === 1 ? "" : "s") + " discovered" : "no recipes yet — craft something first!";
+  h.textContent = found.length + " of " + total + " recipes discovered";
   box.appendChild(h);
+  if (!found.length) {
+    var none = document.createElement("p");
+    none.textContent = "no recipes yet — craft something first!";
+    box.appendChild(none);
+  }
   for (var i = 0; i < found.length; i++) {
     var p = document.createElement("p");
     p.style.margin = "2px 0";
     p.textContent = found[i].a + " + " + found[i].b + " = " + found[i].res;
     box.appendChild(p);
+  }
+  // undiscovered recipes stay secret, but show they exist (2026-12-16)
+  var showLocked = Math.min(locked, 60);
+  for (var j = 0; j < showLocked; j++) {
+    var lp = document.createElement("p");
+    lp.style.margin = "2px 0";
+    lp.style.color = "#888888";
+    lp.textContent = "??? + ??? = ???";
+    box.appendChild(lp);
+  }
+  if (locked > showLocked) {
+    var more = document.createElement("p");
+    more.style.color = "#888888";
+    more.textContent = "...and " + (locked - showLocked) + " more undiscovered recipes!";
+    box.appendChild(more);
   }
 }
   function alcMix() {
@@ -21204,6 +21277,23 @@ function alcRenderRecipes() {
       pvpWrite(b);
     });
   };
+  function critterBuy(cost, label, apply) {
+    var me = myUid();
+    if (!me) { flashNotice("sign in first!"); return; }
+    db.ref("xp/" + me).once("value", function (snap) {
+      var v = snap.val();
+      var bal = (v && typeof v.xp === "number") ? v.xp : 0;
+      if (bal < cost) {
+        flashNotice("not enough xp — " + label + " costs " + cost + " xp and you have " + Math.floor(bal) + ".");
+        return;
+      }
+      changeXp(me, -cost, "critter store: " + label);
+      apply();
+      critterStore();
+      critterBackup();
+      critterRender();
+    }, function () { flashNotice("couldn't check your xp. try again."); });
+  }
   function critterHealAll() {
     critterSave.team.forEach(function (c) { c.hp = c.maxHp; });
     critterSave.box.forEach(function (c) { c.hp = c.maxHp; });
@@ -21317,6 +21407,39 @@ function alcRenderRecipes() {
     heal.textContent = "heal all";
     heal.onclick = critterHealAll;
     box.appendChild(heal);
+    // critter store (2026-12-16): buy traps / levels with xp
+    var storeH = document.createElement("h2");
+    storeH.textContent = "store (pay with xp)";
+    box.appendChild(storeH);
+    var storeRow = document.createElement("div");
+    [["buy 1 trap — 15 xp", 15, "1 trap", function () { critterSave.traps += 1; }],
+     ["buy 5 traps — 60 xp", 60, "5 traps", function () { critterSave.traps += 5; }],
+     ["buy 10 traps — 100 xp", 100, "10 traps", function () { critterSave.traps += 10; }]].forEach(function (it) {
+      var b = document.createElement("button");
+      b.className = "mini secondary";
+      b.style.margin = "2px";
+      b.textContent = it[0];
+      b.onclick = function () { critterBuy(it[1], it[2], it[3]); };
+      storeRow.appendChild(b);
+    });
+    if (critterSave.team.length) {
+      var lead = critterSave.team[0];
+      var lvBtn = document.createElement("button");
+      lvBtn.className = "mini secondary";
+      lvBtn.style.margin = "2px";
+      lvBtn.textContent = "level up " + lead.name + " (Lv" + lead.lvl + ") — 50 xp";
+      lvBtn.onclick = function () {
+        critterBuy(50, "a level for " + lead.name, function () {
+          lead.lvl++;
+          lead.maxHp = Math.round(lead.maxHp * 1.1);
+          lead.atk = Math.round(lead.atk * 1.08);
+          lead.hp = lead.maxHp;
+          flashNotice(lead.name + " grew to Lv" + lead.lvl + "!");
+        });
+      };
+      storeRow.appendChild(lvBtn);
+    }
+    box.appendChild(storeRow);
     var teamH = document.createElement("h2");
     teamH.textContent = "your team";
     box.appendChild(teamH);
@@ -21783,7 +21906,7 @@ function alcRenderRecipes() {
           // pin stays founder-only (exact uid - never by name); delete is
           // open to mods too (2026-11-25, suggestion #22 - needs a rules
           // update before a mod's delete is actually allowed; see batch report)
-          (function (pollId, isPinned) {
+          (function (pollId, isPinned, pollAuthor) {
             if (isFounderUid(myUid())) {
                 var pinBtn = document.createElement("button");
                 pinBtn.className = "mini secondary";
@@ -21794,7 +21917,7 @@ function alcRenderRecipes() {
                 };
                 wrap.appendChild(pinBtn);
             }
-            if (canModerate()) {
+            if (canModerate() || (pollAuthor && pollAuthor === myUid())) {
                 var delBtn = document.createElement("button");
                 delBtn.className = "mini secondary";
                 delBtn.textContent = "delete poll";
@@ -21810,7 +21933,7 @@ function alcRenderRecipes() {
                 };
                 wrap.appendChild(delBtn);
             }
-          })(pid, !!p.pinned);
+          })(pid, !!p.pinned, p.createdBy);
           // report this poll to the mods (2026-11-25, suggestion #22 - needs
           // a rules update before the report write is allowed; see batch report)
           (function (pollId, poll) {
@@ -23391,6 +23514,7 @@ function alcRenderRecipes() {
     }
     return t;
   }
+  var suggestSort = "voted";
   function renderSuggest() {
     var box = document.getElementById("suggest-list");
     if (!box) { return; }
@@ -23407,6 +23531,14 @@ function alcRenderRecipes() {
     done.sort(function (a, b) { return (b.doneAt || 0) - (a.doneAt || 0); });
     rejected.sort(function (a, b) { return (b.doneAt || 0) - (a.doneAt || 0); });
     var list = suggestTab === "open" ? open : (suggestTab === "rejected" ? rejected : done);
+    // sort control (2026-12-16)
+    if (typeof suggestSort !== "undefined" && suggestSort && suggestSort !== "voted") {
+      var meSort = myUid();
+      if (suggestSort === "newest") { list = list.slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); }); }
+      else if (suggestSort === "oldest") { list = list.slice().sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); }); }
+      else if (suggestSort === "notvoted") { list = list.filter(function (x) { return !(x.votes && x.votes[meSort]); }); }
+      else if (suggestSort === "votedon") { list = list.filter(function (x) { return !!(x.votes && x.votes[meSort]); }); }
+    }
     if (!list.length) { box.innerHTML = "<p>nothing here yet</p>"; return; }
     for (var j = 0; j < list.length; j++) { renderSuggestItem(list[j], box); }
   }
@@ -24947,6 +25079,7 @@ function alcRenderRecipes() {
   // open/completed/rejected tabs were buttons; now dropdowns to save space.
   document.getElementById("suggest-type-sel").onchange = function () { suggestType = this.value; };
   document.getElementById("suggest-tab-sel").onchange = function () { suggestTab = this.value; renderSuggest(); };
+  document.getElementById("suggest-sort-sel").onchange = function () { suggestSort = this.value; renderSuggest(); };
 
 /* ---------- auth state ---------- */
   function checkXpGrants() {
@@ -25009,7 +25142,7 @@ function alcRenderRecipes() {
         db.ref("userSettings/" + auth.currentUser.uid).once("value", function (snap) {
           var cloud = snap.val();
           if (!cloud) return;
-          var keys = ["readium_theme", "readium_pastel", "readium_fontsize", "readium_clock24", "readium_tz", "readium_sendOnEnter", "readium_online_list", "readium_sidebar", "readium_sidebar_c", "readium_pinnedApps", "readium_snake_speed", "readium_snake_walls", "readium_hood_sort", "pinterest_last_url", "readium_changelog_seen", "readium_pcmode"];
+          var keys = ["readium_theme", "readium_pastel", "readium_fontsize", "readium_clock24", "readium_tz", "readium_sendOnEnter", "readium_online_list", "readium_sidebar", "readium_sidebar_c", "readium_pinnedApps", "readium_snake_speed", "readium_snake_walls", "readium_hood_sort", "pinterest_last_url", "readium_changelog_seen", "readium_pcmode", "readium_pastel_color"];
           var restored = false;
           for (var i = 0; i < keys.length; i++) {
             var k = keys[i];
@@ -26097,15 +26230,11 @@ function decBumpXpDown(path, n) {
 function decGrantXp(n) {
   var me = myUid();
   if (!me || !n) { return; }
-  db.ref("xp/" + me).transaction(function (cur) {
-    var v = (cur && typeof cur.xp === "number") ? cur.xp : 0;
-    return { xp: Math.min(1000000, Math.max(0, v + n)) };
-  });
-  var now2 = new Date();
-  decBumpXpDown("xpDaily/" + decXpDayKey(now2) + "/" + me, n);
-  decBumpXpDown("xpWeekly/" + decXpWeekKey(now2) + "/" + me, n);
-  decBumpXpDown("xpMonthly/" + decXpMonthKey(now2) + "/" + me, n);
-  logXp(me, n, "opened an advent door");
+  // (2026-12-16) this used to clamp total xp at 1,000,000, so opening an
+  // advent door cut anyone over a million back down to exactly 1,000,000
+  // (the "everyone has 100000 xp" bug). changeXp has no clamp and chunks
+  // big grants under the rules' per-write cap.
+  changeXp(me, n, "opened an advent door");
 }
 
 
