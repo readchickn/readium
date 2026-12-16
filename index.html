@@ -1072,7 +1072,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   /* games: four tiles across, tile art scales down with the tile */
   #games-screen .tile { width: 21.5%; margin: 1% 1.5%; }
   /* apps: four compact cells across */
-  #apps-screen button { width: 21.5%; margin: 1% 1.5%; min-height: 56px !important; font-size: 15px !important; padding: 6px 4px; }
+  #apps-screen button { width: 21.5%; margin: 1% 1.5%; min-height: 72px !important; font-size: 15px !important; padding: 6px 4px; }
   #apps-screen #apps-back-btn { width: 97%; }
   /* pc mode: the wide layout fits six across */
   body.pc-mode #games-screen .tile { width: 14.5%; margin: 0.9%; }
@@ -1136,6 +1136,76 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   #board-popup .fish-board-row { padding: 4px 0; font-size: 16px; border-bottom: 1px solid #cccccc; text-align: left; }
   #board-popup .fish-board-row.me { font-weight: bold; }
   #board-popup #gamble-boards-wrap > div { display: block !important; }
+</style>
+<style id="batch6-ui">
+  /* batch 6 (2026-12-16): compact list rows, store cards, chat fixes, polish.
+     Pages still scroll normally. currentColor borders so pastel/dark follow. */
+  /* A. room + DM list rows: whole row tappable, badge floated right */
+  .room-btn {
+    display: block; width: 100%; box-sizing: border-box; text-align: left;
+    min-height: 56px; padding: 12px 6px; margin: 0; font-size: 18px;
+    background: transparent !important; color: inherit !important;
+    border: none !important; border-bottom: 1px solid currentColor !important;
+    border-radius: 0 !important; box-shadow: none !important;
+  }
+  .room-btn.unread .row-name { font-weight: bold; }
+  .row-badge {
+    float: right; min-width: 20px; padding: 2px 6px; margin-left: 8px;
+    border: 2px solid currentColor; text-align: center; font-weight: bold;
+    font-size: 15px;
+  }
+  #chat-sidebar button { min-height: 48px; }
+  #chat-sidebar button.cur { font-weight: bold; box-shadow: inset 4px 0 0 currentColor; }
+  /* B. store two-across cards */
+  #store-items { overflow: hidden; }
+  .store-card {
+    float: left; width: 48%; margin: 1%; padding: 8px; min-height: 150px;
+    border: 3px solid currentColor; box-sizing: border-box; text-align: center;
+    cursor: pointer;
+  }
+  .store-card .store-card-name { font-weight: bold; margin: 0 0 4px 0; }
+  .store-card .store-card-price { font-size: 17px; margin: 0 0 6px 0; }
+  .store-card .store-card-desc { font-size: 14px; margin: 0 0 8px 0; }
+  .store-card button { width: 100%; min-height: 48px; }
+  @media (max-width: 480px) { .store-card { width: 98%; } }
+  /* D. polish: double-rule titles, inverted selected tabs (small fills),
+        dashed empty states, 3/2/1 border weights */
+  h1 { border-bottom: 6px double; padding-bottom: 6px; text-align: center;
+       font-variant: small-caps; }
+  #chat-title { border-bottom: none; padding-bottom: 0; font-variant: normal; }
+  #event-screen h1 { border-bottom-color: #ffffff; }
+  .dec-tab.sel { background: #111111; color: #ffffff; border-color: #111111; }
+  #board-popup-tabs button.sel { background: #111111; color: #ffffff; }
+  .empty-note {
+    text-align: center; font-style: italic; padding: 24px 10px;
+    border: 2px dashed currentColor; margin: 10px 0;
+  }
+  .req-row { border-width: 2px; }
+  /* G/L. menu danger separation */
+  #dm-menu button { display: block; width: 100%; margin: 4px 0; min-height: 52px; }
+  #dm-menu .menu-danger { margin-top: 20px; }
+  #pp-ban-btn { margin-top: 20px; }
+  /* I. big popup close buttons */
+  .popup-close-top { display: block; width: 100%; min-height: 52px; margin-bottom: 10px; }
+  .popup-close-bottom { display: block; width: 100%; min-height: 52px; margin-top: 12px; }
+  /* J. chat fixes */
+  #chat-screen .chat-nav { gap: 0; }
+  #chat-screen .chat-nav button { margin-right: 6px; }
+  #chat-screen .chat-nav button:last-child { margin-right: 0; }
+  .msg { border-bottom: 1px solid #000000; }
+  body.dark .msg { border-bottom-color: #777777; }
+  .msg .time { font-size: 14px; color: #222222; }
+  #typing-ind { color: #222222 !important; }
+  body.dark #typing-ind { color: #dddddd !important; }
+  .msg-actions button.tiny {
+    font-size: 14px; min-height: 36px; min-width: 44px;
+    padding: 6px 8px; margin: 2px 4px 0 0;
+  }
+  .msg .name { display: inline-block; padding: 6px 2px; }
+  /* K. chess selection: inset shadow, not color alone */
+  .chess-sq.sel { box-shadow: inset 0 0 0 4px #000000; }
+  /* M. aspect-ratio fallback for old engines */
+  #games-screen .tile { min-height: 64px; }
 </style>
 </head>
 <body>
@@ -1261,6 +1331,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
 <!-- CONFIRM POPUP -->
 <div id="help-popup" class="hidden" style="display:none;">
   <div id="help-box">
+    <button id="help-close-top" class="secondary popup-close-top">close</button>
     <div id="help-text"></div>
     <button id="help-close-btn">got it!</button>
   </div>
@@ -1299,6 +1370,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
 <!-- STORE DETAILS MODAL -->
 <div id="store-modal" class="hidden">
   <div id="store-modal-card">
+    <button id="store-d-close-top" class="secondary popup-close-top">close</button>
     <h2 id="store-d-name"></h2>
     <div id="store-d-preview" style="margin:12px 0;text-align:center;"></div>
     <p id="store-d-desc" style="font-size:16px"></p>
@@ -1404,10 +1476,11 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
 <!-- LEADERBOARD POPUP (bio-window sized) -->
 <div id="board-popup" class="hidden">
   <div id="board-popup-card">
-    <div style="text-align:right"><button id="board-popup-close" class="mini secondary">close</button></div>
+    <button id="board-popup-close" class="secondary popup-close-top">close</button>
     <h2 id="board-popup-title">leaderboard</h2>
     <div id="board-popup-tabs" style="text-align:center"></div>
     <div id="board-popup-list"></div>
+    <button id="board-popup-close-bottom" class="secondary popup-close-bottom">close</button>
   </div>
 </div>
 
@@ -2129,7 +2202,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
 <!-- CHAT -->
 <div id="chat-screen" class="hidden">
   <div id="chat-main">
-  <div class="chat-nav"><button id="back-btn" class="secondary">←</button><button id="chat-home-btn" class="secondary">⌂</button><h1 id="chat-title">room <span class="dm-dot dot hidden" title="unread dms"></span></h1><button id="sidebar-toggle-btn" class="secondary hidden">&#x2630; rooms</button><button id="dm-menu-btn" class="secondary hidden">&#x22EE; menu</button><button id="chat-full-btn" class="secondary">full screen</button></div>
+  <div class="chat-nav"><button id="back-btn" class="secondary">back</button><button id="chat-home-btn" class="secondary">home</button><h1 id="chat-title">room <span class="dm-dot dot hidden" title="unread dms"></span></h1><button id="sidebar-toggle-btn" class="secondary hidden">rooms</button><button id="dm-menu-btn" class="secondary hidden">menu</button><button id="chat-full-btn" class="secondary">full screen</button></div>
   <div id="dm-menu" class="hidden"></div>
   <div id="chat-sidebar" class="hidden"></div>
   <button id="dm-report-btn" class="mini secondary hidden" style="margin-bottom:8px">report this DM</button>
@@ -2339,6 +2412,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <h2>dec 16, 2026</h2>
+    <p><b>tidier lists + chat fixes</b> - room and dm lists are neat rows now, with unread chats bold and marked "new". the store shows items as cards side by side. neighborhood and suggestions show 10 at a time with a "show older" button. room star/report/delete moved into the menu button in chat (home stays put), and you can report someone right from their profile. buttons like send, buy and save now show they're working so double taps don't double-send. popups got big close buttons at the top. chat reading position stays steady when messages are deleted, the button says "new messages" when stuff arrives while you're scrolled up, and message buttons are bigger and easier to tap. mod dashboard tiles show how many reports, claims and applications are waiting. screen titles got a fancy double underline, and empty lists look nicer.</p>
     <p><b>less clutter</b> - screens are tidier now: instructions hide behind ? buttons, leaderboards sit behind a leaderboard button, and things like dm requests, following and followers, decorations and pet tricks only open when you tap them. nothing is gone, it's just tucked away.</p>
     <p><b>more compact everywhere</b> - the home screen logo is smaller and the buttons sit side by side in pairs, so everything fits without scrolling. chat has a slimmer one-line header and messages are denser, with the name and text on the same line. settings toggles are now neat rows with the on/off on the right.</p>
     <p><b>compact apps + games</b> - the apps and games screens fit more on each row now, so there is way less scrolling to find things.</p>
@@ -2915,6 +2989,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
 <!-- PROFILE POPUP -->
 <div id="profile-popup" class="hidden">
   <div id="profile-card">
+    <button id="pp-close-top" class="secondary popup-close-top">close</button>
     <div id="pp-pfp"></div>
     <h2 id="pp-name"></h2>
     <p id="pp-bio"></p>
@@ -2947,6 +3022,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     <button id="pp-tip-btn" class="secondary">tip xp</button>
     <button id="pp-pet-btn" class="secondary hidden">my pet</button>
     <button id="pp-block-btn" class="secondary">block</button>
+    <button id="pp-report-btn" class="secondary">report</button>
     <button id="pp-ban-btn" class="secondary hidden">ban</button>
     <div id="pp-ban-dur-row" class="hidden" style="margin:6px 0;"><button class="mini secondary ban-dur sel" data-min="10">10 min</button><button class="mini secondary ban-dur" data-min="60">1 hour</button><button class="mini secondary ban-dur" data-min="1440">1 day</button><button class="mini secondary ban-dur" data-min="10080">1 week</button><button class="mini secondary ban-dur" data-min="0">forever</button></div>
     <button id="pp-close-btn" class="secondary">close</button>
@@ -3046,6 +3122,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   var hoodCommentsRefs = {};
   var hoodSort = "new"; // (2026-11-25, suggestion #58) neighborhood sort: "new" = newest first, "old" = oldest first
   var hoodPostsCache = {}; // all loaded posts, keyed by post id — the sort re-renders from here
+  var hoodShowCount = 10; // posts shown before "show older" (2026-12-16)
   var hoodInitialDone = false;
   var banMinutes = 10;
   var wantHood = false;
@@ -3061,6 +3138,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   var suggestTab = "open";
   function sugIsRejected(s) { return !!(s && s.rejected); }
   var suggestData = null;
+  var suggestShowCount = 10; // suggestions shown before "show older" (2026-12-16)
   var wantMsgs = false;
   var wantGames = false;
   var msgEls = {};
@@ -3798,8 +3876,20 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   }
 
   /* ---------- confirm popup (works on Kindle, no native dialogs) ---------- */
-  function askConfirm(text, cb, withNotes, defaultText) {
+  function askConfirm(text, cb, withNotes, defaultText, yesLabel) {
     document.getElementById("confirm-text").textContent = text;
+    if (!yesLabel) {
+      var q = String(text || "").toLowerCase();
+      if (q.indexOf("ban ") === 0 || q.indexOf("ban this") !== -1) { yesLabel = "ban user"; }
+      else if (q.indexOf("unban") === 0) { yesLabel = "unban"; }
+      else if (q.indexOf("delete") !== -1) { yesLabel = "delete"; }
+      else if (q.indexOf("block ") === 0) { yesLabel = "block"; }
+      else if (q.indexOf("unblock") === 0) { yesLabel = "unblock"; }
+      else if (q.indexOf("reject") !== -1) { yesLabel = "reject"; }
+      else if (q.indexOf("deny") !== -1) { yesLabel = "deny"; }
+      else if (q.indexOf("clear this chat") !== -1) { yesLabel = "clear chat"; }
+    }
+    document.getElementById("confirm-yes").textContent = yesLabel || "yes";
     var ni = document.getElementById("confirm-notes");
     ni.value = defaultText || "";
     ni.className = withNotes ? "" : "hidden";
@@ -4896,7 +4986,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-12-16-f";
+  var CHANGELOG_VERSION = "2026-12-16-g";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -4905,7 +4995,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "screens are less cluttered now - instructions and leaderboards tuck behind buttons. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "tidier lists, store cards, chat fixes and more. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
@@ -5156,47 +5246,60 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       (function (id) {
         var b = document.createElement("button");
         b.className = "room-btn";
-        b.textContent = "\u2605 " + id;
+        var bd = document.createElement("span");
+        bd.className = "row-badge hidden";
+        b.appendChild(bd);
+        var nm = document.createElement("span");
+        nm.className = "row-name";
+        nm.textContent = "\u2605 " + id;
+        b.appendChild(nm);
         b.onclick = function () { openChat("rooms/" + id + "/messages", "room: " + id, "msgs"); };
-        roomCountLabel(id, function (n) { b.textContent = "\u2605 " + id + " (" + n + " message" + (n === 1 ? "" : "s") + ")"; });
+        roomCountLabel(id, function (n) {
+          bd.textContent = n;
+          bd.title = n + " message" + (n === 1 ? "" : "s");
+          bd.className = "row-badge";
+        });
         box.appendChild(b);
       })(list[i]);
     }
   }
   function updateStarBtn() {
-    var btn = document.getElementById("star-room-btn");
-    var refPath = currentRefPath || "";
-    // only show for named rooms (not DMs, not main)
-    if (refPath.indexOf("rooms/") === 0) {
-      var roomId = refPath.split("/")[1];
-      if (roomId && roomId !== "general") {
-        btn.className = "mini secondary";
-        btn.textContent = isStarred(roomId) ? "unstar this room" : "star this room";
-        btn.onclick = function () { toggleStar(roomId); };
-        return;
-      }
-    }
-    btn.className = "mini secondary hidden";
+    // star lives in the room menu now; standalone button stays hidden
+    document.getElementById("star-room-btn").className = "mini secondary hidden";
   }
   /* ---------- room buttons: report (anyone) + delete (mods) ---------- */
   function updateRoomBtns() {
+    // report/delete live in the room menu now; standalone buttons stay hidden
+    document.getElementById("report-room-btn").className = "mini secondary hidden";
+    document.getElementById("delete-room-btn").className = "mini secondary hidden";
+  }
+  function currentRoomId() {
     var refPath = currentRefPath || "";
-    var repBtn = document.getElementById("report-room-btn");
-    var delBtn = document.getElementById("delete-room-btn");
-    var roomId = "";
-    if (refPath.indexOf("rooms/") === 0) { roomId = refPath.split("/")[1] || ""; }
-    if (roomId && roomId !== "general") {
-      repBtn.className = "mini secondary";
-      repBtn.onclick = reportCurrentRoom;
-      if (isMod) {
-        delBtn.className = "mini secondary";
-        delBtn.onclick = function () { deleteRoom(roomId); };
-      } else {
-        delBtn.className = "mini secondary hidden";
-      }
-    } else {
-      repBtn.className = "mini secondary hidden";
-      delBtn.className = "mini secondary hidden";
+    if (refPath.indexOf("rooms/") !== 0) { return null; }
+    var id = refPath.split("/")[1] || "";
+    return (id && id !== "general") ? id : null;
+  }
+  function renderRoomMenu() {
+    var menu = document.getElementById("dm-menu");
+    var roomId = currentRoomId();
+    if (!menu || !roomId) { return; }
+    menu.innerHTML = "";
+    var starBtn = document.createElement("button");
+    starBtn.className = "secondary";
+    starBtn.textContent = isStarred(roomId) ? "\u2605 unstar this room" : "\u2606 star this room";
+    starBtn.onclick = function () { toggleStar(roomId); renderRoomMenu(); };
+    menu.appendChild(starBtn);
+    var repBtn = document.createElement("button");
+    repBtn.className = "secondary";
+    repBtn.textContent = "report this room";
+    repBtn.onclick = function () { menu.className = "hidden"; reportCurrentRoom(); };
+    menu.appendChild(repBtn);
+    if (isMod) {
+      var delBtn = document.createElement("button");
+      delBtn.className = "secondary menu-danger";
+      delBtn.textContent = "delete this room";
+      delBtn.onclick = function () { menu.className = "hidden"; deleteRoom(roomId); };
+      menu.appendChild(delBtn);
     }
   }
   function deleteRoom(roomId) {
@@ -5242,7 +5345,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   try { chatSidebarOpen = lsGet("readium_chat_sidebar") === "1"; } catch (e) {}
   function chatSidebarLabel() {
     var refPath = currentRefPath || "";
-    return refPath.indexOf("dms/") === 0 ? "\u2630 chats" : "\u2630 rooms";
+    return refPath.indexOf("dms/") === 0 ? "chats" : "rooms";
   }
   /* Chats on the side: inside a DM the chats list is a side panel on the
      left; in a room it stays a drop-down above the messages. showScreen
@@ -5326,11 +5429,18 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
           var c = data[otherUid] || {};
           if (!c.dmId) { return; }
           var b = document.createElement("button");
-          b.className = "secondary" + (("dms/" + c.dmId + "/messages" === refPath) ? " cur" : "");
-          var label = (c.starred ? "\u2605 " : "") + cleanName(c.name || "dm", otherUid);
           var hasUnread = c.dmId && (dmUnread[c.dmId] || (c.lastFrom && c.lastFrom !== me && (!c.readAt || (c.lastAt || 0) > c.readAt)));
-          if (hasUnread) { label = "\u25CF " + label; }
-          b.textContent = label;
+          b.className = "secondary" + (("dms/" + c.dmId + "/messages" === refPath) ? " cur" : "") + (hasUnread ? " unread" : "");
+          if (hasUnread) {
+            var bd = document.createElement("span");
+            bd.className = "row-badge";
+            bd.textContent = "new";
+            b.appendChild(bd);
+          }
+          var nm = document.createElement("span");
+          nm.className = "row-name";
+          nm.textContent = (c.starred ? "\u2605 " : "") + cleanName(c.name || "dm", otherUid);
+          b.appendChild(nm);
           b.onclick = function () { openDm(c.dmId, c.name || "dm"); };
           box.appendChild(b);
         });
@@ -5390,15 +5500,25 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     var box = document.getElementById("public-rooms");
     box.innerHTML = "";
     var keys = allPublicRooms.filter(function (id) { return !q || id.toLowerCase().indexOf(q) !== -1; });
-    if (!keys.length) { box.innerHTML = "<p>no rooms match</p>"; return; }
+    if (!keys.length) { box.innerHTML = "<p class=\"empty-note\">no rooms match</p>"; return; }
     keys.sort();
     for (var i = 0; i < keys.length; i++) {
       (function (id) {
         var b = document.createElement("button");
         b.className = "room-btn";
-        b.textContent = id;
+        var bd = document.createElement("span");
+        bd.className = "row-badge hidden";
+        b.appendChild(bd);
+        var nm = document.createElement("span");
+        nm.className = "row-name";
+        nm.textContent = id;
+        b.appendChild(nm);
         b.onclick = function () { openChat("rooms/" + id + "/messages", "room: " + id, "msgs"); };
-        roomCountLabel(id, function (n) { b.textContent = id + " (" + n + " message" + (n === 1 ? "" : "s") + ")"; });
+        roomCountLabel(id, function (n) {
+          bd.textContent = n;
+          bd.title = n + " message" + (n === 1 ? "" : "s");
+          bd.className = "row-badge";
+        });
         box.appendChild(b);
       })(keys[i]);
     }
@@ -5418,7 +5538,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   function renderRoomList(data) {
     allPublicRooms = data ? Object.keys(data) : [];
     if (!allPublicRooms.length) {
-      document.getElementById("public-rooms").innerHTML = "<p>No rooms yet — make one!</p>";
+      document.getElementById("public-rooms").innerHTML = "<p class=\"empty-note\">No rooms yet — make one!</p>";
       return;
     }
     filterPublicRooms();
@@ -5653,23 +5773,25 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     if (dmConvoFilter) {
       keys = keys.filter(function (k) { return ((data[k] || {}).name || "").toLowerCase().indexOf(dmConvoFilter) !== -1; });
     }
-    if (!keys.length) { box.innerHTML = dmConvoFilter ? "<p>no chats match that search</p>" : "<p>none yet</p>"; return; }
+    if (!keys.length) { box.innerHTML = dmConvoFilter ? "<p class=\"empty-note\">no chats match that search</p>" : "<p class=\"empty-note\">none yet</p>"; return; }
     for (var i = 0; i < keys.length; i++) {
       (function (otherUid) {
         var c = data[otherUid] || {};
         if (!c.dmId) { return; }
         var b = document.createElement("button");
-        b.className = "room-btn secondary";
-        if (c.starred) { b.appendChild(document.createTextNode("\u2605 ")); }
         var me = myUid();
         var hasUnread = c.dmId && (dmUnread[c.dmId] || (c.lastFrom && c.lastFrom !== me && (!c.readAt || (c.lastAt || 0) > c.readAt)));
+        b.className = "room-btn secondary" + (hasUnread ? " unread" : "");
         if (hasUnread) {
-          var dot = document.createElement("span");
-          dot.textContent = "\u25CF ";
-          dot.style.color = "#e74c3c";
-          b.appendChild(dot);
+          var bd = document.createElement("span");
+          bd.className = "row-badge";
+          bd.textContent = "new";
+          b.appendChild(bd);
         }
-        b.appendChild(document.createTextNode(cleanName(c.name || "dm", otherUid)));
+        var nm = document.createElement("span");
+        nm.className = "row-name";
+        nm.textContent = (c.starred ? "\u2605 " : "") + cleanName(c.name || "dm", otherUid);
+        b.appendChild(nm);
         appendNameBadges(b, otherUid, c.name);
 
         b.onclick = function () { openDm(c.dmId, c.name || "dm"); };
@@ -5870,6 +5992,18 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   }
 
   /* ---------- mod dashboard ---------- */
+  function setTileCount(sec, label, n) {
+    var tiles = document.getElementsByClassName("dash-tile");
+    for (var i = 0; i < tiles.length; i++) {
+      if (tiles[i].getAttribute("data-sec") === sec) {
+        var small = tiles[i].getElementsByTagName("small")[0];
+        tiles[i].innerHTML = "";
+        tiles[i].appendChild(document.createTextNode(label + (n ? " (" + n + ")" : "")));
+        if (small) { tiles[i].appendChild(small); }
+        return;
+      }
+    }
+  }
   function enterDash() {
     if (!canModerate()) { goHome(); return; }
     showScreen("dash-screen");
@@ -5906,7 +6040,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       else { mhw.className = "hidden"; }
     }
     // payment claims (founder only)
-    if (isFounder) { loadPaymentClaims(); }
+    if (isFounder) { loadPaymentClaims(); loadBlogSubs(); }
     // tile layout: founder-only tiles hidden for mods/helpers
     var ft = document.getElementsByClassName("dash-tile-founder");
     for (var fi = 0; fi < ft.length; fi++) { ft[fi].style.display = isFounder ? "" : "none"; }
@@ -6276,8 +6410,11 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     db.ref("paymentClaims").orderByChild("at").limitToLast(50).once("value", function (snap) {
       var val = snap.val() || {};
       var keys = Object.keys(val);
+      var pend = 0;
+      for (var pi = 0; pi < keys.length; pi++) { if ((val[keys[pi]].status || "pending") === "pending") { pend++; } }
+      setTileCount("dash-sec-claims", "payment claims", pend);
       box.innerHTML = "";
-      if (!keys.length) { box.innerHTML = "<p>no claims yet.</p>"; return; }
+      if (!keys.length) { box.innerHTML = "<p class=\"empty-note\">no claims yet.</p>"; return; }
       keys.sort(function (a, b) { return (val[b].at || 0) - (val[a].at || 0); });
       for (var i = 0; i < keys.length; i++) {
         (function (key) {
@@ -6459,6 +6596,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     box.innerHTML = "";
     var keys = Object.keys(data);
     var pending = keys.filter(function (k) { return data[k].status === "pending"; });
+    setTileCount("dash-sec-modblogs", "mod blogs", pending.length);
     var rejected = keys.filter(function (k) { return data[k].status === "rejected"; });
     pending.sort(function (a, b) { return (data[a].ts || 0) - (data[b].ts || 0); });
     var h = document.createElement("h2");
@@ -6590,7 +6728,8 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     var box = document.getElementById("dash-reports");
     box.innerHTML = "";
     var keys = data ? Object.keys(data) : [];
-    if (!keys.length) { box.innerHTML = "<p>no reports. all quiet.</p>"; return; }
+    setTileCount("dash-sec-reports", "reports", keys.length);
+    if (!keys.length) { box.innerHTML = "<p class=\"empty-note\">no reports. all quiet.</p>"; return; }
     keys.sort(function (a, b) { return (data[b].at || 0) - (data[a].at || 0); });
     for (var i = 0; i < keys.length; i++) {
       (function (k) {
@@ -6713,7 +6852,8 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     var box = document.getElementById("dash-dm-reports");
     box.innerHTML = "";
     var keys = data ? Object.keys(data) : [];
-    if (!keys.length) { box.innerHTML = "<p>no DM reports.</p>"; return; }
+    setTileCount("dash-sec-dmreports", "DM reports", keys.length);
+    if (!keys.length) { box.innerHTML = "<p class=\"empty-note\">no DM reports.</p>"; return; }
     keys.sort(function (a, b) { return (data[b].at || 0) - (data[a].at || 0); });
     for (var i = 0; i < keys.length; i++) {
       (function (k) {
@@ -7214,8 +7354,13 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       return;
     }
     var birthday = document.getElementById("birthday-input").value;
+    var saveBtn = document.getElementById("save-profile-btn");
+    saveBtn.disabled = true;
+    saveBtn.textContent = "saving...";
     db.ref("userSpaces/" + u.uid).update({ decor: profileEditDecor, at: Date.now() });
     db.ref("users/" + u.uid).update({ bio: censor(bio), birthday: birthday }, function (err) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "save profile";
       if (err) {
         okMsg.textContent = "Could not save.";
         okMsg.style.color = "#990000";
@@ -10131,6 +10276,9 @@ function lhWbInit() {
     }
     document.getElementById("profile-popup").className = "";
   }
+  document.getElementById("pp-close-top").onclick = function () {
+    document.getElementById("pp-close-btn").click();
+  };
   document.getElementById("pp-close-btn").onclick = function () {
     document.getElementById("profile-popup").className = "hidden";
     ppUid = null;
@@ -10204,6 +10352,11 @@ function lhWbInit() {
         btn.textContent = "requested";
       },
       function (msg) { flashNotice(msg); });
+  };
+  document.getElementById("pp-report-btn").onclick = function () {
+    if (!ppUid) { return; }
+    var nm = document.getElementById("pp-name").textContent || "this user";
+    submitReport("profile_" + ppUid, { name: nm, text: "profile of " + nm, uid: ppUid }, "profile", "profile");
   };
   document.getElementById("pp-block-btn").onclick = function () {
     if (!ppUid || ppUid === myUid()) { return; }
@@ -10335,15 +10488,16 @@ function lhWbInit() {
   function updateDmMenuBtn() {
     var btn = document.getElementById("dm-menu-btn");
     if (!btn) { return; }
-    btn.className = currentDmId() ? "secondary" : "secondary hidden";
+    var hasMenu = !!(currentDmId() || currentRoomId());
+    btn.className = hasMenu ? "secondary" : "secondary hidden";
     var menu = document.getElementById("dm-menu");
-    if (menu && !currentDmId()) { menu.className = "hidden"; }
+    if (menu && !hasMenu) { menu.className = "hidden"; }
   }
   function toggleDmMenu() {
     var menu = document.getElementById("dm-menu");
-    if (!menu || !currentDmId()) { return; }
+    if (!menu || !(currentDmId() || currentRoomId())) { return; }
     if (menu.className.indexOf("hidden") === -1) { menu.className = "hidden"; return; }
-    renderDmMenu();
+    if (currentDmId()) { renderDmMenu(); } else { renderRoomMenu(); }
     menu.className = "";
   }
   function renderDmMenu() {
@@ -10436,6 +10590,7 @@ function lhWbInit() {
     cancelEdit();
     chatNearBottom = true;
     document.getElementById("latest-btn").className = "mini secondary hidden";
+    document.getElementById("latest-btn").textContent = "scroll to bottom";
     document.getElementById("chat-title").textContent = title;
     currentRefPath = refPath;
     dmOpenedAt = Date.now();
@@ -10510,15 +10665,32 @@ function lhWbInit() {
       });
       messagesQuery.on("child_removed", function (s2) {
         var rec = msgEls[s2.key];
-        if (rec && rec.wrap && rec.wrap.parentNode) { rec.wrap.parentNode.removeChild(rec.wrap); }
+        if (rec && rec.wrap && rec.wrap.parentNode) {
+          // keep the reading position steady when a message above the
+          // viewport disappears (2026-12-16)
+          var cbox = document.getElementById("messages");
+          var beforeH = cbox ? cbox.scrollHeight : 0;
+          var beforeTop = cbox ? cbox.scrollTop : 0;
+          var rect = rec.wrap.getBoundingClientRect ? rec.wrap.getBoundingClientRect() : null;
+          var boxRect = (cbox && cbox.getBoundingClientRect) ? cbox.getBoundingClientRect() : null;
+          var wasAbove = !!(rect && boxRect && rect.bottom <= boxRect.top);
+          rec.wrap.parentNode.removeChild(rec.wrap);
+          if (cbox && wasAbove && !chatNearBottom) {
+            cbox.scrollTop = beforeTop - (beforeH - cbox.scrollHeight);
+          }
+        }
         delete msgEls[s2.key]; renderDmSeen();
       });
       messagesQuery.on("child_changed", function (s2) {
         var mv2 = s2.val() || {};
         updateReactions(s2.key, mv2.reactions);
         var rec2 = msgEls[s2.key];
+        var oldMsg = rec2 ? rec2.msg : null;
         if (rec2) { rec2.msg = mv2; }
-        if (rec2 && rec2.bodyDiv) {
+        // only rebuild the body when the text/edit state actually changed;
+        // reaction-only changes shouldn't re-render (and reflow) the message
+        var bodyChanged = !oldMsg || oldMsg.text !== mv2.text || !!oldMsg.edited !== !!mv2.edited;
+        if (rec2 && rec2.bodyDiv && bodyChanged) {
           var nb = renderBody(censor(mv2.text || ""));
           rec2.bodyDiv.innerHTML = "";
           while (nb.firstChild) { rec2.bodyDiv.appendChild(nb.firstChild); }
@@ -10566,7 +10738,9 @@ function lhWbInit() {
   document.getElementById("messages").onscroll = function () {
     var box = document.getElementById("messages");
     chatNearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 60;
-    document.getElementById("latest-btn").className = chatNearBottom ? "mini secondary hidden" : "mini secondary";
+    var lb2 = document.getElementById("latest-btn");
+    lb2.className = chatNearBottom ? "mini secondary hidden" : "mini secondary";
+    if (chatNearBottom) { lb2.textContent = "scroll to bottom"; }
   };
   document.getElementById("latest-btn").onclick = function () {
     var box = document.getElementById("messages");
@@ -10893,7 +11067,10 @@ function lhWbInit() {
     // (2026-11-25, suggestion #65) the "jump to latest" button already
     // exists — make sure it is also showing whenever new messages arrive
     // while you are scrolled up.
-    if (!chatNearBottom) { var _lb = document.getElementById("latest-btn"); if (_lb) { _lb.className = "mini secondary"; } }
+    if (!chatNearBottom) {
+      var _lb = document.getElementById("latest-btn");
+      if (_lb) { _lb.className = "mini secondary"; _lb.textContent = "new messages"; }
+    }
     if (pendingJumpMsgId && pushId === pendingJumpMsgId) {
       pendingJumpMsgId = null;
       wrap.style.background = "#ffffcc";
@@ -11040,7 +11217,11 @@ function lhWbInit() {
   var sendingMsg = false;
   function sendMsgDone() {
     sendingMsg = false;
-    try { document.getElementById("send-btn").disabled = false; } catch (e) {}
+    try {
+      var sb = document.getElementById("send-btn");
+      sb.disabled = false;
+      if (!editingId) { sb.textContent = "Send"; }
+    } catch (e) {}
   }
   function sendMessage() {
     hideMsgEmojiPicker();
@@ -11049,7 +11230,11 @@ function lhWbInit() {
     if (!text || !auth.currentUser || !messagesRef) { return; }
     if (sendingMsg) { return; }
     sendingMsg = true;
-    try { document.getElementById("send-btn").disabled = true; } catch (e) {}
+    try {
+      var sb2 = document.getElementById("send-btn");
+      sb2.disabled = true;
+      sb2.textContent = "sending...";
+    } catch (e) {}
     var me = myUid();
     db.ref("bans/" + me).once("value", function (snap) {
       var b = snap.val();
@@ -11192,17 +11377,19 @@ function lhWbInit() {
     var _hsel = document.getElementById("hood-sort");
     if (_hsel) { _hsel.value = hoodSort; }
     hoodPostsCache = {};
+    hoodShowCount = 10;
     hoodInitialDone = false;
     hoodFeedRef = db.ref("hoodPosts").orderByChild("ts").limitToLast(20);
     hoodFeedRef.on("child_added", function (snap) {
       hoodPostsCache[snap.key] = snap.val() || {};
       if (!hoodInitialDone) { return; }
       if (document.getElementById("hood-" + snap.key)) { return; }
+      if (document.getElementById("hood-more-btn")) { hoodRenderFeed(); return; }
       renderHoodPost(snap.key, snap.val() || {}, feed, hoodSort === "old");
     });
     hoodFeedRef.once("value", function (esnap) {
       hoodInitialDone = true;
-      if (!esnap.exists() || !esnap.numChildren()) { feed.innerHTML = "<p>no posts yet</p>"; return; }
+      if (!esnap.exists() || !esnap.numChildren()) { feed.innerHTML = "<p class=\"empty-note\">no posts yet</p>"; return; }
       hoodRenderFeed();
     }, function () { hoodInitialDone = true; feed.innerHTML = "<p>could not load posts.</p>"; });
     hoodFeedRef.on("child_removed", function (snap) {
@@ -11226,8 +11413,18 @@ function lhWbInit() {
     feed.innerHTML = "";
     var keys = Object.keys(hoodPostsCache);
     keys.sort(function (a, b) { return ((hoodPostsCache[a] || {}).ts || 0) - ((hoodPostsCache[b] || {}).ts || 0); });
-    if (!keys.length) { feed.innerHTML = "<p>no posts yet</p>"; return; }
-    for (var i = 0; i < keys.length; i++) { renderHoodPost(keys[i], hoodPostsCache[keys[i]], feed, hoodSort === "old"); }
+    if (!keys.length) { feed.innerHTML = "<p class=\"empty-note\">no posts yet</p>"; return; }
+    var ordered = hoodSort === "old" ? keys : keys.slice().reverse();
+    var shown = ordered.slice(0, hoodShowCount);
+    for (var i = 0; i < shown.length; i++) { renderHoodPost(shown[i], hoodPostsCache[shown[i]], feed, true); }
+    if (ordered.length > shown.length) {
+      var more = document.createElement("button");
+      more.id = "hood-more-btn";
+      more.className = "secondary";
+      more.textContent = "show older (" + (ordered.length - shown.length) + " more)";
+      more.onclick = function () { hoodShowCount += 10; hoodRenderFeed(); };
+      feed.appendChild(more);
+    }
     var sel = document.getElementById("hood-sort");
     if (sel) { sel.value = hoodSort; }
   }
@@ -13116,6 +13313,9 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
     hp.className = "";
     hp.style.display = "flex";
   }
+  document.getElementById("help-close-top").onclick = function () {
+    document.getElementById("help-close-btn").click();
+  };
   document.getElementById("help-close-btn").onclick = function () {
     var hp = document.getElementById("help-popup");
     hp.className = "hidden";
@@ -15810,20 +16010,27 @@ function openStoreDetails(it) {
   } else {
     buyBtn.textContent = "buy (" + it.cost + " xp)" + (it.until ? " — until " + untilLabel(it.until) : "");
     buyBtn.disabled = false;
-    buyBtn.onclick = function () { buyBtn.disabled = true; storeBuyItem(it); };
+    buyBtn.onclick = function () { buyBtn.disabled = true; buyBtn.textContent = "buying..."; storeBuyItem(it, buyBtn); };
   }
   document.getElementById("store-modal").className = "";
 }
 document.getElementById("store-d-close").onclick = function () {
   document.getElementById("store-modal").className = "hidden";
 };
-function storeBuyItem(it) {
+document.getElementById("store-d-close-top").onclick = function () {
+  document.getElementById("store-modal").className = "hidden";
+};
+function storeBuyItem(it, buyBtn) {
   var me = myUid();
-  if (itemExpired(it)) { flashNotice("that one's gone!"); return; }
+  var restoreBuy = function () {
+    if (buyBtn) { buyBtn.disabled = false; buyBtn.textContent = "buy (" + it.cost + " xp)"; }
+  };
+  if (itemExpired(it)) { flashNotice("that one's gone!"); restoreBuy(); return; }
   if ((it.kind === "pet" || it.kind === "theme") && storeOwned(it.id)) { flashNotice("already owned!"); document.getElementById("store-modal").className = "hidden"; return; }
-  if (myXp < it.cost) { flashNotice("not enough xp!"); return; }
+  if (myXp < it.cost) { flashNotice("not enough xp!"); restoreBuy(); return; }
   if (it.kind === "box") {
     changeXp(me, -it.cost, "bought a mystery box");
+    restoreBuy();
     openMysteryBox();
     document.getElementById("store-modal").className = "hidden";
     return;
@@ -15833,7 +16040,7 @@ function storeBuyItem(it) {
       var fresh = snap.val();
       var until = Math.max(Date.now(), (typeof fresh === "number" ? fresh : 0) || myBoostUntil || 0) + 24 * 3600 * 1000;
       db.ref("users/" + me + "/xpBoostUntil").set(until, function (err) {
-        if (err) { flashNotice("purchase failed."); return; }
+        if (err) { flashNotice("purchase failed."); restoreBuy(); return; }
         changeXp(me, -it.cost, "bought a 2x xp boost");
         myBoostUntil = until; renderStore(); refreshHome();
         flashNotice("2x xp for 24 hours!");
@@ -15861,6 +16068,7 @@ function storeBuyItem(it) {
       document.getElementById("store-modal").className = "hidden";
     } else {
       flashNotice("purchase failed.");
+      restoreBuy();
     }
   });
 }
@@ -15901,26 +16109,42 @@ function renderStore() {
     }, ownedThemes);
     box.appendChild(trow);
   }
-  // item list (tap for details)
+  // item list: two-across cards (name, price, buy); tap card for details
   for (var j = 0; j < storeItems.length; j++) {
     (function (it) {
-      var row = document.createElement("div");
-      row.className = "req-row";
-      row.style.cursor = "pointer";
-      var t = document.createElement("p");
-      var b = document.createElement("b");
+      var card = document.createElement("div");
+      card.className = "store-card";
       var tag = "";
       if (it.until && !storeOwned(it.id)) { tag = itemExpired(it) ? " (gone!)" : " (until " + untilLabel(it.until) + ")"; }
-      b.textContent = it.name + " — " + it.cost + " xp" + (storeOwned(it.id) ? " (owned)" : "") + tag;
-      t.appendChild(b);
-      row.appendChild(t);
+      var nm = document.createElement("p");
+      nm.className = "store-card-name";
+      nm.textContent = it.name;
+      card.appendChild(nm);
+      var pr = document.createElement("p");
+      pr.className = "store-card-price";
+      pr.textContent = it.cost + " xp" + (storeOwned(it.id) ? " (owned)" : "") + tag;
+      card.appendChild(pr);
       var d = document.createElement("p");
-      d.style.fontSize = "15px";
+      d.className = "store-card-desc";
       d.textContent = it.desc;
-      row.appendChild(d);
-      if (itemExpired(it)) { row.style.opacity = "0.5"; }
-      row.onclick = function () { openStoreDetails(it); };
-      box.appendChild(row);
+      card.appendChild(d);
+      var buy = document.createElement("button");
+      if (storeOwned(it.id)) { buy.textContent = "owned!"; buy.disabled = true; }
+      else if (itemExpired(it)) { buy.textContent = "gone!"; buy.disabled = true; }
+      else {
+        buy.textContent = "buy";
+        buy.onclick = function (ev) {
+          if (ev && ev.stopPropagation) { ev.stopPropagation(); }
+          if (myXp < it.cost) { flashNotice("not enough xp!"); return; }
+          buy.disabled = true;
+          buy.textContent = "buying...";
+          storeBuyItem(it, buy);
+        };
+      }
+      card.appendChild(buy);
+      if (itemExpired(it)) { card.style.opacity = "0.5"; }
+      card.onclick = function () { openStoreDetails(it); };
+      box.appendChild(card);
     })(storeItems[j]);
   }
 }
@@ -22224,7 +22448,11 @@ function alcRenderRecipes() {
       at: firebase.database.ServerValue.TIMESTAMP,
       status: "pending"
     };
+    var paidBtn = document.getElementById("donate-paid-btn");
+    var paidLabel = paidBtn ? paidBtn.textContent : "";
+    if (paidBtn) { paidBtn.disabled = true; paidBtn.textContent = "sending..."; }
     db.ref("paymentClaims").push(claim, function (err) {
+      if (paidBtn) { paidBtn.disabled = false; paidBtn.textContent = paidLabel; }
       if (err) { msg.textContent = "could not send that — try again. (" + (err.message || err) + ")"; return; }
       msg.textContent = "sent! Mia will confirm your Venmo payment and your " + paySelected.name + " will appear.";
       document.getElementById("donate-claim").className = "hidden";
@@ -22482,6 +22710,7 @@ function alcRenderRecipes() {
       }
       if (Object.keys(heal).length) { db.ref().update(heal); }
       mhReviewList = keys.filter(function (k) { return v[k].status === "pending"; }).map(function (k) { return { id: k, app: v[k] }; });
+      setTileCount("dash-sec-mhapps", "applications", mhReviewList.length);
       mhReviewIdx = 0;
       renderMhReviewCard();
     }, function (err) {
@@ -23631,8 +23860,16 @@ function alcRenderRecipes() {
       else if (suggestSort === "notvoted") { list = list.filter(function (x) { return !(x.votes && x.votes[meSort]); }); }
       else if (suggestSort === "votedon") { list = list.filter(function (x) { return !!(x.votes && x.votes[meSort]); }); }
     }
-    if (!list.length) { box.innerHTML = "<p>nothing here yet</p>"; return; }
-    for (var j = 0; j < list.length; j++) { renderSuggestItem(list[j], box); }
+    if (!list.length) { box.innerHTML = "<p class=\"empty-note\">nothing here yet</p>"; return; }
+    var shownS = list.slice(0, suggestShowCount);
+    for (var j = 0; j < shownS.length; j++) { renderSuggestItem(shownS[j], box); }
+    if (list.length > shownS.length) {
+      var moreS = document.createElement("button");
+      moreS.className = "secondary";
+      moreS.textContent = "show older (" + (list.length - shownS.length) + " more)";
+      moreS.onclick = function () { suggestShowCount += 10; renderSuggest(); };
+      box.appendChild(moreS);
+    }
   }
   function renderSuggestItem(s, box) {
     var id = s._id;
@@ -26590,6 +26827,10 @@ decCookEl("dec-cook-again").onclick = decCookStart;
   }
   var closeBtn = document.getElementById("board-popup-close");
   if (closeBtn && closeBtn.addEventListener) { closeBtn.addEventListener("click", restoreMoved, false); }
+  var closeBtnB = document.getElementById("board-popup-close-bottom");
+  if (closeBtnB) {
+    closeBtnB.onclick = function () { restoreMoved(); closeBoardPopup(); };
+  }
   function wire(id, title, wrapId) {
     var b = document.getElementById(id);
     if (b) { b.onclick = function () { openCondense(title, document.getElementById(wrapId)); }; }
