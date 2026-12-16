@@ -1497,6 +1497,75 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   }
   .notif-badge.hidden { display: none; }
 </style>
+<style id="batch13-ui">
+  /* batch 13 (2026-12-16): home + all apps matched to the design
+     example - compact masthead with the real logo, inverted messages
+     primary, paired buttons, pinned row, monospace eyebrow labels,
+     thick square borders, hard offset shadows. Buttons still open
+     their own pages. currentColor borders/shadows so dark follows;
+     pastel keeps its own colors via its !important rules. */
+  /* masthead */
+  #topbar { margin-bottom: 4px; }
+  #clock { font-family: "Courier New", monospace; letter-spacing: 1px; }
+  #home-screen .logo-img { max-height: 100px; }
+  #home-tagline { font-style: italic; margin: 0 0 4px 0; }
+  #home-streak { text-align: center; margin: 0 0 8px 0; }
+  #home-streak:empty { display: none; }
+  /* home buttons: square, thick border, hard shadow */
+  #home-screen > button:not(.mini) {
+    border: 3px solid currentColor; border-radius: 0;
+    box-shadow: 4px 4px 0 currentColor;
+    min-height: 60px; font-size: 19px;
+  }
+  #home-screen > #messages-btn {
+    background: #111111; color: #ffffff; border-color: #111111;
+    box-shadow: 4px 4px 0 #111111; min-height: 66px; font-weight: bold;
+  }
+  body.dark #home-screen > #messages-btn {
+    background: #eeeeee; color: #111111; border-color: #eeeeee;
+    box-shadow: 4px 4px 0 #eeeeee;
+  }
+  #home-screen > #dec-btn {
+    border: 3px solid #111111; border-radius: 0;
+    box-shadow: 4px 4px 0 #111111; min-height: 66px;
+  }
+  body.dark #home-screen > #dec-btn {
+    border-color: #eeeeee; box-shadow: 4px 4px 0 #eeeeee;
+  }
+  /* pinned row: labeled buttons, four across like the example */
+  .home-eyebrow { clear: both; margin: 14px 1% 6px 1%; }
+  #pinned-apps { overflow: hidden; }
+  #pinned-apps button {
+    float: left; width: 23%; margin: 1%; box-sizing: border-box;
+    min-height: 64px; font-size: 15px; padding: 8px 2px;
+    border: 3px solid currentColor; border-radius: 0;
+    box-shadow: 3px 3px 0 currentColor;
+  }
+  /* empty note flush with the button column (98% + 1% margins) */
+  #pinned-apps .empty-note {
+    box-sizing: border-box; width: 98%; margin: 6px 1%;
+    padding: 16px 10px;
+  }
+  /* all apps: eyebrow + shared-border grid, example cell size */
+  .apps-eyebrow { margin: 0 0 4px 0; }
+  #apps-grid {
+    border-top: 2px solid currentColor;
+    border-left: 2px solid currentColor;
+    box-shadow: 6px 6px 0 currentColor;
+    margin: 0 6px 16px 0;
+  }
+  #apps-screen #apps-grid button {
+    border-right: 2px solid currentColor !important;
+    border-bottom: 2px solid currentColor !important;
+    min-height: 92px !important; padding: 10px 2px 8px 2px;
+  }
+  .app-ico { font-size: 30px; }
+  #apps-screen #apps-back-btn, #apps-screen #kindle-sites-btn {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+    box-shadow: 4px 4px 0 currentColor;
+    min-height: 56px; box-sizing: border-box;
+  }
+</style>
 </head>
 <body>
 <div id="notif-wrap"></div>
@@ -1520,7 +1589,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   </div>
   <img src="christmas-logo.gif" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
   <div class="logo-bar" style="display:none"></div>
-  <p class="subtext" id="home-tagline">October event is LIVE!!! -chickn</p>
+  <p class="subtext" id="home-tagline">December event is LIVE!!! -chickn</p>
   <p id="home-streak" style="font-size:16px"></p>
   <button id="tagline-edit-btn" class="mini secondary hidden">edit tagline</button>
   <button id="messages-btn">messages<span id="home-msg-badge" class="notif-badge hidden"></span></button>
@@ -1529,11 +1598,13 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <button id="hood-btn" class="secondary">neighborhood</button>
   <button id="home-apps-btn" class="secondary">see all apps</button>
   <button id="dash-btn" class="secondary">mod dashboard</button>
+  <p class="eyebrow home-eyebrow">pinned</p>
   <div id="pinned-apps"></div>
 </div>
 
 <!-- ALL APPS -->
 <div id="apps-screen" class="hidden">
+  <p class="eyebrow apps-eyebrow">all apps</p>
   <h1>all apps</h1>
   <div id="apps-grid"><button id="apps-suggest-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9998;</span>suggestions</button><button id="apps-store-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9733;</span>store</button><button id="apps-pet-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9825;</span>my pet</button><button id="apps-board-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9813;</span>leaderboard</button><button id="apps-poll-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9638;</span>polls <span id="poll-dot2" class="dot hidden"></span></button><button id="apps-log-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9776;</span>changelog</button><button id="apps-settings-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9670;</span>settings</button><button id="apps-chatbot-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10022;</span>assistant</button><button id="apps-muse-btn" class="secondary hidden"><span class="app-ico" aria-hidden="true">&#9790;</span>muse</button><button id="apps-mhapply-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10010;</span>apply to be a mod!</button><button id="apps-poxel-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9632;</span>poxel</button><button id="apps-lifehub-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9728;</span>lifestyle</button><button id="apps-pinterest-btn" class="secondary"><span class="app-ico" aria-hidden="true">P</span>pinterest</button><button id="apps-flip-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9635;</span>flipbook</button><button id="apps-fullscreen-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#8599;</span>full screen</button><button id="apps-donate-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9829;</span>support readium</button><button id="apps-blog-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9645;</span>chickn's blog</button></div><button id="apps-back-btn" class="secondary">back</button>
   <button id="kindle-sites-btn" class="secondary">kindle sites</button>
@@ -2702,6 +2773,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <h2>dec 16, 2026</h2>
+    <p><b>new home + apps look</b> - home and the all apps screen got a fresh coat: chunky square buttons with hard shadows, a pinned row with its own label, and neat shared-border app boxes. everything still opens its own page, same as before.</p>
     <p><b>notification counts</b> - the messages button on home now shows how many notifications you have waiting, in a little square badge. the dms and mentions rows show their own counts too, so you can see exactly what is waiting before you tap.</p>
     <p><b>chat layout fixes</b> - messages are back to the classic layout: the name on its own line with the message under it. the rooms/chats list is a proper side panel now (it slides over the left of the chat on a kindle, and sits beside it on wide screens) instead of dropping down from the top. and the chat screen fits the kindle screen exactly, so the type box and send button are always right there at the bottom.</p>
     <p><b>messages + apps makeover</b> - the messages screens and all apps got the new look: apps are icon boxes in a neat grid, room and dm lists are tall rows with a little line under each name (how many messages, or when you last chatted), main chat stands out in black, and in chat the top bar is one bordered strip, your own messages sit in a bordered box on the right, and the type box and send button are chunky squares.</p>
@@ -5325,7 +5397,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-12-16-m";
+  var CHANGELOG_VERSION = "2026-12-16-n";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -5334,7 +5406,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "notification counts are in. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "home and apps got a new look. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
