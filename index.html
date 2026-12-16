@@ -1475,6 +1475,28 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     #chat-bar button { padding: 8px 10px; }
   }
 </style>
+<style id="batch12-ui">
+  /* batch 12 (2026-12-16): notification count badges. Solid black
+     squares with white numbers, same family as .row-badge. The home
+     messages button is inverted black, so its badge flips white. */
+  .notif-badge {
+    float: right; min-width: 24px; padding: 3px 7px; margin-left: 8px;
+    background: #111111; color: #ffffff; border: 2px solid #111111;
+    text-align: center; font-weight: bold; font-size: 15px;
+  }
+  body.dark .notif-badge {
+    background: #eeeeee; color: #111111; border-color: #eeeeee;
+  }
+  #messages-btn .notif-badge {
+    float: none; display: inline-block; vertical-align: middle;
+    margin-left: 10px;
+    background: #ffffff; color: #111111; border-color: #ffffff;
+  }
+  body.dark #messages-btn .notif-badge {
+    background: #111111; color: #ffffff; border-color: #111111;
+  }
+  .notif-badge.hidden { display: none; }
+</style>
 </head>
 <body>
 <div id="notif-wrap"></div>
@@ -1501,7 +1523,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <p class="subtext" id="home-tagline">October event is LIVE!!! -chickn</p>
   <p id="home-streak" style="font-size:16px"></p>
   <button id="tagline-edit-btn" class="mini secondary hidden">edit tagline</button>
-  <button id="messages-btn">messages <span class="dm-dot dot hidden"></span></button>
+  <button id="messages-btn">messages<span id="home-msg-badge" class="notif-badge hidden"></span></button>
   <button id="dec-btn" class="dec-btn">december event</button>
   <button id="games-btn" class="secondary">games</button>
   <button id="hood-btn" class="secondary">neighborhood</button>
@@ -1623,7 +1645,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
 <!-- MESSAGE TILES -->
 <div id="msgs-screen" class="hidden">
   <h1>messages</h1>
-  <button id="tile-main" class="tile"><span class="row-name">main chat</span><span class="row-sub">everyone, everything</span></button><button id="tile-create" class="tile secondary"><span class="row-name">create a room</span><span class="row-sub">start your own room</span></button><button id="tile-join" class="tile secondary"><span class="row-name">join a room</span><span class="row-sub">starred + public rooms</span></button><button id="tile-dms" class="tile secondary"><span class="row-name">dms</span> <span class="dm-dot dot hidden"></span><span class="row-sub">private chats</span></button><button id="tile-mentions" class="tile secondary"><span class="row-name">mentions</span> <span class="mention-dot dot hidden"></span><span class="row-sub">where people tagged you</span></button>
+  <button id="tile-main" class="tile"><span class="row-name">main chat</span><span class="row-sub">everyone, everything</span></button><button id="tile-create" class="tile secondary"><span class="row-name">create a room</span><span class="row-sub">start your own room</span></button><button id="tile-join" class="tile secondary"><span class="row-name">join a room</span><span class="row-sub">starred + public rooms</span></button><button id="tile-dms" class="tile secondary"><span id="tile-dms-badge" class="notif-badge hidden"></span><span class="row-name">dms</span><span class="row-sub">private chats</span></button><button id="tile-mentions" class="tile secondary"><span id="tile-mentions-badge" class="notif-badge hidden"></span><span class="row-name">mentions</span><span class="row-sub">where people tagged you</span></button>
   <button id="msgs-home-btn" class="secondary">home</button>
 </div>
 
@@ -2680,6 +2702,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <h2>dec 16, 2026</h2>
+    <p><b>notification counts</b> - the messages button on home now shows how many notifications you have waiting, in a little square badge. the dms and mentions rows show their own counts too, so you can see exactly what is waiting before you tap.</p>
     <p><b>chat layout fixes</b> - messages are back to the classic layout: the name on its own line with the message under it. the rooms/chats list is a proper side panel now (it slides over the left of the chat on a kindle, and sits beside it on wide screens) instead of dropping down from the top. and the chat screen fits the kindle screen exactly, so the type box and send button are always right there at the bottom.</p>
     <p><b>messages + apps makeover</b> - the messages screens and all apps got the new look: apps are icon boxes in a neat grid, room and dm lists are tall rows with a little line under each name (how many messages, or when you last chatted), main chat stands out in black, and in chat the top bar is one bordered strip, your own messages sit in a bordered box on the right, and the type box and send button are chunky squares.</p>
     <p><b>small polish</b> - the all apps grid is one neat set of boxes sharing borders now. your xp in the store sits in a black chip so it stands out, unread counts are chunky black squares, and home says so when you have no apps pinned yet.</p>
@@ -3442,6 +3465,12 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   var dmHas = false;
   var dmMsgHas = false;
   var mentionHas = false;
+  /* notification counts (2026-12-16): real counts from the existing
+     listeners. unreadDmSet holds dmIds with unread messages (count =
+     unread conversations; per-DM message counts aren't in the data). */
+  var dmReqCount = 0;
+  var mentionCount = 0;
+  var unreadDmSet = {};
   var presenceRef = null;
   var presenceHeartbeat = null;
   var onlineListRef = null;
@@ -4561,6 +4590,10 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     if (mn) { mn.textContent = ""; }
     dmHas = false;
     mentionHas = false;
+    dmReqCount = 0;
+    mentionCount = 0;
+    unreadDmSet = {};
+    updateNotifBadges();
     currentPfp = null;
     currentRefPath = null;
     currentConvoKey = null;
@@ -5051,6 +5084,24 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     for (var i = 0; i < dots.length; i++) {
       dots[i].className = on ? "dm-dot dot" : "dm-dot dot hidden";
     }
+    updateNotifBadges();
+  }
+  function setNotifBadge(id, n) {
+    var el = document.getElementById(id);
+    if (!el) { return; }
+    if (n > 0) {
+      el.textContent = n > 99 ? "99+" : String(n);
+      el.className = "notif-badge";
+    } else {
+      el.textContent = "";
+      el.className = "notif-badge hidden";
+    }
+  }
+  function updateNotifBadges() {
+    var dmTotal = dmReqCount + Object.keys(unreadDmSet).length;
+    setNotifBadge("tile-dms-badge", dmTotal);
+    setNotifBadge("tile-mentions-badge", mentionCount);
+    setNotifBadge("home-msg-badge", dmTotal + mentionCount);
   }
   function setDmDot(on) { dmHas = on; updateMsgsDot(); }
   function setMentionDot(on) {
@@ -5089,6 +5140,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
         })(keys[i]);
       }
       mentionFirst = false;
+      mentionCount = keys.length;
       setMentionDot(has);
     });
   }
@@ -5273,7 +5325,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-12-16-l";
+  var CHANGELOG_VERSION = "2026-12-16-m";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -5282,7 +5334,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "chat layout fixes are in. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "notification counts are in. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
@@ -5869,6 +5921,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
         })(keys[i]);
       }
       dmReqFirst = false;
+      dmReqCount = keys.length;
       setDmDot(has);
     });
   }
@@ -5881,14 +5934,14 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     dmConvosRef.on("value", function (snap) {
       var data = snap.val() || {};
       var others = Object.keys(data);
-      var persistU = false;
+      var newSet = {};
       for (var pi = 0; pi < others.length; pi++) {
         var pc = data[others[pi]] || {};
-        if (pc.lastFrom && pc.lastFrom !== uid && (!pc.readAt || (pc.lastAt || 0) > pc.readAt)) { persistU = true; break; }
+        if (pc.dmId && pc.lastFrom && pc.lastFrom !== uid && (!pc.readAt || (pc.lastAt || 0) > pc.readAt)) { newSet[pc.dmId] = 1; }
       }
-      var sessU = false;
-      for (var sk in dmUnread) { if (dmUnread.hasOwnProperty(sk)) { sessU = true; break; } }
-      dmMsgHas = persistU || sessU;
+      for (var sk in dmUnread) { if (dmUnread.hasOwnProperty(sk)) { newSet[sk] = 1; } }
+      unreadDmSet = newSet;
+      dmMsgHas = Object.keys(newSet).length > 0;
       updateMsgsDot();
       for (var i = 0; i < others.length; i++) {
         (function (otherUid) {
@@ -5921,6 +5974,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
             if (txt.length > 60) { txt = txt.substring(0, 60) + "..."; }
             notify("new DM from " + (m.name || w.name), txt, function () { openDm(dmId, w.name); });
             dmUnread[dmId] = true;
+            unreadDmSet[dmId] = 1;
             dmMsgHas = true;
             refreshDmDots();
             updateMsgsDot();
@@ -6275,6 +6329,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     if (dmConvoRef) { dmConvoRef.off(); dmConvoRef = null; }
     if (dmReqOutRef) { dmReqOutRef.off(); dmReqOutRef = null; }
     if (dmId) { markDmRead(dmId); markDmSeen(dmId); }
+    if (dmId && unreadDmSet[dmId]) { delete unreadDmSet[dmId]; }
     if (dmId && dmUnread[dmId]) {
       delete dmUnread[dmId];
       refreshDmDots();
@@ -6283,6 +6338,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       dmMsgHas = anyU;
       updateMsgsDot();
     }
+    updateNotifBadges();
     openChat("dms/" + dmId + "/messages", "dm: " + otherName, "dm");
   }
 
