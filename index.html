@@ -1066,6 +1066,19 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   #chat-main { position: relative; }
   #latest-btn { position: absolute; right: 10px; bottom: 96px; z-index: 6; width: auto; }
 </style>
+<style id="compact-grids">
+  /* compact apps + games grids (2026-12-16): more per row, less scrolling.
+     Only these two screens; pages still scroll normally. */
+  /* games: four tiles across, tile art scales down with the tile */
+  #games-screen .tile { width: 21.5%; margin: 1% 1.5%; }
+  /* apps: four compact cells across */
+  #apps-screen button { width: 21.5%; margin: 1% 1.5%; min-height: 56px !important; font-size: 15px !important; padding: 6px 4px; }
+  #apps-screen #apps-back-btn { width: 97%; }
+  /* pc mode: the wide layout fits six across */
+  body.pc-mode #games-screen .tile { width: 14.5%; margin: 0.9%; }
+  body.pc-mode #apps-screen button { width: 14.5%; margin: 0.9%; }
+  body.pc-mode #apps-screen #apps-back-btn { width: 98.2%; }
+</style>
 </head>
 <body>
 <div id="notif-wrap"></div>
@@ -2261,6 +2274,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <h2>dec 16, 2026</h2>
+    <p><b>compact apps + games</b> - the apps and games screens fit more on each row now, so there is way less scrolling to find things.</p>
     <p><b>more from your suggestions</b> - the million-xp bug is fixed: opening an advent door no longer resets anyone over a million xp back down to exactly a million. alchemy recipe book now shows your progress and how many recipes are still undiscovered. critter catch has a store: buy traps and levels with xp. suggestions can be sorted by newest, oldest, most voted, or ones you have/haven't voted on. pastel look comes in new colors - blue, mint, lavender, and peach (settings, appearance). fishing is kinder: lines snap less, the ocean is actually fishable, and there are two new upgrades (fishing gloves and stronger arms). poll authors can delete their own polls.</p>
     <p><b>fixes from your suggestions</b> - messages now show the date when they aren't from today. to-do items can be edited. the scroll to bottom button floats over the chat so you can actually find it. life sim pays xp as you grow up, not just at the end. moderator badges show on profiles properly. dm menu has "clear this chat" and it stays cleared. big xp wins (like high-level critter catch) now pay out in full instead of vanishing. tipping xp is paused for now because it wasn't reaching the other person. and would you rather has a brand new icon!</p>
     <p><b>pc mode</b> - new setting under appearance: pc mode makes the site wider for computers, with buttons side by side and the room list next to the chat. it is off by default, so kindles look the same as always.</p>
@@ -4811,7 +4825,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-12-16-c";
+  var CHANGELOG_VERSION = "2026-12-16-d";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -4820,7 +4834,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "critter store, pastel colors, kinder fishing, and the million-xp bug is fixed. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "apps and games screens are more compact now - way less scrolling. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
