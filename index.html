@@ -1043,6 +1043,24 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     cursor: pointer;
   }
 </style>
+<style id="pc-mode-css">
+  /* pc mode: wider layout for computers (settings toggle, off by default).
+     Only applies when body has .pc-mode, so the kindle layout is untouched. */
+  body.pc-mode { max-width: 1180px !important; }
+  /* home: nav buttons three across instead of one tall stack */
+  body.pc-mode #home-screen > button:not(.mini) {
+    display: inline-block; vertical-align: top;
+    width: calc(33.333% - 10px); margin: 4px; box-sizing: border-box;
+  }
+  body.pc-mode #home-screen .logo-img { max-height: 180px; width: auto; }
+  /* apps: three across, a bit shorter; back stays full width */
+  body.pc-mode #apps-screen button { width: 31%; margin: 1%; min-height: 72px !important; }
+  body.pc-mode #apps-screen #apps-back-btn { width: 98%; }
+  /* games: four tiles across */
+  body.pc-mode #games-screen .tile { width: 22%; margin: 1%; }
+  /* chat: wider room list pinned beside the conversation */
+  body.pc-mode #chat-screen.side #chat-sidebar { flex: 0 0 300px; width: 300px; }
+</style>
 </head>
 <body>
 <div id="notif-wrap"></div>
@@ -1785,6 +1803,8 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     <p style="font-size:16px">colorsoft mode uses soft colors made for the kindle colorsoft screen.</p>
     <button id="pastel-toggle-btn" class="secondary">pastel look: off</button>
     <p style="font-size:16px">pastel look is the soft pink style. turn it off to go back to the original look.</p>
+    <button id="pc-mode-toggle-btn" class="secondary">pc mode: off</button>
+    <p style="font-size:16px">pc mode makes the site wider for computers, with buttons side by side and the room list next to the chat.</p>
   </div>
   <button id="set-sec-online" class="secondary section-head">online list +</button>
   <div id="set-body-online" class="hidden section-body">
@@ -2234,6 +2254,8 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <h1>changelog</h1>
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
+<h2>dec 16, 2026</h2>
+    <p><b>pc mode</b> - new setting under appearance: pc mode makes the site wider for computers, with buttons side by side and the room list next to the chat. it is off by default, so kindles look the same as always.</p>
 <h2>dec 8, 2026</h2>
     <p><b>pastel off by default</b> — the site now opens in the original look unless you turn pastel on in settings. if you already had pastel on, yours stays on.</p>
     <p><b>monologue show app removed</b> — the monologue show app is gone from all apps.</p>
@@ -3814,6 +3836,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       // keep the Settings buttons in sync too (their checkmarks / on-off labels)
       try { applyTheme(); } catch (e2) {}
       try { applyPastel(); } catch (e2) {}
+      try { applyPcMode(); } catch (e2) {}
       try { applyFontSize(); } catch (e2) {}
       try { updateSidebar(); } catch (e2) {}
       try { renderPinnedHome(); } catch (e2) {}
@@ -4759,7 +4782,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-12-08";
+  var CHANGELOG_VERSION = "2026-12-16";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -4768,7 +4791,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "pastel is off by default now, and the monologue show app is gone. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "new: pc mode in settings makes the site wider for computers. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
@@ -5116,7 +5139,9 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     var main = document.getElementById("chat-main");
     if (!cs || !box || !main) { return; }
     var isDm = (currentRefPath || "").indexOf("dms/") === 0;
-    if (isDm) {
+    var pcSide = false;
+    try { pcSide = document.body.className.indexOf("pc-mode") >= 0; } catch (e) {}
+    if (isDm || pcSide) {
       cs.classList.add("side");
       if (box.parentNode !== cs) { cs.insertBefore(box, main); }
     } else {
@@ -11311,6 +11336,28 @@ function lhWbInit() {
     setPastelMode(!on);
   };
   applyPastel();
+  /* ---------- pc mode (2026-12-16): wider layout for computers.
+     Off by default; body.pc-mode turns on the pc-mode-css block. ---------- */
+  function pcModeOn() {
+    try { return localStorage.getItem("readium_pcmode") === "on"; } catch (e) { return false; }
+  }
+  function applyPcMode() {
+    var on = pcModeOn();
+    try {
+      document.body.className = document.body.className.replace(/\bpc-mode\b/g, "").replace(/^\s+|\s+$/g, "");
+      if (on) { document.body.className = (document.body.className + " pc-mode").replace(/^\s+|\s+$/g, ""); }
+    } catch (e) {}
+    var b = document.getElementById("pc-mode-toggle-btn");
+    if (b) { b.textContent = on ? "pc mode: on" : "pc mode: off"; }
+    try { placeChatSidebar(); } catch (e2) {}
+  }
+  function setPcMode(on) {
+    try { localStorage.setItem("readium_pcmode", on ? "on" : "off"); } catch (e) {}
+    backupSetting("readium_pcmode", on ? "on" : "off");
+    applyPcMode();
+  }
+  document.getElementById("pc-mode-toggle-btn").onclick = function () { setPcMode(!pcModeOn()); };
+  applyPcMode();
   function applyFontSize() {
     var size = "normal";
     try { size = localStorage.getItem("readium_fontsize") || "normal"; } catch (e) {}
@@ -24844,7 +24891,7 @@ function alcRenderRecipes() {
         db.ref("userSettings/" + auth.currentUser.uid).once("value", function (snap) {
           var cloud = snap.val();
           if (!cloud) return;
-          var keys = ["readium_theme", "readium_pastel", "readium_fontsize", "readium_clock24", "readium_tz", "readium_sendOnEnter", "readium_online_list", "readium_sidebar", "readium_sidebar_c", "readium_pinnedApps", "readium_snake_speed", "readium_snake_walls", "readium_hood_sort", "pinterest_last_url", "readium_changelog_seen"];
+          var keys = ["readium_theme", "readium_pastel", "readium_fontsize", "readium_clock24", "readium_tz", "readium_sendOnEnter", "readium_online_list", "readium_sidebar", "readium_sidebar_c", "readium_pinnedApps", "readium_snake_speed", "readium_snake_walls", "readium_hood_sort", "pinterest_last_url", "readium_changelog_seen", "readium_pcmode"];
           var restored = false;
           for (var i = 0; i < keys.length; i++) {
             var k = keys[i];
