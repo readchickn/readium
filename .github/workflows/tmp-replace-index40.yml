@@ -1,0 +1,19 @@
+name: tmp-replace-index40
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: replace index
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp index-batch2.html index.html
+          rm index-batch2.html
+          git add index.html index-batch2.html
+          git commit -m "batch2: critter store, pastel colors, fishing balance, suggestions sort, recipe book, million-xp fix (2026-12-16)"
+          git push
