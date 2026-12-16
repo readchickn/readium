@@ -1400,6 +1400,81 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     border: 2px solid currentColor !important; border-radius: 0 !important;
   }
 </style>
+<style id="batch11-ui">
+  /* batch 11 (2026-12-16): chat layout fixes. Messages stacked again
+     (name on its own line, text under it), sidebar on the side at
+     every width, chat screen fits the Kindle viewport exactly.
+     currentColor borders so pastel/dark/colorsoft follow. */
+  /* 1. stacked messages: head line, then body under it */
+  .msg { padding: 7px 2px; }
+  .msg-head { display: flex; align-items: center; margin-bottom: 2px; }
+  .msg-body { display: block; overflow-wrap: break-word; word-wrap: break-word; }
+  .msg .pfp-click { vertical-align: middle; }
+  .reply-quote { display: block; margin: 2px 0 4px 0; }
+  .reactions { display: block; }
+  .msg-actions { display: block; margin-top: 2px; }
+  .dm-seen { display: block; }
+  /* 2. chat fits the viewport: body padding is 16px top + 16px bottom,
+        so 100vh - 32px is exactly one screen (was -20px, which pushed
+        the composer 12px below the fold and scrolled the page) */
+  #chat-screen {
+    height: calc(100vh - 32px); height: calc(100dvh - 32px);
+    position: relative;
+  }
+  #chat-main { min-width: 0; }
+  #messages { box-sizing: border-box; }
+  /* empty status lines take no room (JS clears them to "") */
+  #mute-notice:empty, #typing-ind:empty { display: none; }
+  #typing-ind { min-height: 0 !important; }
+  #mute-notice { min-height: 0; margin-bottom: 4px; }
+  /* header + composer + menu buttons: min-height means total height */
+  #chat-screen .chat-nav button, #chat-bar button, #dm-menu button,
+  #chat-sidebar button, #pins-box button { box-sizing: border-box; }
+  #chat-title {
+    display: block; margin: auto 0; padding: 8px 6px;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+  /* scroll-to-bottom floats just above the composer, over messages */
+  #latest-btn { bottom: 72px; }
+  /* 3. sidebar on the side. Narrow (Kindle): overlay panel sliding
+        over the left of the chat, below the header so the rooms/chats
+        toggle stays tappable to close it. It never stacks on top and
+        never pushes the chat down. */
+  #chat-screen.side { flex-direction: column; }
+  #chat-screen.side #chat-sidebar {
+    position: absolute; left: 0; top: 66px; bottom: 0; z-index: 30;
+    width: 250px; max-width: 82%; max-height: none;
+    margin: 0; padding: 8px; box-sizing: border-box;
+    overflow-y: auto; background: #ffffff;
+    box-shadow: 4px 4px 0 currentColor;
+  }
+  body.dark #chat-screen.side #chat-sidebar { background: #111111; }
+  #chat-screen.side #chat-sidebar button {
+    display: block; width: 100%; box-sizing: border-box;
+  }
+  /* wide screens: real side column beside the chat */
+  @media (min-width: 900px) {
+    #chat-screen.side { flex-direction: row; }
+    #chat-screen.side #chat-sidebar {
+      position: static; flex: 0 0 230px; width: 230px; max-width: none;
+      margin: 0 8px 0 0; box-shadow: none;
+    }
+  }
+  /* PC mode: side column at any width (300px, as before) */
+  body.pc-mode #chat-screen.side { flex-direction: row; }
+  body.pc-mode #chat-screen.side #chat-sidebar {
+    position: static; flex: 0 0 300px; width: 300px; max-width: none;
+    margin: 0 8px 0 0; box-shadow: none;
+  }
+  /* 4. header fits one line at Kindle widths */
+  @media (max-width: 640px) {
+    #chat-screen .chat-nav button {
+      padding: 8px 6px; font-size: 14px; min-height: 48px;
+    }
+    #chat-title { font-size: 17px; padding: 8px 4px; }
+    #chat-bar button { padding: 8px 10px; }
+  }
+</style>
 </head>
 <body>
 <div id="notif-wrap"></div>
@@ -2605,6 +2680,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <h2>dec 16, 2026</h2>
+    <p><b>chat layout fixes</b> - messages are back to the classic layout: the name on its own line with the message under it. the rooms/chats list is a proper side panel now (it slides over the left of the chat on a kindle, and sits beside it on wide screens) instead of dropping down from the top. and the chat screen fits the kindle screen exactly, so the type box and send button are always right there at the bottom.</p>
     <p><b>messages + apps makeover</b> - the messages screens and all apps got the new look: apps are icon boxes in a neat grid, room and dm lists are tall rows with a little line under each name (how many messages, or when you last chatted), main chat stands out in black, and in chat the top bar is one bordered strip, your own messages sit in a bordered box on the right, and the type box and send button are chunky squares.</p>
     <p><b>small polish</b> - the all apps grid is one neat set of boxes sharing borders now. your xp in the store sits in a black chip so it stands out, unread counts are chunky black squares, and home says so when you have no apps pinned yet.</p>
     <p><b>chat tidier</b> - flipbooks in chat wait for you to press play instead of playing on their own. switching rooms is cleaner, tapping a name always opens the right person, and sending a message scrolls you down to see it.</p>
@@ -5197,7 +5273,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-12-16-k";
+  var CHANGELOG_VERSION = "2026-12-16-l";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -5206,7 +5282,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "messages + apps screens got a makeover. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "chat layout fixes are in. tap to read it.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
@@ -5562,28 +5638,18 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     var refPath = currentRefPath || "";
     return refPath.indexOf("dms/") === 0 ? "chats" : "rooms";
   }
-  /* Chats on the side: inside a DM the chats list is a side panel on the
-     left; in a room it stays a drop-down above the messages. showScreen
-     resets the chat screen's class, so this runs after it (see openChat). */
+  /* Chats on the side: the chats/rooms list is always a side panel on
+     the left (rooms too, not just DMs). The batch11 CSS makes it an
+     overlay panel at Kindle widths and a real side column when the
+     screen is wide or PC mode is on. showScreen resets the chat
+     screen's class, so this runs after it (see openChat). */
   function placeChatSidebar() {
     var cs = document.getElementById("chat-screen");
     var box = document.getElementById("chat-sidebar");
     var main = document.getElementById("chat-main");
     if (!cs || !box || !main) { return; }
-    var isDm = (currentRefPath || "").indexOf("dms/") === 0;
-    var pcSide = false;
-    try { pcSide = document.body.className.indexOf("pc-mode") >= 0; } catch (e) {}
-    if (isDm || pcSide) {
-      cs.classList.add("side");
-      if (box.parentNode !== cs) { cs.insertBefore(box, main); }
-    } else {
-      cs.classList.remove("side");
-      if (box.parentNode !== main) {
-        var rep = document.getElementById("dm-report-btn");
-        if (rep) { main.insertBefore(box, rep); }
-        else { main.appendChild(box); }
-      }
-    }
+    cs.classList.add("side");
+    if (box.parentNode !== cs) { cs.insertBefore(box, main); }
   }
   function updateChatSidebar() {
     placeChatSidebar();
