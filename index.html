@@ -2366,7 +2366,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     <button id="move-make-btn" class="secondary">get a code</button>
     <p id="move-code-out" style="font-size:16px"></p>
     <label for="move-code-input">Have a code?</label>
-    <input id="move-code-input" type="text" maxlength="6" inputmode="numeric" placeholder="6-digit code" autocomplete="off">
+    <input id="move-code-input" type="text" maxlength="10" placeholder="10-character code" autocomplete="off">
     <button id="move-use-btn" class="secondary">use this code</button>
     <p id="move-msg" style="font-size:16px"></p>
   </div>
@@ -2772,6 +2772,8 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   <h1>changelog</h1>
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
+<h2>dec 19, 2026</h2>
+    <p><b>security fixes</b> - usernames are now unique and locked to their owners, nobody can post pretending to be someone else, only the two people in a dm can write in it, and move-to-another-device codes are longer and harder to guess.</p>
 <h2>dec 16, 2026</h2>
     <p><b>new home + apps look</b> - home and the all apps screen got a fresh coat: chunky square buttons with hard shadows, a pinned row with its own label, and neat shared-border app boxes. everything still opens its own page, same as before.</p>
     <p><b>notification counts</b> - the messages button on home now shows how many notifications you have waiting, in a little square badge. the dms and mentions rows show their own counts too, so you can see exactly what is waiting before you tap.</p>
@@ -4349,7 +4351,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     return document.getElementById("username-input").value.replace(/^\s+|\s+$/g, "").toLowerCase();
   }
   function readPassword() { return document.getElementById("password-input").value; }
-  function validUsername(u) { return /^[a-z0-9._-]{3,20}$/.test(u); }
+  function validUsername(u) { return /^[a-z0-9_-]{3,20}$/.test(u); }
   function loginEmail(username) { return username + "@readium.chat"; }
   function friendlyAuthError(err) {
     var code = err && err.code ? err.code : "";
@@ -4368,7 +4370,8 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     var uref = db.ref("users/" + u.uid);
     uref.once("value", function (snap) {
       if (!snap.exists()) {
-        uref.set({ name: displayName(), at: Date.now(), joinedAt: Date.now() });
+        var _upd = {}; _upd["users/" + u.uid] = { name: displayName(), at: Date.now(), joinedAt: Date.now() };
+        _upd["usernames/" + displayName()] = u.uid; db.ref().update(_upd);
         currentPfp = blankPfp();
       } else {
         var v = snap.val();
@@ -4377,9 +4380,10 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
         var authName = "";
         try { authName = (auth.currentUser.displayName || "").trim(); } catch (e) {}
         if (authName && authName !== "Reader" && (!v.name || v.name === "Reader") && v.name !== authName) {
-          uref.update({ name: authName });
+          var _upd2 = {}; _upd2["users/" + u.uid + "/name"] = authName; _upd2["usernames/" + authName] = u.uid; db.ref().update(_upd2);
           if (presenceRef) { try { presenceRef.update({ name: authName }); } catch (e) {} }
         }
+        if (v.name && /^[a-z0-9_-]{3,20}$/.test(v.name)) { db.ref("usernames/" + v.name).once("value", function (ns) { if (!ns.exists()) { db.ref("usernames/" + v.name).set(u.uid); } }); }
         currentPfp = v.pfp || blankPfp();
         currentFlair = v.flair || null;
         currentTitle = v.title || null;
@@ -4790,7 +4794,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
   document.getElementById("set-sec-logins").onclick = function () { setSectionToggle("logins", "login history"); loadLoginHistory(); };
   document.getElementById("set-sec-move").onclick = function () { setSectionToggle("move", "move to another device"); };
   /* ---------- move local data to another device (2026-12-06) ----------
-     A 6-digit code + a Firebase transfers/<code> box. The box holds every
+     A 10-character code + a Firebase transfers/<code> box. The box holds every
      localStorage key the site owns (readium_* game saves + settings that
      only live on this device, lh_whiteboard, mate1_solved,
      pinterest_last_url) as {key: value} strings, plus by/at. The code
@@ -4818,7 +4822,10 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     var data = moveCollectLocal();
     var keys = Object.keys(data);
     if (!keys.length) { out.textContent = "nothing saved on this device to move."; return; }
-    var code = String(Math.floor(100000 + Math.random() * 900000));
+    var _alpha = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; var code = "";
+    var _rand = new Uint32Array(10);
+    try { (window.crypto || window.msCrypto).getRandomValues(_rand); } catch (e) { for (var _ri = 0; _ri < 10; _ri++) { _rand[_ri] = Math.floor(Math.random() * 4294967296); } }
+    for (var _ci = 0; _ci < 10; _ci++) { code += _alpha.charAt(_rand[_ci] % _alpha.length); }
     out.textContent = "making your code...";
     msg.textContent = "";
     db.ref("transfers/" + code).set({ data: data, by: u.uid, at: Date.now() }).then(function () {
@@ -4828,9 +4835,9 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     });
   };
   document.getElementById("move-use-btn").onclick = function () {
-    var code = (document.getElementById("move-code-input").value || "").replace(/\D/g, "").slice(0, 6);
+    var code = (document.getElementById("move-code-input").value || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 10);
     var msg = document.getElementById("move-msg");
-    if (code.length !== 6) { msg.textContent = "type the 6-digit code."; return; }
+    if (code.length !== 10) { msg.textContent = "type the 10-character code."; return; }
     msg.textContent = "getting your stuff...";
     db.ref("transfers/" + code).once("value", function (snap) {
       var v = snap.val();
@@ -4838,7 +4845,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
       var n = 0;
       try {
         var keys = Object.keys(v.data);
-        for (var i = 0; i < keys.length; i++) { localStorage.setItem(keys[i], v.data[keys[i]]); n++; }
+        for (var i = 0; i < keys.length; i++) { var _k = keys[i]; if (_k.indexOf("readium_") === 0 || _k === "lh_whiteboard" || _k === "mate1_solved" || _k === "pinterest_last_url") { localStorage.setItem(_k, v.data[_k]); n++; } }
       } catch (e) {}
       db.ref("transfers/" + code).remove();
       msg.textContent = "moved " + n + " things! reload the page and it will all be here.";
@@ -5397,7 +5404,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = "2026-12-16-n";
+  var CHANGELOG_VERSION = "2026-12-19-a";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -5487,7 +5494,7 @@ body.colorsoft .lh-note-arrow.off { color:#cbb89a; }
     // @all: ping everyone who recently chatted in this room (not DMs).
     // (2026-11-25, suggestion #29)
     if (/(^|[\s.,!?;:(\["'])@all([\s.,!?;:)\]"']|$)/i.test(text)) { sendAllMention(text, msgId); }
-    var re = /@([a-z0-9._-]{3,20})/g;
+    var re = /@([a-z0-9_-]{3,20})/g;
     var m, seen = {};
     var me = myUid();
     while ((m = re.exec(text))) {
@@ -11300,10 +11307,10 @@ function lhWbInit() {
   function renderBody(text) {
     var div = document.createElement("div");
     div.className = "msg-body";
-    var parts = String(text).split(/(@[a-z0-9._-]{3,20})/g);
+    var parts = String(text).split(/(@[a-z0-9_-]{3,20})/g);
     for (var i = 0; i < parts.length; i++) {
       var p = parts[i];
-      if (/^@[a-z0-9._-]{3,20}$/.test(p)) {
+      if (/^@[a-z0-9_-]{3,20}$/.test(p)) {
         var b = document.createElement("b");
         b.textContent = p;
         div.appendChild(b);
