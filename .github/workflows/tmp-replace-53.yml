@@ -1,0 +1,19 @@
+name: tmp-replace-53
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: replace index
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp index-batch22.html index.html
+          rm index-batch22.html
+          git add index.html index-batch22.html
+          git commit -m "security: escape snake board + theme preview names (2026-12-19)"
+          git push
