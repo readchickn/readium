@@ -22396,7 +22396,7 @@ function alcRenderRecipes() {
     if (wild.hp <= 0) {
       // won! (lock the battle so spamming buttons can't re-trigger this)
       b.over = true;
-      var xpGain = 5 + wild.lvl * 2;
+      var xpGain = 10; // flat 10 xp per wild win (2026-12-19)
       mine.lvl++;
       mine.maxHp = Math.round(mine.maxHp * 1.1);
       mine.atk = Math.round(mine.atk * 1.08);
