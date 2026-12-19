@@ -357,8 +357,8 @@
   #msg-emoji-picker .emoji-btn { padding: 6px 8px; }
   .emoji-picker .emoji-btn { font-size: 20px; font-weight: bold; padding: 8px 12px; }
   #pins-box { margin-bottom: 10px; }
-  #chess-board { width: min(96vw, 512px); font-size: 0; border: 3px solid #111111; border-radius: 8px; box-shadow: 0 3px 0 #111111; margin: 6px auto; background: #111111; }
-  .chess-sq { width: 12.5%; height: calc(min(96vw, 512px) / 8); font-size: 22px; border: 1px solid #111111; padding: 0; vertical-align: top; box-sizing: border-box; position: relative; }
+  #chess-board { overflow: hidden; width: min(96vw, 512px); font-size: 0; border: 3px solid #111111; border-radius: 8px; box-shadow: 0 3px 0 #111111; margin: 6px auto; background: #111111; }
+  .chess-sq { display: block; float: left; margin: 0; width: 12.5%; height: calc(min(96vw, 512px) / 8); font-size: 22px; border: 1px solid #111111; padding: 0; vertical-align: top; box-sizing: border-box; position: relative; }
   .chess-sq.light { background: #f0dcb4; }
   .chess-sq.dark { background: #b58863; }
   .chess-sq.sel { outline: none; box-shadow: inset 0 0 0 3px #e8b923; }
