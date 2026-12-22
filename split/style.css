@@ -616,9 +616,9 @@
     z-index: 40;
     text-align: left;
   }
-  #online-panel .online-row { margin: 8px 0; }
-  #online-panel .on-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #111111; margin-right: 6px; }
-  #online-panel .on-name { background: none; border: none; padding: 0; margin: 0; width: auto; font-size: 14px; text-align: left; cursor: pointer; color: #111111; text-decoration: underline; font-family: inherit; }
+  #online-panel .online-row { margin: 8px 0; display: flex; align-items: flex-start; }
+  #online-panel .on-dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: #111111; margin: 4px 6px 0 0; }
+  #online-panel .on-name { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; background: none; border: none; padding: 0; margin: 0; width: auto; font-size: 14px; text-align: left; cursor: pointer; color: #111111; text-decoration: underline; font-family: inherit; }
   @media (max-width: 920px) {
     #online-panel { position: static; width: auto; border-left: none; border-top: 3px solid #111111; margin-top: 16px; }
   }

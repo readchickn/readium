@@ -1494,8 +1494,8 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
       })(btns[i]);
     }
   })();
-  document.getElementById("log-back-btn").onclick = goHome;
-  document.getElementById("log-back-btn-top").onclick = goHome;
+  document.getElementById("log-back-btn").onclick = function () { showScreen("apps-screen"); };
+  document.getElementById("log-back-btn-top").onclick = function () { showScreen("apps-screen"); };
   document.getElementById("gm-bot-btn").onclick = function () { if (gmGame === "ttt") { startBotGame(); } else if (gmGame === "c4") { startC4Bot(); } else if (gmGame === "chess") { startChessBot(); } };
   document.getElementById("gm-host-btn").onclick = function () { if (gmGame === "ttt") { hostGame(); } else if (gmGame === "c4") { hostC4Game(); } else if (gmGame === "chess") { hostChessGame(); } else if (gmGame === "pic") { hostPicGame(); } };
   document.getElementById("gm-back-btn").onclick = enterGames;

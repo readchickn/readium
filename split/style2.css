@@ -396,13 +396,14 @@
         toggle stays tappable to close it. It never stacks on top and
         never pushes the chat down. */
   #chat-screen.side { flex-direction: column; }
+  #chat-screen.side { flex-direction: row; }
   #chat-screen.side #chat-sidebar {
-    position: absolute; left: 0; top: 66px; bottom: 0; z-index: 30;
-    width: 250px; max-width: 82%; max-height: none;
-    margin: 0; padding: 8px; box-sizing: border-box;
-    overflow-y: auto; background: #ffffff;
-    box-shadow: 4px 4px 0 currentColor;
+    position: static; flex: 0 0 180px; width: 180px; max-width: 42%;
+    max-height: none; margin: 0 8px 0 0; padding: 8px;
+    box-sizing: border-box; overflow-y: auto; background: #ffffff;
+    box-shadow: none;
   }
+  #chat-screen.side .chat-nav { flex-wrap: wrap; }
   body.dark #chat-screen.side #chat-sidebar { background: #111111; }
   #chat-screen.side #chat-sidebar button {
     display: block; width: 100%; box-sizing: border-box;
