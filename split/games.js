@@ -1207,6 +1207,8 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
   var cookieCookies = 0;
   var cookieBest = 0; // most cookies ever held (2026-11-25, suggestion #74): this is what the leaderboard ranks, so spending cookies or opening the game on a fresh device can no longer wipe your progress
   var cookieBestLoaded = false; // server best known yet — the sync waits for it
+  var cookieLoadedUid = null; // uid whose server save has been merged (2026-12-22 account save)
+  var cookieLocalAt = 0; // when local progress last changed; newer state wins on merge
   var cookieUps = { f1: 0, f2: 0, f3: 0, f4: 0, f5: 0, f6: 0, baker: 0, bakery: 0, factory: 0, mine: 0, portal: 0, m1: 0, m2: 0, lucky: 0 };
   var cookieLastSync = 0;
   var cookieTickTimer = null;
@@ -1247,17 +1249,21 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
     try { cookieClicks = parseInt(lsGet("readium_cookie_clicks") || "0", 10) || 0; } catch (e) { cookieClicks = 0; }
     try { cookieCookies = parseInt(lsGet("readium_cookie_cookies") || "0", 10) || 0; } catch (e) { cookieCookies = 0; }
     try { cookieBest = parseInt(lsGet("readium_cookie_best") || "0", 10) || 0; } catch (e) { cookieBest = 0; }
+    try { cookieLocalAt = parseInt(lsGet("readium_cookie_updated") || "0", 10) || 0; } catch (e) { cookieLocalAt = 0; }
+    for (var k0 in cookieUps) { cookieUps[k0] = 0; }
     try {
       var u = JSON.parse(lsGet("readium_cookie_ups") || "{}");
-      for (var k in cookieUps) { if (typeof u[k] === "number") { cookieUps[k] = u[k]; } }
+      for (var k in cookieUps) { if (typeof u[k] === "number" && u[k] > 0) { cookieUps[k] = Math.floor(u[k]); } }
     } catch (e) {}
   }
-  function cookieSave() {
+  function cookieSave(touch) {
+    if (touch !== false) { cookieLocalAt = Date.now(); }
     try {
       lsSet("readium_cookie_clicks", String(cookieClicks));
       lsSet("readium_cookie_cookies", String(cookieCookies));
       lsSet("readium_cookie_best", String(cookieBest));
       lsSet("readium_cookie_ups", JSON.stringify(cookieUps));
+      lsSet("readium_cookie_updated", String(cookieLocalAt));
     } catch (e) {}
   }
   function cookieRender() {
@@ -1290,6 +1296,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
             cookieUps[up.id] = (cookieUps[up.id] || 0) + 1;
             cookieSave();
             cookieRender();
+            cookieSync(true);
             flashNotice("bought " + up.name + "!");
           };
         })(u, cost);
@@ -1301,11 +1308,11 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
   function cookieSync(force) {
     var uid = myUid();
     if (!uid) { return; }
-    if (!cookieBestLoaded) { return; } // don't sync until the server best is known — a fresh 0 must never overwrite a big saved score
+    if (cookieLoadedUid !== uid) { return; } // don't sync until THIS account's server save is merged — a fresh 0 must never overwrite saved progress
     var now = Date.now();
     if (!force && now - cookieLastSync < 5000) { return; }
     cookieLastSync = now;
-    try { db.ref("cookieScores/" + uid).set({ name: displayName(), clicks: cookieClicks, cookies: cookieCookies, best: cookieBest, at: now }); } catch (e) {}
+    try { db.ref("cookieScores/" + uid).set({ name: displayName(), clicks: cookieClicks, cookies: cookieCookies, best: cookieBest, ups: cookieUps, at: cookieLocalAt || now }); } catch (e) {}
   }
   function cookieDoClick() {
     var gain = cookiePerClick();
@@ -1390,22 +1397,49 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
     // cookies) wiped a big saved score. The balance itself is never
     // raised from the server (spending cookies is a real drop) — only
     // the best and the click count are merged up.
-    if (!cookieBestLoaded) {
-      var _cu = myUid();
-      if (!_cu) { cookieBestLoaded = true; }
-      else {
-        try {
-          db.ref("cookieScores/" + _cu).once("value", function (snap) {
-            var r = snap.val() || {};
-            var sb = (typeof r.best === "number") ? r.best : ((typeof r.cookies === "number") ? r.cookies : 0);
-            if (sb > cookieBest) { cookieBest = sb; }
-            if ((typeof r.clicks === "number") && r.clicks > cookieClicks) { cookieClicks = r.clicks; }
-            cookieBestLoaded = true;
-            cookieSave();
-            cookieRender();
-          }, function () { cookieBestLoaded = true; });
-        } catch (e) { cookieBestLoaded = true; }
-      }
+    var _cu = myUid();
+    if (!_cu) { cookieLoadedUid = ""; cookieBestLoaded = true; }
+    else if (cookieLoadedUid !== _cu) {
+      var _startAt = cookieLocalAt;
+      try {
+        db.ref("cookieScores/" + _cu).once("value", function (snap) {
+          if (myUid() !== _cu) { return; } // account switched mid-load; next enter merges the right save
+          var r = snap.val() || {};
+          var sb = (typeof r.best === "number") ? r.best : ((typeof r.cookies === "number") ? r.cookies : 0);
+          if (sb > cookieBest) { cookieBest = sb; }
+          if ((typeof r.clicks === "number") && r.clicks > cookieClicks) { cookieClicks = r.clicks; }
+          // upgrades only ever grow, so merging by max can never lose one
+          if (r.ups && typeof r.ups === "object") {
+            for (var k in cookieUps) {
+              if (typeof r.ups[k] === "number" && r.ups[k] > cookieUps[k]) { cookieUps[k] = Math.floor(r.ups[k]); }
+            }
+          }
+          var serverAt = (typeof r.at === "number") ? r.at : 0;
+          var localChangedDuringLoad = cookieLocalAt !== _startAt;
+          if ((typeof r.cookies === "number") && !localChangedDuringLoad &&
+              (cookieLocalAt === 0 || serverAt > cookieLocalAt)) {
+            // no local save (fresh/cleared device) or server is newer
+            // (played on another device): restore the balance too.
+            // Legacy saves have no ups/at — cookies still restore when
+            // local is empty, which is the reported reset.
+            cookieCookies = r.cookies;
+            if (serverAt > cookieLocalAt) { cookieLocalAt = serverAt; }
+          }
+          if (!r.ups && _startAt === 0 && sb > cookieCookies) {
+            // already-reset legacy victim: old sync overwrote server
+            // cookies with the reset local total, only best survived.
+            // One-time recovery to best; the sync below writes ups/at,
+            // so clearing storage can't farm this twice.
+            cookieCookies = sb;
+          }
+          if (cookieCookies > cookieBest) { cookieBest = cookieCookies; }
+          cookieLoadedUid = _cu;
+          cookieBestLoaded = true;
+          cookieSave(false);
+          cookieRender();
+          cookieSync(true); // push merged state (incl. legacy ups) back up
+        }, function () { /* load failed: stay unloaded so sync can't overwrite the server save; retry next enter */ });
+      } catch (e) {}
     }
     cookieStopTimers();
     // auto-bakers tick while the game is open
@@ -1428,6 +1462,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
     if (cookieCookies > cookieBest) { cookieBest = cookieCookies; }
     cookieSave();
     cookieRender();
+    cookieSync(true);
     flashNotice("golden cookie! +" + bonus + "!");
     document.getElementById("golden-cookie").className = "hidden";
   };
