@@ -5,10 +5,12 @@
    skip / reverse / draw-two / wild / wild-draw-four included.
    Style: figma-token values (white, ink #111, secondary #555,
    muted #eee, border #ccc, Georgia titles, 44px+ targets, cards
-   2px border / 6px radius). Card colors also carry a letter label
-   (R/Y/G/B) so the game works on grayscale e-ink. ES5. */
+   2px border / 6px radius). Each color also has its own patterned
+   background (red diagonal stripes, yellow dots, green horizontal
+   bars, blue vertical columns, wild crosshatch) so cards are
+   tellable apart on grayscale e-ink without letter labels. ES5. */
   var CC_COLORS = ["red", "yellow", "green", "blue"];
-  var CC_LETTER = { red: "R", yellow: "Y", green: "G", blue: "B", wild: "W" };
+  var CC_PATTERN = { red: "stripes", yellow: "dots", green: "bars", blue: "columns", wild: "crosshatch" };
   var cc = null, ccTimer = null;
 
   function ccDeck() {
@@ -171,14 +173,16 @@
       "#clash-main .cc-table{border:2px solid #ccc;border-radius:6px;padding:16px;margin:8px 0;text-align:center;background:#fff}" +
       "#clash-main .cc-log{font-size:15px;line-height:1.5;color:#111;margin:8px 0;text-align:left}" +
       "#clash-main .cc-meta{font-size:13px;color:#555}" +
-      "#clash-main .cc-card{display:inline-block;width:72px;min-height:96px;margin:4px;padding:8px 2px;border:3px solid #111 !important;border-radius:8px !important;cursor:pointer;box-sizing:border-box;vertical-align:top;box-shadow:none !important}" +
-      "#clash-main .cc-card .cc-big{display:block;font:700 26px Georgia,serif;line-height:1.15}" +
-      "#clash-main .cc-card .cc-small{display:block;font:700 12px Arial,sans-serif;margin-top:4px}" +
-      "#clash-main .cc-red{background:#c0392b !important;color:#fff !important}" +
-      "#clash-main .cc-yellow{background:#f1c40f !important;color:#111 !important}" +
-      "#clash-main .cc-green{background:#27ae60 !important;color:#fff !important}" +
-      "#clash-main .cc-blue{background:#2471a3 !important;color:#fff !important}" +
-      "#clash-main .cc-wild{background:#111 !important;color:#fff !important}" +
+      "#clash-main .cc-card{display:inline-block;width:76px;min-height:104px;margin:4px;padding:10px 2px;border:3px solid #111 !important;border-radius:10px !important;cursor:pointer;box-sizing:border-box;vertical-align:top;box-shadow:none !important}" +
+      "#clash-main .cc-card .cc-big{display:block;width:48px;height:48px;margin:0 auto;border:2px solid #111;border-radius:50%;background:#fff;color:#111;font:700 24px/48px Georgia,serif;text-align:center}" +
+      "#clash-main .cc-card .cc-small{display:inline-block;margin-top:8px;padding:2px 8px;border-radius:999px;background:#fff;color:#111;font:700 12px Arial,sans-serif}" +
+      "#clash-main .cc-red{background:repeating-linear-gradient(45deg,#c0392b 0,#c0392b 10px,#7b241c 10px,#7b241c 20px) !important;color:#fff !important}" +
+      "#clash-main .cc-yellow{background-color:#f1c40f !important;background-image:radial-gradient(circle,#7d6608 3px,transparent 4px) !important;background-size:16px 16px !important;color:#111 !important}" +
+      "#clash-main .cc-green{background:repeating-linear-gradient(0deg,#27ae60 0,#27ae60 10px,#145a32 10px,#145a32 20px) !important;color:#fff !important}" +
+      "#clash-main .cc-blue{background:repeating-linear-gradient(90deg,#2471a3 0,#2471a3 10px,#154360 10px,#154360 20px) !important;color:#fff !important}" +
+      "#clash-main .cc-wild{background:repeating-linear-gradient(45deg,#111 0,#111 8px,#666 8px,#666 16px) !important;color:#fff !important}" +
+      "#clash-main .cc-swatch{display:inline-block;width:34px;height:22px;border:2px solid #111;border-radius:5px;vertical-align:middle;margin:0 4px}" +
+      "#clash-main .cc-legend{font-size:13px;color:#555;margin:8px 0;text-align:center}" +
       "#clash-main .cc-off{opacity:.35;cursor:default}" +
       "#clash-main .cc-top{width:88px;min-height:116px;cursor:default}" +
       "#clash-main .cc-btn{display:inline-block;min-height:48px;padding:12px 18px;margin:4px 6px 4px 0;border:2px solid #111 !important;border-radius:6px !important;background:#111 !important;color:#fff !important;font:700 15px Arial,sans-serif !important;box-shadow:none !important;cursor:pointer;width:auto !important}" +
@@ -195,7 +199,7 @@
       : card.kind === "skip" ? "⊘" : card.kind === "reverse" ? "⇄"
       : card.kind === "draw2" ? "+2" : card.kind === "wild" ? "★" : "+4";
     var small = document.createElement("span"); small.className = "cc-small";
-    small.textContent = CC_LETTER[card.color] + " · " + ccLabel(card);
+    small.textContent = card.kind === "num" ? CC_PATTERN[card.color] : ccLabel(card);
     b.appendChild(big); b.appendChild(small);
     if (onclick) { b.onclick = onclick; }
     return b;
@@ -218,9 +222,17 @@
     var top = cc.discard[cc.discard.length - 1];
     table.appendChild(ccCardEl(top, true, null, "cc-top"));
     var meta = document.createElement("p"); meta.className = "cc-meta";
-    meta.textContent = "color to match: " + cc.activeColor + " (" + CC_LETTER[cc.activeColor] +
+    meta.textContent = "color to match: " + cc.activeColor + " (" + CC_PATTERN[cc.activeColor] +
       ") · deck: " + cc.deck.length + " · direction: " + (cc.dir === 1 ? "forward" : "reversed");
     table.appendChild(meta);
+    var legend = document.createElement("p"); legend.className = "cc-legend";
+    for (i = 0; i < CC_COLORS.length; i++) {
+      var sw = document.createElement("span");
+      sw.className = "cc-swatch cc-" + CC_COLORS[i];
+      legend.appendChild(sw);
+      legend.appendChild(document.createTextNode(CC_COLORS[i] + " " + CC_PATTERN[CC_COLORS[i]] + "  "));
+    }
+    table.appendChild(legend);
     var log = document.createElement("p"); log.className = "cc-log"; log.textContent = cc.log;
     table.appendChild(log);
     main.appendChild(table);
@@ -241,7 +253,7 @@
         (function (col) {
           var cb = document.createElement("button");
           cb.className = "cc-btn cc-" + col;
-          cb.textContent = col + " (" + CC_LETTER[col] + ")";
+          cb.textContent = col + " (" + CC_PATTERN[col] + ")";
           cb.onclick = function () { ccHumanPlay(pickWildIdx, col); };
           pick.appendChild(cb);
         })(CC_COLORS[i]);
