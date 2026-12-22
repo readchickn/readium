@@ -2479,6 +2479,8 @@
   var dmSeenData = null;
   var dmOpenedAt = 0;
   var currentDmClearedAt = 0;
+  var dmClearLoaded = true;
+  var dmPendingMsgs = [];
   function isDmChat0(rp) { return (rp || "").indexOf("dms/") === 0; }
   var lastDmConvoData = null;
   var dmConvoFilter = "";
@@ -3076,7 +3078,7 @@
   document.getElementById("sn-dms").onclick = function () { enterDmScreen(); };
   document.getElementById("sn-games").onclick = function () { enterGames(); };
   document.getElementById("sn-apps").onclick = function () { showScreen("apps-screen"); };
-  document.getElementById("sn-settings").onclick = function () { enterSettings(); };
+  document.getElementById("sn-settings").onclick = function () { settingsReturn = "home"; enterSettings(); };
   updateSidebar();
 
   /* ---------- helpers ---------- */
@@ -3423,6 +3425,7 @@
       try { applyFontSize(); } catch (e2) {}
       try { updateSidebar(); } catch (e2) {}
       try { renderPinnedHome(); } catch (e2) {}
+      try { updateEnterToggle(); } catch (e2) {}
     } catch (e) {}
   }
   // backup a setting to Firebase cloud
@@ -4218,8 +4221,9 @@
     var bv = document.getElementById("set-enter-toggle-val"); if (bv) { bv.textContent = getSendOnEnter() ? "on" : "off"; }
   }
   document.getElementById("set-enter-toggle").onclick = function () {
-    try { localStorage.setItem("readium_sendOnEnter", getSendOnEnter() ? "0" : "1"); } catch (e) {}
-    backupSetting("readium_sendOnEnter", getSendOnEnter() ? "0" : "1");
+    var _nextEnter = getSendOnEnter() ? "0" : "1";
+    try { localStorage.setItem("readium_sendOnEnter", _nextEnter); } catch (e) {}
+    backupSetting("readium_sendOnEnter", _nextEnter);
     updateEnterToggle();
   };
   updateEnterToggle();
@@ -4302,7 +4306,7 @@
           else if (fn === "enterBoard") { enterBoard(); }
           else if (fn === "enterPolls") { enterPolls(); }
           else if (fn === "showLog") { showScreen("log-screen"); }
-          else if (fn === "enterSettings") { enterSettings(); }
+          else if (fn === "enterSettings") { settingsReturn = "home"; enterSettings(); }
           else if (fn === "enterChatbot") { enterChatbot(); }
           else if (fn === "enterGames") { enterGames(); }
           else if (fn === "enterEvent") { enterEvent(); }
@@ -4318,7 +4322,8 @@
     }
   }
   document.getElementById("settings-back-btn").onclick = function () {
-    if (settingsReturn === "home") { goHome(); }
+    if (settingsReturn === "apps") { showScreen("apps-screen"); }
+    else if (settingsReturn === "home") { goHome(); }
     else { enterProfile(); }
   };
 
@@ -6235,12 +6240,8 @@
             b.textContent = (rec.name || "?") + " \u2014 " + xpAmt + " xp";
             b.onclick = function () {
               document.getElementById("dash-xp-user").value = rec.name || "";
-              input.value = "";
-              // (2026-11-25, suggestion #67) the old code wiped the whole
-              // results list on tap, so the name just vanished with no
-              // trace of what was picked — keep the pick visible instead.
-              box.innerHTML = "<p>selected <b>" + escapeHtml(rec.name || "?") + "</b>.</p>";
-              flashNotice("selected " + (rec.name || "?"));
+              if (b.textContent.indexOf("selected") === -1) { b.textContent += " \u2014 selected"; }
+              flashNotice("selected " + (rec.name || "?") + " (filled in on give xp)");
             };
             var ab = document.createElement("button");
             ab.className = "mini secondary";
@@ -10328,7 +10329,7 @@ function lhWbInit() {
         askConfirm("Clear this chat? Old messages will be hidden for you. " + name + " keeps their copy.", function () {
           var at = Date.now();
           currentDmClearedAt = at;
-          db.ref("userDms/" + me + "/" + otherUid).update({ clearedAt: at });
+          db.ref("userDms/" + me + "/" + otherUid).update({ clearedAt: at }, function (e) { if (e) { flashNotice("couldn't save the clear - old messages may come back."); } });
           var mbox = document.getElementById("messages");
           if (mbox) { mbox.innerHTML = ""; }
           msgEls = {};
@@ -10371,6 +10372,8 @@ function lhWbInit() {
     currentRefPath = refPath;
     dmOpenedAt = Date.now();
     currentDmClearedAt = 0;
+    dmClearLoaded = !isDmChat0(refPath);
+    dmPendingMsgs = [];
     if (isDmChat0(refPath)) {
       (function (rp) {
         var other = dmOtherUid(rp.split("/")[1]);
@@ -10384,14 +10387,21 @@ function lhWbInit() {
               // drop anything already rendered from before the clear
               Object.keys(msgEls).forEach(function (k) {
                 var rec = msgEls[k];
-                if (rec && rec.msg && rec.msg.ts && rec.msg.ts <= cat) {
+                if (rec && rec.msg && (!rec.msg.ts || rec.msg.ts <= cat)) {
                   if (rec.wrap && rec.wrap.parentNode) { rec.wrap.parentNode.removeChild(rec.wrap); }
                   delete msgEls[k];
                 }
               });
             }
-          }, function () {});
-        }
+            dmClearLoaded = true;
+            var _pend = dmPendingMsgs; dmPendingMsgs = [];
+            _pend.forEach(function (pm) { try { renderMessage(pm[0], pm[1]); } catch (e) { try { renderMessageFallback(pm[0], pm[1]); } catch (e2) {} } });
+          }, function () {
+            dmClearLoaded = true;
+            var _pend2 = dmPendingMsgs; dmPendingMsgs = [];
+            _pend2.forEach(function (pm) { try { renderMessage(pm[0], pm[1]); } catch (e) { try { renderMessageFallback(pm[0], pm[1]); } catch (e2) {} } });
+          });
+        } else { dmClearLoaded = true; }
       })(refPath);
     }
     // report lives inside the DM menu now, so the standalone button stays hidden
@@ -10442,7 +10452,11 @@ function lhWbInit() {
       msgEls = {};
       messagesRef = db.ref(refPath);
       messagesQuery = messagesRef.limitToLast(50);
+      var _floorKey = null, _initialLoaded = false;
+      messagesQuery.once("value", function () { _initialLoaded = true; });
       messagesQuery.on("child_added", function (s2) {
+        if (!_floorKey) { _floorKey = s2.key; }
+        else if (_initialLoaded && s2.key < _floorKey) { return; }
         var mv = s2.val() || {};
         try { renderMessage(s2.key, mv); } catch (e) { try { renderMessageFallback(s2.key, mv); } catch (e2) {} }
         if (isDmChat && mv.uid && mv.uid !== myUid() && mv.ts && mv.ts > dmOpenedAt) {
@@ -10666,6 +10680,8 @@ function lhWbInit() {
      listener for the rest (2026-12-21 DM breakage) */
   function renderMessageFallback(pushId, m) {
     if (!m) { return; }
+    if (currentDmClearedAt && (!m.ts || m.ts <= currentDmClearedAt) &&
+        (currentRefPath || "").indexOf("dms/") === 0) { return; }
     if (msgEls[pushId]) {
       var _fw = msgEls[pushId].wrap;
       var _fb = document.getElementById("messages");
@@ -10705,7 +10721,8 @@ function lhWbInit() {
       delete msgEls[pushId];
     }
     // cleared DM: messages from before the clear stay hidden (2026-12-16)
-    if (currentDmClearedAt && m && m.ts && m.ts <= currentDmClearedAt &&
+    if (!dmClearLoaded && (currentRefPath || "").indexOf("dms/") === 0) { dmPendingMsgs.push([pushId, m]); return; }
+    if (currentDmClearedAt && m && (!m.ts || m.ts <= currentDmClearedAt) &&
         (currentRefPath || "").indexOf("dms/") === 0) { return; }
     // hidden for users I've blocked
     if (m && m.uid && myBlocks[m.uid]) { return; }
@@ -11226,7 +11243,7 @@ function lhWbInit() {
   };
   document.getElementById("send-btn").onclick = sendMessage;
   document.getElementById("msg-input").onkeydown = function (e) {
-    if (e.keyCode === 13 && !e.shiftKey) {
+    if ((e.keyCode === 13 || e.key === "Enter") && !e.shiftKey) {
       if (getSendOnEnter()) { e.preventDefault(); sendMessage(); }
       // if send-on-enter is off, let Enter create a new line naturally
     }
@@ -11567,7 +11584,7 @@ function lhWbInit() {
     hoodRenderFeed();
   };
   document.getElementById("hood-input").onkeydown = function (e) {
-    if (e.keyCode === 13 && !e.shiftKey) {
+    if ((e.keyCode === 13 || e.key === "Enter") && !e.shiftKey) {
       if (getSendOnEnter()) { e.preventDefault(); hoodPost(); }
     }
   };
@@ -12067,10 +12084,10 @@ function streakShowOnProfile(uid) {
       }, function () { box.innerHTML = "<p>couldn't load the xp log.</p>"; });
     } catch (e) { box.innerHTML = "<p>couldn't load the xp log.</p>"; }
   }
-function xpWinOnce(game) {
+function xpWinOnce(game, noXp) {
   if (gameXpGiven) { return; }
   gameXpGiven = true;
-  grantXp(10, "gamewin", 30000);
+  if (!noXp) { grantXp(10, "gamewin", 30000); }
   // record the win for this game's "most wins" board
   if (game && auth.currentUser) {
     try {
@@ -16085,8 +16102,10 @@ var GAMBLE_LAST_ROUND = 0; // 60s cooldown between new rounds (super-hard nerf: 
     if (!auth.currentUser) { flashNotice("sign in first!"); return false; }
     if (myXp < GAMBLE_BET) { flashNotice("not enough xp!"); return false; }
     if (doCooldown) {
+      try { GAMBLE_LAST_ROUND = Math.max(GAMBLE_LAST_ROUND, +lsGet("gamble_last") || 0); } catch (e) {}
       if (Date.now() - GAMBLE_LAST_ROUND < 60000) { flashNotice("slow down! wait 60 seconds between bets."); return false; }
       GAMBLE_LAST_ROUND = Date.now();
+      try { lsSet("gamble_last", String(GAMBLE_LAST_ROUND)); } catch (e) {}
     }
     return true;
   }
@@ -17909,7 +17928,7 @@ function alcRenderRecipes() {
         pvpRewarded[pvpBattleId] = 1;
         if (b.winner === myUid()) {
           try { changeXp(myUid(), 20, "won a critter battle"); } catch (e) {}
-          try { xpWinOnce("critter"); } catch (e) {}
+          try { xpWinOnce("critter", true); } catch (e) {}
         }
       }
       var w = document.createElement("p");
@@ -18376,7 +18395,7 @@ function alcRenderRecipes() {
       critterBackup();
       b.msg = "wild " + wild.name + " fainted! " + mine.name + " grew to Lv" + mine.lvl + "! +" + xpGain + " xp" + evoMsg;
       if (typeof changeXp === "function" && myUid()) { changeXp(myUid(), xpGain, "beat a wild critter"); }
-      xpWinOnce("critter");
+      xpWinOnce("critter", true);
       // heal a bit
       var _bWin = b;
       setTimeout(function () { if (critterBattle === _bWin) { critterBattle = null; critterRender(); } }, 1500);
@@ -20176,10 +20195,12 @@ function alcRenderRecipes() {
   document.getElementById("apps-board-btn").onclick = enterBoard;
   document.getElementById("apps-poll-btn").onclick = function () { enterPolls(); };
   document.getElementById("apps-log-btn").onclick = function () { showScreen("log-screen"); };
-  document.getElementById("apps-settings-btn").onclick = function () { settingsReturn = "home"; requireAuth(enterSettings); };
+  document.getElementById("apps-settings-btn").onclick = function () { settingsReturn = "apps"; requireAuth(enterSettings); };
 
-  document.getElementById("poll-back-btn").onclick = goHome;
-  document.getElementById("poll-back-btn-top").onclick = goHome;
+  document.getElementById("poll-back-btn").onclick = function () { showScreen("apps-screen"); };
+  document.getElementById("poll-back-btn-top").onclick = function () { showScreen("apps-screen"); };
+  document.getElementById("log-back-btn").onclick = function () { showScreen("apps-screen"); };
+  document.getElementById("log-back-btn-top").onclick = function () { showScreen("apps-screen"); };
   document.getElementById("poll-post-btn").onclick = function () {
     var q = document.getElementById("poll-q").value.replace(/^\s+|\s+$/g, "");
     var opts = [];
