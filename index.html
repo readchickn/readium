@@ -2167,7 +2167,7 @@ body.jan-frame-on{background:#e7e2d6 !important}
   <button id="tagline-edit-btn" class="mini secondary hidden">edit tagline</button>
   <button id="messages-btn">messages<span id="home-msg-badge" class="notif-badge hidden"></span></button>
   <button id="dec-btn" class="dec-btn">december event</button>
-  <button id="countdown-tile" class="hidden" style="width:98%;min-height:96px;"><span style="font-size:22px;letter-spacing:3px;">&#9734; something is coming &#9734;</span><br><span id="countdown-tile-line" style="font-size:30px;font-weight:bold;"></span></button>
+  <button id="countdown-tile" class="hidden" style="width:98%;min-height:96px;"><span style="font-size:22px;letter-spacing:3px;">&#9734; watch this space &#9734;</span><br><span id="countdown-tile-line" style="font-size:30px;font-weight:bold;"></span></button>
   <button id="jan-home-tile" class="hidden" onclick="enterJan()" style="width:98%;padding:0;overflow:hidden;" aria-label="January Event"><img id="jan-home-img" alt="January Event" style="display:block;width:100%;height:auto;"></button>
   <button id="games-btn" class="secondary">games</button>
   <button id="hood-btn" class="secondary">neighborhood</button>
@@ -2538,7 +2538,7 @@ body.jan-frame-on{background:#e7e2d6 !important}
             <div class="janfx-count-colon">:</div>
             <div class="janfx-count-unit"><strong class="janfx-count-num" id="countdown-mins">?</strong><span class="janfx-label janfx-count-name">minutes</span></div>
           </div>
-          <p class="janfx-count-end" id="countdown-line">something is coming.</p>
+          <p class="janfx-count-end" id="countdown-line">&#9734;</p>
         </div></div>
       </section>
       <p class="janfx-count-home"><button id="countdown-home-btn" class="janfx-btn2">home</button></p>
@@ -3664,7 +3664,7 @@ body.jan-frame-on{background:#e7e2d6 !important}
 </div>
 <div id="log-countdown-entry" class="hidden">
 <h2>dec 28, 2026</h2>
-    <p><b>the december event ends tonight</b> - santa's workshop closes at midnight tonight (dec 28). spend your candy canes while you can! after that... something is coming. watch the home page. &#9734;</p>
+    <p><b>the december event ends tonight</b> - santa's workshop closes at midnight tonight (dec 28). spend your candy canes while you can! &#9734;</p>
 </div>
 <h2>dec 19, 2026</h2>
     <p><b>security fixes</b> - usernames are now unique and locked to their owners, nobody can post pretending to be someone else, only the two people in a dm can write in it, and move-to-another-device codes are longer and harder to guess.</p>
@@ -5958,6 +5958,7 @@ body.jan-frame-on{background:#e7e2d6 !important}
     box.innerHTML = "";
     var pins = getPinnedApps();
     PINNABLE_APPS.forEach(function (app) {
+      if ((app.id === "jan" || app.id === "beta-jan") && typeof evtPhase === "function" && evtPhase() !== "jan" && !(typeof JAN_TEST !== "undefined" && JAN_TEST && EVT_SIM === null)) { return; }
       var row = document.createElement("div");
       row.style.cssText = "margin:8px 0;";
       var btn = document.createElement("button");
@@ -27653,9 +27654,9 @@ function alcRenderRecipes() {
     return "" + d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate());
   }
   var EVT_COUNTDOWN_LINES = {
-    "20261229": "the workshop is dark. something took the lights.",
-    "20261230": "the shadows are whispering. can you hear them?",
-    "20261231": "tonight, the sky holds its breath."
+    "20261229": "\u2606",
+    "20261230": "\u2606 \u2606",
+    "20261231": "\u2606 \u2606 \u2606"
   };
   function evtCountdownRender() {
     var big = document.getElementById("countdown-days");
@@ -27666,7 +27667,7 @@ function alcRenderRecipes() {
     var days = Math.floor(mins / 1440), hrs = Math.floor((mins % 1440) / 60),
         min = mins % 60;
     var line = document.getElementById("countdown-line");
-    if (line) { line.textContent = EVT_COUNTDOWN_LINES[evtCstDate()] || "something is coming."; }
+    if (line) { line.textContent = EVT_COUNTDOWN_LINES[evtCstDate()] || "\u2606"; }
     function pad2(n) { return (n < 10 ? "0" : "") + n; }
     big.textContent = pad2(days);
     document.getElementById("countdown-hours").textContent = pad2(hrs);
@@ -27733,7 +27734,7 @@ function alcRenderRecipes() {
     show("log-jan-entry", phase === "jan" || betaDefault);
     var tag = document.getElementById("home-tagline");
     if (tag && /december event is LIVE/i.test(tag.textContent)) {
-      if (phase === "countdown") { tag.textContent = "something is coming... \u2606 -chickn"; }
+      if (phase === "countdown") { tag.textContent = "watch this space \u2606 -chickn"; }
       else if (phase === "jan") { tag.textContent = "the january event is LIVE!!! \u2605 -chickn"; }
       else if (phase === "after") { tag.textContent = "welcome to readium! -chickn (the founder)"; }
     }
