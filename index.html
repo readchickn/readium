@@ -91,7 +91,7 @@
 <div id="apps-screen" class="hidden">
   <p class="eyebrow apps-eyebrow">all apps</p>
   <h1>all apps</h1>
-  <div id="apps-grid"><button id="apps-suggest-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9998;</span>suggestions</button><button id="apps-store-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9733;</span>store</button><button id="apps-pet-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9825;</span>my pet</button><button id="apps-board-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9813;</span>leaderboard</button><button id="apps-poll-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9638;</span>polls <span id="poll-dot2" class="dot hidden"></span></button><button id="apps-log-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9776;</span>changelog</button><button id="apps-settings-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9670;</span>settings</button><button id="apps-chatbot-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10022;</span>assistant</button><button id="apps-muse-btn" class="secondary hidden"><span class="app-ico" aria-hidden="true">&#9790;</span>muse</button><button id="apps-mhapply-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10010;</span>apply to be a mod!</button><button id="apps-poxel-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9632;</span>poxel</button><button id="apps-lifehub-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9728;</span>lifestyle</button><button id="apps-pinterest-btn" class="secondary"><span class="app-ico" aria-hidden="true">P</span>pinterest</button><button id="apps-docs-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9636;</span>docs</button><button id="apps-ai-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10022;</span>ai assistant</button><button id="apps-flip-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9635;</span>flipbook</button><button id="apps-fullscreen-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#8599;</span>full screen</button><button id="apps-donate-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9829;</span>support readium</button><button id="apps-blog-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9645;</span>chickn's blog</button><button id="apps-jan-btn" class="secondary hidden" onclick="enterJan()"><span class="app-ico"><img id="jan-apps-ico" alt="january event star" style="width:30px;height:30px;vertical-align:middle;"></span>january event</button></div><button id="apps-back-btn" class="secondary">back</button>
+  <div id="apps-grid"><button id="apps-suggest-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9998;</span>suggestions</button><button id="apps-store-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9733;</span>store</button><button id="apps-pet-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9825;</span>my pet</button><button id="apps-board-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9813;</span>leaderboard</button><button id="apps-poll-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9638;</span>polls <span id="poll-dot2" class="dot hidden"></span></button><button id="apps-log-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9776;</span>changelog</button><button id="apps-settings-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9670;</span>settings</button><button id="apps-chatbot-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10022;</span>assistant</button><button id="apps-muse-btn" class="secondary hidden"><span class="app-ico" aria-hidden="true">&#9790;</span>muse</button><button id="apps-mhapply-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10010;</span>apply to be a mod!</button><button id="apps-poxel-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9632;</span>poxel</button><button id="apps-lifehub-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9728;</span>lifestyle</button><button id="apps-pinterest-btn" class="secondary"><span class="app-ico" aria-hidden="true">P</span>pinterest</button><button id="apps-docs-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9636;</span>docs</button><button id="apps-ai-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10022;</span>ai assistant</button><button id="apps-reddit-btn" class="secondary"><span class="app-ico" aria-hidden="true">r/</span>reddit +</button><button id="apps-maps-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9873;</span>maps +</button><button id="apps-flip-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9635;</span>flipbook</button><button id="apps-fullscreen-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#8599;</span>full screen</button><button id="apps-donate-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9829;</span>support readium</button><button id="apps-blog-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9645;</span>chickn's blog</button><button id="apps-jan-btn" class="secondary hidden" onclick="enterJan()"><span class="app-ico"><img id="jan-apps-ico" alt="january event star" style="width:30px;height:30px;vertical-align:middle;"></span>january event</button></div><button id="apps-back-btn" class="secondary">back</button>
   <button id="kindle-sites-btn" class="secondary">kindle sites</button>
   <div id="kindle-sites-wrap" style="display:none">
   <p style="font-size:16px">other spots made for kindle browsers:</p>
@@ -1292,6 +1292,26 @@
     <div class="doc-row"><button id="ai-send-btn" class="doc-btn">send</button></div>
     <p class="doc-note">messages go to an ai service to get a reply. do not share passwords or private info.</p>
   </div>
+</div>
+
+
+<!-- REDDIT -->
+<div id="reddit-screen" class="hidden">
+  <h1>reddit reader</h1>
+  <div class="doc-row"><button id="reddit-back-btn" class="doc-btn doc-btn2">&larr; back</button></div>
+  <p id="reddit-msg"></p>
+  <div id="reddit-main"></div>
+</div>
+
+<!-- MAPS -->
+<div id="maps-screen" class="hidden">
+  <h1>maps + directions</h1>
+  <div class="doc-row"><button id="maps-back-btn" class="doc-btn doc-btn2">&larr; back</button></div>
+  <div id="maps-form"><p><label>from<br><input id="maps-from" type="text" placeholder="city, address, or place" style="width:95%"></label></p>
+  <p><label>to<br><input id="maps-to" type="text" placeholder="city, address, or place" style="width:95%"></label></p>
+  <div class="doc-row"><button id="maps-car-btn" class="doc-btn doc-btn2">driving</button><button id="maps-foot-btn" class="doc-btn doc-btn2">walking</button><button id="maps-swap-btn" class="doc-btn doc-btn2">swap</button><button id="maps-go-btn" class="doc-btn">get directions</button></div>
+  </div><p id="maps-msg"></p>
+  <div id="maps-main"></div>
 </div>
 
 <!-- DOCS -->
@@ -2924,7 +2944,7 @@
     return u ? (u.displayName || "Reader") : "Reader";
   }
   function showScreen(id) {
-    var screens = ["home-screen", "msgs-screen", "mentions-screen", "hood-screen", "suggest-screen", "store-screen", "board-screen", "create-screen", "join-screen", "dm-screen", "dash-screen", "profile-screen", "settings-screen", "pfp-screen", "chat-screen", "games-screen", "gamemenu-screen", "life-screen", "trail-screen", "ttt-screen", "c4-screen", "chess-screen", "pic-screen", "gol-screen", "sol-screen", "log-screen", "poll-screen", "apps-screen", "muse-screen", "mhapply-screen", "chatbot-screen", "critter-screen", "critter-pvp-screen", "alc-screen", "gamble-screen", "gametitle-screen", "event-screen", "feast-screen", "dec-screen", "jan-screen", "donate-screen", "poxel-screen", "lifehub-screen", "pinterest-screen", "docs-screen", "ai-screen", "cookie-screen", "flipbook-screen", "snake-screen", "starfall-screen", "2048-screen", "pet-screen", "pet-room-screen", "outbreak-screen", "fishing-screen", "wyr-screen", "countdown-screen"];
+    var screens = ["home-screen", "msgs-screen", "mentions-screen", "hood-screen", "suggest-screen", "store-screen", "board-screen", "create-screen", "join-screen", "dm-screen", "dash-screen", "profile-screen", "settings-screen", "pfp-screen", "chat-screen", "games-screen", "gamemenu-screen", "life-screen", "trail-screen", "ttt-screen", "c4-screen", "chess-screen", "pic-screen", "gol-screen", "sol-screen", "log-screen", "poll-screen", "apps-screen", "muse-screen", "mhapply-screen", "chatbot-screen", "critter-screen", "critter-pvp-screen", "alc-screen", "gamble-screen", "gametitle-screen", "event-screen", "feast-screen", "dec-screen", "jan-screen", "donate-screen", "poxel-screen", "lifehub-screen", "pinterest-screen", "docs-screen", "ai-screen", "reddit-screen", "maps-screen", "cookie-screen", "flipbook-screen", "snake-screen", "starfall-screen", "2048-screen", "pet-screen", "pet-room-screen", "outbreak-screen", "fishing-screen", "wyr-screen", "countdown-screen"];
     for (var i = 0; i < screens.length; i++) {
       var el = document.getElementById(screens[i]);
       if (el) { var __fx = (screens[i] === "jan-screen" || screens[i] === "countdown-screen") ? "janfx-root" : ""; el.className = (screens[i] === id) ? __fx : (__fx ? __fx + " hidden" : "hidden"); }
@@ -5784,7 +5804,14 @@
   function grantClaimItem(c, done) {
     // give the bought item; done(true) on success. XP uses changeXp
     // (founders can write xp); beta sets users/<uid>/betaAccess.
-    if (c.item === "beta") {
+    if (c.item === "plus") {
+      var pref = db.ref("users/" + c.uid + "/plusUntil");
+      pref.once("value", function (psnap) {
+        var cur = psnap.val();
+        var base = (typeof cur === "number" && cur > Date.now()) ? cur : Date.now();
+        pref.set(base + 30 * 24 * 60 * 60 * 1000, function (err) { done(!err); });
+      }, function () { done(false); });
+    } else if (c.item === "beta") {
       db.ref("users/" + c.uid + "/betaAccess").set(true, function (err) { done(!err); });
     } else if (PAY_XP[c.item]) {
       changeXp(c.uid, PAY_XP[c.item], "bought " + PAY_XP[c.item] + " xp");
@@ -9180,6 +9207,72 @@ function lhWbInit() {
     showScreen("ai-screen"); splitMsg("ai-msg", "loading...");
     loadSplit("ai.js", function () { enterAi(); });
   }
+
+  /* ---------- readium+ gate (2026-12-21) ----------
+     Reddit + maps are Readium+ apps. Plus = users/<uid>/plusUntil
+     (ms epoch, founder-granted on Venmo claim approval, like
+     betaAccess). Founders pass automatically; mods do not. */
+  function plusLocked(appName, mainId, msgId, signedIn) {
+    var main = document.getElementById(mainId);
+    var msg = document.getElementById(msgId);
+    if (msg) { msg.textContent = ""; }
+    if (!main) { return; }
+    main.innerHTML = "";
+    var d = document.createElement("div");
+    d.style.cssText = "border:3px solid #111;padding:14px;margin:10px 0;text-align:center;background:#fff";
+    var h = document.createElement("h2"); h.textContent = "\u2605 readium+ \u2605";
+    d.appendChild(h);
+    var p = document.createElement("p"); p.style.fontSize = "16px";
+    p.textContent = appName + " is a readium+ app." +
+      (signedIn ? "" : " sign in first, then get readium+ to unlock it.");
+    d.appendChild(p);
+    var p2 = document.createElement("p"); p2.className = "doc-note";
+    p2.textContent = "readium+ unlocks the reddit reader and maps + directions for 30 days.";
+    d.appendChild(p2);
+    var b = document.createElement("button"); b.className = "doc-btn";
+    b.textContent = "get readium+ \u2014 $3/month";
+    b.onclick = function () { showScreen("donate-screen"); };
+    d.appendChild(b);
+    var p3 = document.createElement("p"); p3.className = "doc-note";
+    p3.textContent = "pay @readium on venmo, note \"your username plus\", then press \"I paid!\" \u2014 mia approves it and plus turns on.";
+    d.appendChild(p3);
+    main.appendChild(d);
+  }
+  function plusGate(appName, screenId, mainId, msgId, onOk) {
+    showScreen(screenId);
+    if (screenId === "maps-screen") {
+      var mf = document.getElementById("maps-form"); if (mf) { mf.className = "hidden"; }
+    }
+    var uid = myUid();
+    var ok = function () {
+      if (screenId === "maps-screen") {
+        var mf2 = document.getElementById("maps-form"); if (mf2) { mf2.className = ""; }
+      }
+      onOk();
+    };
+    if (uid && isFounderUid(uid)) { ok(); return; }
+    if (!uid) { plusLocked(appName, mainId, msgId, false); return; }
+    var msg = document.getElementById(msgId);
+    if (msg) { msg.textContent = "checking readium+..."; }
+    db.ref("users/" + uid + "/plusUntil").once("value", function (snap) {
+      var until = snap.val();
+      if (typeof until === "number" && until > Date.now()) { ok(); return; }
+      plusLocked(appName, mainId, msgId, true);
+    }, function () { plusLocked(appName, mainId, msgId, true); });
+  }
+  function enterReddit() {
+    plusGate("reddit reader", "reddit-screen", "reddit-main", "reddit-msg", function () {
+      splitMsg("reddit-msg", "loading reddit...");
+      loadSplit("reddit.js", function () { enterReddit(); });
+    });
+  }
+  function enterMaps() {
+    plusGate("maps + directions", "maps-screen", "maps-main", "maps-msg", function () {
+      var f = document.getElementById("maps-form"); if (f) { f.className = ""; }
+      splitMsg("maps-msg", "loading maps...");
+      loadSplit("maps.js", function () { enterMaps(); });
+    });
+  }
   function enterPinterest() {
     showScreen("pinterest-screen"); splitMsg("pin-app-msg", "loading pinterest...");
     loadSplit("pin.js", function () { enterPinterest(); });
@@ -9221,6 +9314,10 @@ function lhWbInit() {
     if (b2) { b2.onclick = function () { enterPinterest(); }; }
     var b3 = document.getElementById("apps-ai-btn");
     if (b3) { b3.onclick = function () { enterAi(); }; }
+    var b4 = document.getElementById("apps-reddit-btn");
+    if (b4) { b4.onclick = function () { enterReddit(); }; }
+    var b5 = document.getElementById("apps-maps-btn");
+    if (b5) { b5.onclick = function () { enterMaps(); }; }
     /* pinterest oauth return (?code=&state=): load pin.js so its
        pinHandleCallback() runs, same as before the split */
     var q = window.location.search || "";
@@ -18248,6 +18345,7 @@ function alcRenderRecipes() {
      checks the payment in the Venmo app and approves it in the mod
      dashboard — approving grants the item. */
   var PAY_ITEMS = [
+    { id: "plus", name: "Readium+ (1 month)", desc: "reddit reader + maps/directions", price: 3, note: "plus" },
     { id: "beta", name: "Beta access", desc: "unlock the beta test site", price: 2, note: "beta" },
     { id: "xp100", name: "100 XP", desc: "100 xp for your account", price: 1, note: "xp100" },
     { id: "xp350", name: "350 XP", desc: "350 xp for your account", price: 3, note: "xp350" },
