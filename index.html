@@ -145,15 +145,8 @@
   #life-screen #life-log p{border-bottom:1px solid #eee;padding:7px 0;margin:0}
   #life-screen #life-name-input{width:100%;margin:8px 0}
   #life-screen #life-start-btn{display:block;width:100%;min-height:56px}
-  /* ---- solitaire: bigger cards, full width ---- */
+  /* ---- solitaire: fixed-size cards (flex sizing broke Kindle) ---- */
   #sol-screen #sol-msg{border:2px solid #ccc;border-radius:10px;padding:10px 14px;min-height:24px;background:#fff}
-  #sol-screen #sol-top,#sol-screen #sol-tab{display:flex;gap:6px;width:100%}
-  #sol-screen #sol-top>div{flex:1 1 0;width:auto !important;height:92px !important}
-  #sol-screen #sol-top>div:nth-child(3){flex:0 0 14px}
-  #sol-screen #sol-tab>div{flex:1 1 0;width:auto !important;min-height:92px !important}
-  #sol-screen #sol-top>div>div,#sol-screen #sol-tab>div>div{width:100% !important;height:92px !important;
-    border-radius:10px !important}
-  #sol-screen #sol-tab>div>div+div{margin-top:-60px !important}
   #sol-screen #sol-new-btn,#sol-screen #sol-hint-btn,#sol-screen #sol-back-btn{min-height:54px}
   /* ---- fishing ---- */
   #fishing-screen #spot-pond,#fishing-screen #spot-river,#fishing-screen #spot-ocean{
@@ -190,22 +183,6 @@
   #critter-screen #critter-main>div>div{height:18px !important;border:2px solid #111 !important;
     border-radius:999px;overflow:hidden;background:#eee}
   #critter-pvp-screen #pvp-main>div{width:auto !important}
-  /* ---- alchemy: stack, elements as a grid (was a cramped side column) ---- */
-  #alc-screen>div{display:block !important}
-  #alc-screen>div>div{width:auto !important;border-left:0 !important;padding-left:0 !important}
-  #alc-screen .alc-box{width:104px !important;height:104px !important;border:3px solid #111 !important;
-    border-radius:14px !important;display:flex;align-items:center;justify-content:center;
-    font:700 17px Georgia,serif;background:#fff;text-align:center;padding:6px}
-  #alc-screen .alc-result{background:#111 !important;color:#fff !important}
-  #alc-screen #alc-mix-btn{min-width:46%;min-height:60px;font-size:20px !important;border-radius:12px !important}
-  #alc-screen #alc-clear-btn{min-width:46%;min-height:60px;border-radius:12px !important}
-  #alc-screen #alc-search{width:100% !important;min-height:52px;font-size:16px !important}
-  #alc-screen #alc-lib{display:flex;flex-wrap:wrap;gap:8px;max-height:none !important;overflow:visible !important}
-  #alc-screen #alc-lib button{flex:1 1 29%;min-height:52px;margin:0 !important;padding:10px 6px !important;
-    border:2px solid #ccc;border-radius:10px;background:#fff;color:#111;
-    font:700 15px Arial,sans-serif;cursor:pointer}
-  #alc-screen #alc-lib button.sel{background:#111;color:#fff;border-color:#111}
-  #alc-screen #alc-recipes{border:2px solid #111 !important;border-radius:10px;padding:14px !important}
 </style>
 </head>
 <body>
