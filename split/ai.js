@@ -1,7 +1,7 @@
 /* split/ai.js - ai assistant, lazy-loaded on open.
    Set AI_WORKER to the Cloudflare worker address (no trailing slash)
    once Mia/parent creates it; empty = coming soon panel. */
-  var AI_WORKER = "";
+  var AI_WORKER = "https://readium-ai.mshendrickson11.workers.dev";
   var aiBusy = false, aiHistory = null;
   function aiEl(id) { return document.getElementById(id); }
   function aiKey() { var u = myUid(); return "ai_chat_" + (u || "guest"); }
