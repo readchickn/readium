@@ -43,13 +43,49 @@
     var main = aiEl("ai-main"); if (!main) { return; }
     var r = aiEl("ai-remaining");
     if (!r) { r = document.createElement("p"); r.id = "ai-remaining"; r.className = "doc-note"; main.insertBefore(r, main.firstChild); }
+    var bar = aiEl("ai-usagebar"), fill = aiEl("ai-usagefill");
+    if (!bar) {
+      bar = document.createElement("div"); bar.id = "ai-usagebar";
+      fill = document.createElement("div"); fill.id = "ai-usagefill";
+      bar.appendChild(fill);
+      if (r.nextSibling) { main.insertBefore(bar, r.nextSibling); } else { main.appendChild(bar); }
+    }
     var own = aiByok();
     if (own) {
       r.textContent = "using your own " + AI_PROVIDERS[own.provider].label + " key — no daily limit.";
+      if (fill) { fill.style.width = "0%"; }
       return;
     }
     var left = Math.max(0, AI_DAILY_LIMIT - aiUsed());
     r.textContent = left + " of " + AI_DAILY_LIMIT + " ai messages left today.";
+    if (fill) { fill.style.width = Math.round(100 * aiUsed() / AI_DAILY_LIMIT) + "%"; }
+  }
+  /* figma-token restyle: grayscale e-ink, Georgia headings, 44px+ targets,
+     cards 2px border/6px radius. Translated values from the
+     Figma Make prototype, not Figma-generated code. */
+  function aiStyle() {
+    if (document.getElementById("ai-figma-style")) { return; }
+    var s = document.createElement("style"); s.id = "ai-figma-style";
+    s.textContent =
+      "#ai-screen{background:#fff;color:#111}" +
+      "#ai-screen h2{font:700 24px/1.25 Georgia,'Times New Roman',serif;color:#111;margin:12px 0 4px;text-align:left}" +
+      "#ai-msg{color:#555;font-size:13px}" +
+      "#ai-remaining{color:#555;font-size:13px;text-align:left;margin:8px 0 4px}" +
+      "#ai-usagebar{height:12px;border:2px solid #ccc;border-radius:6px;background:#eee;overflow:hidden;margin:0 0 10px}" +
+      "#ai-usagefill{height:100%;background:#111;width:0}" +
+      "#ai-history .ai-card{border:2px solid #ccc;border-radius:6px;padding:16px;margin:8px 0;text-align:left;background:#fff;color:#111;font-size:16px;line-height:1.5}" +
+      "#ai-history .ai-card.ai-user{background:#eee}" +
+      "#ai-history .ai-who{display:block;font-size:13px;color:#555;margin:0 0 6px}" +
+      "#ai-input{display:block;width:100%;min-height:48px;padding:10px 12px;border:2px solid #ccc;border-radius:6px;background:#fff;color:#111;font:400 16px Georgia,'Times New Roman',serif;box-sizing:border-box;margin:8px 0}" +
+      "#ai-send-btn{min-height:48px;padding:12px 20px;border:2px solid #111 !important;border-radius:6px !important;background:#111 !important;color:#fff !important;font:700 15px Arial,Helvetica,sans-serif !important;box-shadow:none !important;cursor:pointer}" +
+      "#ai-clear-btn,#ai-back-btn{min-height:44px;padding:10px 16px;border:2px solid #ccc !important;border-radius:999px !important;background:#fff !important;color:#111 !important;font:700 15px Arial,Helvetica,sans-serif !important;box-shadow:none !important;cursor:pointer}" +
+      "#ai-byok{border:2px solid #ccc;border-radius:6px;padding:16px;margin:12px 0;text-align:left;background:#fff}" +
+      "#ai-byok .ai-byok-title{font:700 20px/1.3 Georgia,'Times New Roman',serif;color:#111}" +
+      "#ai-byok select,#ai-byok input{display:block;width:100%;min-height:48px;padding:10px 12px;border:2px solid #ccc;border-radius:6px;background:#fff;color:#111;font-size:16px;box-sizing:border-box;margin:8px 0}" +
+      "#ai-byok .ai-btn{min-height:48px;padding:12px 16px;margin:0 8px 0 0;border:2px solid #111 !important;border-radius:6px !important;background:#111 !important;color:#fff !important;font:700 15px Arial,Helvetica,sans-serif !important;box-shadow:none !important;cursor:pointer}" +
+      "#ai-byok .ai-btn.ai-btn2{background:#fff !important;color:#111 !important;border-color:#ccc !important}" +
+      "#ai-soon .doc-note{color:#555;font-size:14px}";
+    document.head.appendChild(s);
   }
   function aiEl(id) { return document.getElementById(id); }
   function aiKey() { var u = myUid(); return "ai_chat_" + (u || "guest"); }
@@ -74,9 +110,8 @@
     }
     for (var i = 0; i < h.length; i++) {
       var d = document.createElement("div");
-      d.style.cssText = "border:2px solid #111;padding:8px;margin:6px 0;text-align:left;background:" +
-        (h[i].role === "user" ? "#e6e6e6" : "#fff");
-      var who = document.createElement("b");
+      d.className = "ai-card" + (h[i].role === "user" ? " ai-user" : "");
+      var who = document.createElement("b"); who.className = "ai-who";
       who.textContent = h[i].role === "user" ? "you: " : "assistant: ";
       d.appendChild(who);
       d.appendChild(document.createTextNode(censor(h[i].text || "")));
@@ -165,8 +200,8 @@
     var main = aiEl("ai-main"); if (!main || aiEl("ai-byok")) { aiByokRefresh(); return; }
     var wrap = document.createElement("div");
     wrap.id = "ai-byok";
-    wrap.style.cssText = "border:2px solid #111;padding:8px;margin:10px 0;text-align:left;";
-    var title = document.createElement("b");
+    wrap.className = "ai-byok-card";
+    var title = document.createElement("b"); title.className = "ai-byok-title";
     title.textContent = "use your own api key (optional)";
     wrap.appendChild(title);
     var note = document.createElement("p"); note.className = "doc-note";
@@ -187,16 +222,16 @@
     keyInp.id = "ai-byok-key"; keyInp.type = "password";
     keyInp.setAttribute("autocomplete", "off");
     keyInp.placeholder = "paste api key";
-    keyInp.style.cssText = "display:block;width:95%;margin:6px 0;";
+
     wrap.appendChild(keyInp);
     var modelInp = document.createElement("input");
     modelInp.id = "ai-byok-model"; modelInp.type = "text";
     modelInp.setAttribute("autocomplete", "off");
     modelInp.placeholder = "model (blank = default)";
-    modelInp.style.cssText = "display:block;width:95%;margin:6px 0;";
+
     wrap.appendChild(modelInp);
     var save = document.createElement("button");
-    save.className = "doc-btn doc-btn2"; save.textContent = "save key";
+    save.className = "ai-btn"; save.textContent = "save key";
     save.onclick = function () {
       var provider = sel.value, key = (keyInp.value || "").replace(/^\s+|\s+$/g, "");
       var model = (modelInp.value || "").replace(/^\s+|\s+$/g, "").slice(0, 80);
@@ -208,7 +243,7 @@
     };
     wrap.appendChild(save);
     var clear = document.createElement("button");
-    clear.className = "doc-btn doc-btn2"; clear.textContent = "clear key";
+    clear.className = "ai-btn ai-btn2"; clear.textContent = "clear key";
     clear.onclick = function () {
       aiByokClear();
       keyInp.value = ""; modelInp.value = "";
@@ -236,6 +271,7 @@
     }
   }
   function enterAi() {
+    aiStyle();
     showScreen("ai-screen");
     var soon = aiEl("ai-soon"), main = aiEl("ai-main");
     if (!myUid()) {

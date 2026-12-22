@@ -6,6 +6,33 @@
   // if the pinterest widget script runs but renders nothing (kindle often
   // shows a blank box), say so plainly and offer the working link instead.
   // (2026-11-25, suggestion #20)
+  /* figma-token restyle: grayscale e-ink, Georgia headings, 44px+ targets,
+     cards 2px border/6px radius. Translated values from the
+     Figma Make prototype, not Figma-generated code. */
+  function pinStyle() {
+    if (document.getElementById("pin-figma-style")) { return; }
+    var s = document.createElement("style"); s.id = "pin-figma-style";
+    s.textContent =
+      "#pinterest-screen{background:#fff;color:#111}" +
+      "#pinterest-screen h2{font:700 24px/1.25 Georgia,'Times New Roman',serif;color:#111;margin:12px 0 4px;text-align:left}" +
+      "#pinterest-screen h3{font:700 20px/1.3 Georgia,'Times New Roman',serif;color:#111;margin:16px 0 8px;text-align:left}" +
+      "#pin-msg,#pin-app-msg{color:#555;font-size:13px}" +
+      "#pinterest-screen .pin-btn{min-height:48px;padding:12px 16px;border:2px solid #111 !important;border-radius:6px !important;background:#111 !important;color:#fff !important;font:700 15px Arial,Helvetica,sans-serif !important;box-shadow:none !important;cursor:pointer}" +
+      "#pinterest-screen .pin-btn2{background:#fff !important;color:#111 !important;border-color:#ccc !important}" +
+      "#pinterest-screen .pin-tab-on{background:#111 !important;color:#fff !important;border-color:#111 !important}" +
+      "#pinterest-screen input{display:block;width:100%;min-height:48px;padding:10px 12px;border:2px solid #ccc;border-radius:6px;background:#fff;color:#111;font:400 16px Georgia,'Times New Roman',serif;box-sizing:border-box;margin:8px 0}" +
+      "#pinterest-screen .pin-card{float:left;width:50%;padding:4px;box-sizing:border-box}" +
+      "#pinterest-screen .pin-card-in{border:2px solid #ccc;border-radius:6px;padding:8px;background:#fff;cursor:pointer;box-sizing:border-box}" +
+      "#pinterest-screen .pin-card-in img{display:block;width:100%;height:auto;border-radius:4px}" +
+      "#pinterest-screen .pin-card-t{font:700 15px/1.35 Georgia,'Times New Roman',serif;color:#111;text-align:left;margin:8px 0 0}" +
+      "#pinterest-screen .pin-card-s{font-size:13px;color:#555;text-align:left;margin:4px 0 0}" +
+      "#pinterest-screen .pin-note{color:#555;font-size:14px;padding:16px 0}" +
+      "#pin-detail-title{font:700 24px/1.25 Georgia,'Times New Roman',serif;color:#111;text-align:left}" +
+      "#pin-detail-desc{font-size:16px;line-height:1.5;color:#111;text-align:left}" +
+      "#pin-detail-img{max-width:100%;border:2px solid #ccc;border-radius:6px}" +
+      "#pinterest-back-btn{min-height:44px;padding:10px 16px;border:2px solid #ccc !important;border-radius:999px !important;background:#fff !important;color:#111 !important;font:700 15px Arial,Helvetica,sans-serif !important;box-shadow:none !important;cursor:pointer}";
+    document.head.appendChild(s);
+  }
   function pinCheckEmbed(box) {
     setTimeout(function () {
       if (!box || box.querySelector("iframe")) { return; }
@@ -55,6 +82,7 @@
     } else { msg.textContent = "pinterest is still loading — tap 'show it' again or use 'open on pinterest'."; }
   }
   function enterPinterest() {
+    pinStyle();
     showScreen("pinterest-screen");
     var pfb = document.getElementById("pin-full-btn");
     if (pfb) { pfb.textContent = "full screen"; }
