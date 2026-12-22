@@ -32,6 +32,13 @@
 
 
 
+<style id="notifbox-fix">
+  /* empty notification badge must never render a white box */
+  .notif-badge.hidden, #messages-btn .notif-badge.hidden {
+    display: none !important; border: 0 !important;
+    background: transparent !important;
+  }
+</style>
 </head>
 <body>
 <div id="notif-wrap"></div>
@@ -3962,10 +3969,10 @@
     if (!el) { return; }
     if (n > 0) {
       el.textContent = n > 99 ? "99+" : String(n);
-      el.className = "notif-badge";
+      el.className = "notif-badge"; el.style.display = "";
     } else {
       el.textContent = "";
-      el.className = "notif-badge hidden";
+      el.className = "notif-badge hidden"; el.style.display = "none";
     }
   }
   function updateNotifBadges() {
