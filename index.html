@@ -208,6 +208,7 @@
   </div>
   <img id="home-logo" src="christmas-logo.gif" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
   <div class="logo-bar" style="display:none"></div>
+  <p id="season-strip" style="font-size:16px;margin:2px 0"></p><!-- batch3-season-strip -->
   <p class="subtext" id="home-tagline">December event is LIVE!!! -chickn</p>
   <p id="home-streak" style="font-size:16px"></p>
   <div id="daily-box" class="hidden" style="border:2px solid #191a17;padding:8px;margin:8px 0;text-align:left;"></div><!-- batch2-home-daily -->
@@ -229,7 +230,7 @@
 <div id="apps-screen" class="hidden">
   <p class="eyebrow apps-eyebrow">all apps</p>
   <h1>all apps</h1>
-  <div id="apps-grid"><button id="apps-suggest-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9998;</span>suggestions</button><button id="apps-store-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9733;</span>store</button><button id="apps-pet-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9825;</span>my pet</button><button id="apps-board-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9813;</span>leaderboard</button><button id="apps-poll-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9638;</span>polls <span id="poll-dot2" class="dot hidden"></span></button><button id="apps-log-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9776;</span>changelog</button><button id="apps-settings-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9670;</span>settings</button><button id="apps-chatbot-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10022;</span>assistant</button><button id="apps-muse-btn" class="secondary hidden"><span class="app-ico" aria-hidden="true">&#9790;</span>muse</button><button id="apps-mhapply-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10010;</span>apply to be a mod!</button><button id="apps-poxel-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9632;</span>poxel</button><button id="apps-lifehub-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9728;</span>lifestyle</button><button id="apps-pinterest-btn" class="secondary"><span class="app-ico" aria-hidden="true">P</span>pinterest</button><button id="apps-docs-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9636;</span>docs</button><button id="apps-ai-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10022;</span>ai assistant</button><button id="apps-reddit-btn" class="secondary"><span class="app-ico" aria-hidden="true">r/</span>reddit +</button><button id="apps-maps-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9873;</span>maps +</button><button id="apps-wiki-btn" class="secondary"><span class="app-ico" aria-hidden="true">W</span>wikipedia</button><button id="apps-flip-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9635;</span>flipbook</button><button id="apps-fullscreen-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#8599;</span>full screen</button><button id="apps-donate-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9829;</span>support readium</button><button id="apps-blog-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9645;</span>chickn's blog</button><button id="apps-jan-btn" class="secondary hidden" onclick="enterJan()"><span class="app-ico"><img id="jan-apps-ico" alt="january event star" style="width:30px;height:30px;vertical-align:middle;"></span>january event</button></div><button id="apps-back-btn" class="secondary">back</button>
+  <div id="apps-grid"><button id="apps-suggest-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9998;</span>suggestions</button><button id="apps-store-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9733;</span>store</button><button id="apps-pet-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9825;</span>my pet</button><button id="apps-board-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9813;</span>leaderboard</button><button id="apps-poll-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9638;</span>polls <span id="poll-dot2" class="dot hidden"></span></button><button id="apps-log-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9776;</span>changelog</button><button id="apps-settings-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9670;</span>settings</button><button id="apps-chatbot-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10022;</span>assistant</button><button id="apps-muse-btn" class="secondary hidden"><span class="app-ico" aria-hidden="true">&#9790;</span>muse</button><button id="apps-mhapply-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10010;</span>apply to be a mod!</button><button id="apps-poxel-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9632;</span>poxel</button><button id="apps-lifehub-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9728;</span>lifestyle</button><button id="apps-pinterest-btn" class="secondary"><span class="app-ico" aria-hidden="true">P</span>pinterest</button><button id="apps-docs-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9636;</span>docs</button><button id="apps-ai-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10022;</span>ai assistant</button><button id="apps-reddit-btn" class="secondary"><span class="app-ico" aria-hidden="true">r/</span>reddit +</button><button id="apps-maps-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9873;</span>maps +</button><button id="apps-wiki-btn" class="secondary"><span class="app-ico" aria-hidden="true">W</span>wikipedia</button><button id="apps-flip-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9635;</span>flipbook</button><button id="apps-fullscreen-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#8599;</span>full screen</button><!-- batch3-apps-btns --><button id="apps-poems-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9997;</span>poems + stories</button><button id="apps-invite-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9993;</span>invite friends</button><button id="apps-donate-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9829;</span>support readium</button><button id="apps-blog-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9645;</span>chickn's blog</button><button id="apps-jan-btn" class="secondary hidden" onclick="enterJan()"><span class="app-ico"><img id="jan-apps-ico" alt="january event star" style="width:30px;height:30px;vertical-align:middle;"></span>january event</button></div><button id="apps-back-btn" class="secondary">back</button>
   <button id="kindle-sites-btn" class="secondary">kindle sites</button>
   <div id="kindle-sites-wrap" style="display:none">
   <p style="font-size:16px">other spots made for kindle browsers:</p>
@@ -258,6 +259,11 @@
     <p id="donate-claim-msg" style="font-size:16px"></p>
   </div>
   <p id="donate-msg" style="font-size:16px"></p>
+  <h2>just donate</h2><!-- batch3-donate-ui -->
+  <p style="font-size:16px">no item, just support. pay <b>@readium</b> on venmo, note "donate".</p>
+  <button id="donate-1-btn" class="secondary">donate $1</button>
+  <button id="donate-3-btn" class="secondary">donate $3</button>
+  <button id="donate-5-btn" class="secondary">donate $5</button>
   <button id="donate-back-btn" class="secondary">back</button>
 </div>
 
@@ -308,6 +314,13 @@
     <div id="error"></div>
     <button id="login-btn">Log in</button>
     <button id="signup-btn" class="secondary">Create account</button>
+    <button id="forgot-btn" class="secondary">forgot password?</button>
+    <div id="forgot-box" class="hidden"><!-- batch3-forgot-ui -->
+      <p style="font-size:15px">type your username above + the recovery email you saved in settings, and chickn will help you back in.</p>
+      <input id="forgot-email-input" type="email" maxlength="80" placeholder="recovery email" autocomplete="email">
+      <button id="forgot-send-btn" class="secondary">send help request</button>
+      <p id="forgot-msg" style="font-size:15px"></p>
+    </div>
     <button id="signin-close-btn" class="secondary">close</button>
   </div>
 </div>
@@ -898,7 +911,7 @@
   <textarea id="hood-input" maxlength="1000" placeholder="share something..." autocomplete="off" rows="2" style="resize:vertical"></textarea>
   <button id="hood-post-btn">post</button>
   <div id="hood-msg"></div>
-  <div style="margin-bottom:8px"><label for="hood-sort" style="font-size:15px">sort by: </label><select id="hood-sort"><option value="new">newest first</option><option value="old">oldest first</option></select></div>
+  <div style="margin-bottom:8px"><label for="hood-sort" style="font-size:15px">sort by: </label><select id="hood-sort"><option value="new">newest first</option><option value="old">oldest first</option><option value="comments">most comments</option></select><!-- batch3-hood-sort-ui --></div>
   <div id="hood-feed"><p>loading...</p></div>
   <button id="hood-home-btn" class="secondary">home</button>
 </div>
@@ -1014,7 +1027,7 @@
     <button class="mini secondary ban-dur sel" data-min="10">10 min</button><button class="mini secondary ban-dur" data-min="60">1 hour</button><button class="mini secondary ban-dur" data-min="1440">1 day</button><button class="mini secondary ban-dur" data-min="10080">1 week</button><button class="mini secondary ban-dur" data-min="0">forever</button>
   </div>
   <button id="ban-add-btn" class="secondary">ban user</button>
-  <input id="dash-bans-search" type="text" maxlength="20" placeholder="search banned users...">
+  <input id="dash-bans-search" type="text" maxlength="20" placeholder="search banned users..."><div style="margin:6px 0"><label for="dash-bans-sort" style="font-size:15px">sort by: </label><select id="dash-bans-sort"><option value="new">newest banned</option><option value="old">oldest banned</option><option value="long">longest left</option><option value="name">name</option></select></div><!-- batch3-bans-sort-ui -->
   <p id="dash-bans-count" style="font-size:15px"></p>
   <button id="dash-bans-toggle" class="secondary section-head">banned list +</button>
   <div id="dash-bans-wrap" class="hidden section-body"><div id="dash-bans"><p>loading...</p></div></div>
@@ -1131,6 +1144,10 @@
     <label for="new-pw-input">New password</label>
     <input id="new-pw-input" type="password" maxlength="64" autocomplete="new-password">
     <button id="change-pw-btn" class="secondary">change password</button>
+    <label for="recovery-email-input">Recovery email (for forgot password)</label><!-- batch3-recovery-ui -->
+    <input id="recovery-email-input" type="email" maxlength="80" placeholder="you@example.com" autocomplete="email">
+    <button id="recovery-save-btn" class="secondary">save recovery email</button>
+    <p id="recovery-msg" style="font-size:15px"></p>
     <div id="pw-msg"></div>
   </div>
   <button id="set-sec-links" class="secondary section-head">linked accounts +</button>
@@ -1594,7 +1611,7 @@
 <button id="g-tile-2048" class="tile"><img loading="lazy" class="g-logo-img" src="split/2048.png" alt="2048"></button>
 <button id="g-tile-outbreak" class="tile"><img loading="lazy" class="g-logo-img" src="split/outbreak.png" alt="outbreak"></button>
 <button id="g-tile-fishing" class="tile"><img loading="lazy" class="g-logo-img" src="split/img.png"></button>
-<button id="g-tile-clash" class="tile"><img loading="lazy" class="g-logo-img" src="split/uno.png" alt="card clash"></button>
+<!-- batch3-game-tiles --><button id="g-tile-yahtzee" class="tile"><span class="row-name">yahtzee</span><span class="row-sub">dice + scorecard</span></button><button id="g-tile-island" class="tile"><span class="row-name">island maker</span><span class="row-sub">build + share</span></button><button id="g-tile-clash" class="tile"><img loading="lazy" class="g-logo-img" src="split/uno.png" alt="card clash"></button>
 <button id="g-tile-wyr" class="tile"><img loading="lazy" class="g-logo-img" src="split/would-you-rather.jpg" alt="would you rather"></button>
   <h2>open games</h2>
   <div id="open-games"><p>loading...</p></div>
@@ -1749,6 +1766,44 @@
   <div id="winboard-starfall" style="margin-top:14px"></div>
   <button id="starfall-back-btn" class="secondary">back</button>
 </div>
+
+<!-- batch3-screens: yahtzee / island maker / poems -->
+<div id="yahtzee-screen" class="hidden">
+  <h1>yahtzee</h1>
+  <p style="font-size:16px">roll 5 dice, tap dice to hold them, 3 rolls a turn. tap a score row to score it. 13 turns!</p>
+  <div id="yz-dice" style="margin:10px 0"></div>
+  <p id="yz-msg" style="font-size:16px"></p>
+  <button id="yz-roll-btn">roll dice</button>
+  <button id="yz-new-btn" class="secondary">new game</button>
+  <div id="yz-card" style="margin:10px 0;text-align:left"></div>
+  <button id="yz-back-btn" class="secondary">back to games</button>
+</div>
+<div id="island-screen" class="hidden">
+  <h1>island maker</h1>
+  <p style="font-size:16px">tap a tool, then tap squares to build your island. it saves on this device.</p>
+  <div id="isl-tools" style="margin:8px 0"></div>
+  <div id="isl-grid" style="margin:8px 0;line-height:1"></div>
+  <p id="isl-msg" style="font-size:16px"></p>
+  <button id="isl-random-btn" class="secondary">random island</button>
+  <button id="isl-clear-btn" class="secondary">clear</button>
+  <button id="isl-share-btn" class="secondary">copy share code</button>
+  <div style="margin:8px 0"><input id="isl-code" type="text" placeholder="paste a share code" autocomplete="off" style="width:70%"><button id="isl-load-btn" class="secondary">load</button></div>
+  <button id="isl-back-btn" class="secondary">back to games</button>
+</div>
+<div id="poems-screen" class="hidden">
+  <h1>poems + stories</h1>
+  <p style="font-size:16px">write a poem or a tiny story. save it here, or post it to the neighborhood.</p>
+  <input id="poem-title" type="text" maxlength="60" placeholder="title" autocomplete="off">
+  <textarea id="poem-body" maxlength="900" rows="8" placeholder="write here..." autocomplete="off" style="width:96%"></textarea>
+  <div><button id="poem-save-btn">save</button>
+  <button id="poem-post-btn" class="secondary">post to neighborhood</button></div>
+  <p id="poem-msg" style="font-size:16px"></p>
+  <h2>my saved writing</h2>
+  <div id="poem-list" style="text-align:left"></div>
+  <button id="poem-back-btn" class="secondary">back to apps</button>
+</div>
+<!-- /batch3-screens -->
+
 <!-- POLLS -->
 <div id="poll-screen" class="hidden">
   <button id="poll-back-btn-top" class="secondary">back</button>
@@ -1763,6 +1818,7 @@
     <button id="poll-post-btn">post poll</button>
     <p id="poll-msg" style="font-size:16px"></p>
   </div>
+  <div style="margin-bottom:8px"><input id="poll-search" type="text" maxlength="60" placeholder="search polls..." autocomplete="off" style="width:55%"> <select id="poll-filter"><option value="all">all polls</option><option value="pinned">pinned</option><option value="mine">mine</option></select></div><!-- batch3-poll-filter-ui -->
   <div id="poll-list"><p>loading...</p></div>
   <button id="poll-back-btn" class="secondary">back</button>
 </div>
@@ -1781,6 +1837,12 @@
     <p><b>the december event ends tonight</b> - santa's workshop closes at midnight tonight (dec 28). spend your candy canes while you can! &#9734;</p>
 </div>
 <h2>dec 22, 2026</h2><!-- batch2-changelog -->
+    <p><b>yahtzee + island maker</b> - two new games! yahtzee dice with a full scorecard, and an island maker you can build and share with a code.<!-- batch3-changelog --></p>
+    <p><b>poems + stories</b> - new app to write poems and tiny stories, save them, and post them to the neighborhood.</p>
+    <p><b>chat while you play</b> - game screens have a chat button now, and chat has a back-to-game button.</p>
+    <p><b>more alchemy</b> - 37 new recipes to discover, plus a world map in outbreak that darkens as it spreads.</p>
+    <p><b>polls + neighborhood sort</b> - search polls, filter pinned/mine, and sort the neighborhood by most comments.</p>
+    <p><b>gambling</b> - bets up to 25 xp and a shorter 15 second pause.</p>
     <p><b>daily freebie + daily quests</b> - home now has a free daily claim (xp, plus candy canes while the december event runs) and three little daily quests that pay xp. both reset at midnight central time.</p>
     <p><b>close a dm</b> - the dm menu has "delete chat" to take a chat off your list. you can message them again anytime, and it pops back if they message you.</p>
     <p><b>pin to-do + timer to home</b> - in lifestyle, pin your to-do list or focus timer and they show right on home. the timer also got 5, 10 and 25 minute buttons.</p>
@@ -2014,13 +2076,13 @@
 
 <!-- GAMBLE -->
 <div id="gamble-screen" class="hidden">
-  <h1>play your luck <button class="mini secondary game-help-btn" data-help="bet your xp on coin flip, dice, slots, or blackjack! wins pay small xp bonuses now (super hard), losses take your whole bet away. bets are capped at 10 xp with a 60-second pause between rounds. coin flip and blackjack win +half your bet, dice wins +1x your bet, slots triples win +2x and 777 wins +4x (pairs pay nothing). the biggest winners and losers are behind the leaderboard button.">?</button></h1>
+  <h1>play your luck <button class="mini secondary game-help-btn" data-help="bet your xp on coin flip, dice, slots, or blackjack! wins pay small xp bonuses now (super hard), losses take your whole bet away. bets are capped at 25 xp with a 15-second pause between rounds. coin flip wins +1x your bet, dice wins +4x, blackjack +1x (natural +1.5x), slots pair +half, triples +2x and 777 wins +10x.<!-- batch3-gamble-help-text --> the biggest winners and losers are behind the leaderboard button.">?</button></h1>
   <p id="gamble-xp"></p>
   <p id="gamble-msg"></p>
   <h2>your bet</h2>
   <div id="gamble-betrow"></div>
   <div style="margin-top:8px">
-    <input id="gamble-custom-bet" type="number" min="1" max="10" placeholder="custom amount (max 10)..." style="width:140px">
+    <input id="gamble-custom-bet" type="number" min="1" max="25" placeholder="custom amount (max 25)..."<!-- batch3-gamble-custom --> style="width:140px">
     <button id="gamble-custom-btn" class="mini secondary">set bet</button>
   </div>
   <h2>coin flip</h2>
@@ -2117,6 +2179,7 @@
   <div id="life-start">
     <label for="life-name-input">your name</label>
     <input id="life-name-input" type="text" maxlength="16" placeholder="leave blank for random" autocomplete="off">
+    <p style="font-size:15px">earn xp as you live: +2 every 5 years, and a bonus when your life ends — longer lives and new ribbons pay more!</p><!-- batch3-life-incentive-note -->
     <button id="life-start-btn">start life</button>
     <button id="life-ribbons-start-btn" class="secondary">ribbons</button>
     <div id="life-ribbons-start" class="hidden"></div>
@@ -2408,6 +2471,7 @@
     <button id="pp-pet-btn" class="secondary hidden">my pet</button>
     <button id="pp-block-btn" class="secondary">block</button>
     <button id="pp-report-btn" class="secondary">report</button>
+    <button id="pp-reset-btn" class="secondary">reset bio/pfp (mod)</button><!-- batch3-profile-reset-ui -->
     <button id="pp-ban-btn" class="secondary hidden">ban</button>
     <div id="pp-ban-dur-row" class="hidden" style="margin:6px 0;"><button class="mini secondary ban-dur sel" data-min="10">10 min</button><button class="mini secondary ban-dur" data-min="60">1 hour</button><button class="mini secondary ban-dur" data-min="1440">1 day</button><button class="mini secondary ban-dur" data-min="10080">1 week</button><button class="mini secondary ban-dur" data-min="0">forever</button></div>
     <button id="pp-close-btn" class="secondary">close</button>
@@ -2650,7 +2714,27 @@
   function hasBannedWord(s) { return filterHit(s); }
   /* simple inline starring for the obvious cases */
   var BANNED_RE = new RegExp("\\b(" + BANNED.join("|") + ")\\b", "gi");
-  function censor(s) { return String(s).replace(BANNED_RE, "****"); }
+  function censor(s) { /* batch3-censor: exact words + leet/spaced bypass tokens */
+    var out = String(s).replace(BANNED_RE, "****");
+    out = out.replace(/[A-Za-z0-9@$!+][A-Za-z0-9@$!+._*-]{2,}/g, function (tok) {
+      var norms = [aggroNorm(tok), aggroNorm(tok.replace(/@/g, "u"))];
+      for (var i = 0; i < SAFE_NORM.length; i++) { if (SAFE_NORM[i] && norms[0] === SAFE_NORM[i]) { return tok; } }
+      for (var j = 0; j < BANNED_NORM.length; j++) {
+        var b = BANNED_NORM[j];
+        if (!b) { continue; }
+        for (var v = 0; v < norms.length; v++) {
+          if ((b.length >= 4 && norms[v].indexOf(b) !== -1) || norms[v] === b) { return "****"; }
+        }
+        if (tok.indexOf("*") !== -1 && b.length >= 4) {
+          var patSrc = leetReplace(tok).replace(/(.)\1+/g, "$1").replace(/[^a-z*]/g, "").replace(/\*/g, ".");
+          var pat = new RegExp("^" + patSrc + "$");
+          if (pat.test(b)) { return "****"; }
+        }
+      }
+      return tok;
+    });
+    return out;
+  }
   /* display-time username screening: dirty names show as readerXXXX instead */
   function cleanName(name, uid) {
     var nm = String(name == null ? "Reader" : name);
@@ -3121,7 +3205,7 @@
     return u ? (u.displayName || "Reader") : "Reader";
   }
   function showScreen(id) {
-    var screens = ["home-screen", "msgs-screen", "mentions-screen", "hood-screen", "suggest-screen", "store-screen", "board-screen", "create-screen", "join-screen", "dm-screen", "dash-screen", "profile-screen", "settings-screen", "pfp-screen", "chat-screen", "games-screen", "gamemenu-screen", "life-screen", "trail-screen", "ttt-screen", "c4-screen", "chess-screen", "pic-screen", "gol-screen", "sol-screen", "log-screen", "poll-screen", "apps-screen", "muse-screen", "mhapply-screen", "chatbot-screen", "critter-screen", "critter-pvp-screen", "alc-screen", "gamble-screen", "gametitle-screen", "event-screen", "feast-screen", "dec-screen", "jan-screen", "donate-screen", "poxel-screen", "lifehub-screen", "pinterest-screen", "docs-screen", "ai-screen", "reddit-screen", "maps-screen", "wiki-screen", "clash-screen", "cookie-screen", "flipbook-screen", "snake-screen", "starfall-screen", "2048-screen", "pet-screen", "pet-room-screen", "outbreak-screen", "fishing-screen", "wyr-screen", "countdown-screen"];
+    var screens = ["home-screen", "msgs-screen", "mentions-screen", "hood-screen", "suggest-screen", "store-screen", "board-screen", "create-screen", "join-screen", "dm-screen", "dash-screen", "profile-screen", "settings-screen", "pfp-screen", "chat-screen", "games-screen", "gamemenu-screen", "life-screen", "trail-screen", "ttt-screen", "c4-screen", "chess-screen", "pic-screen", "gol-screen", "sol-screen", "log-screen", "poll-screen", "apps-screen", "muse-screen", "mhapply-screen", "chatbot-screen", "critter-screen", "critter-pvp-screen", "alc-screen", "gamble-screen", "gametitle-screen", "event-screen", "feast-screen", "dec-screen", "jan-screen", "donate-screen", "poxel-screen", "lifehub-screen", "pinterest-screen", "docs-screen", "ai-screen", "reddit-screen", "maps-screen", "wiki-screen", "clash-screen", "cookie-screen", "flipbook-screen", "snake-screen", "starfall-screen", "2048-screen", "pet-screen", "pet-room-screen", "outbreak-screen", "fishing-screen", "wyr-screen", "countdown-screen", "yahtzee-screen", "island-screen", "poems-screen"] /* batch3-show-screens */;
     for (var i = 0; i < screens.length; i++) {
       var el = document.getElementById(screens[i]);
       if (el) { var __fx = (screens[i] === "jan-screen" || screens[i] === "countdown-screen") ? "janfx-root" : ""; el.className = (screens[i] === id) ? __fx : (__fx ? __fx + " hidden" : "hidden"); }
@@ -3832,6 +3916,7 @@
       showError("Usernames need 3-20 characters: letters, numbers, dots, dashes, underscores.");
       return;
     }
+    if (/chickn|readium|admin|moderator/.test(username.toLowerCase())) { showError("That name is reserved. Pick another!"); return; } /* batch3-reserved-names */
     if (hasBannedWord(username)) { showError("Pick a cleaner username."); return; }
     if (password.length < 6) { showError("Password must be at least 6 characters."); return; }
     auth.createUserWithEmailAndPassword(loginEmail(username), password)
@@ -6746,6 +6831,15 @@
     if (countEl) { countEl.textContent = shown.length + " of " + live.length + " banned"; }
     if (!live.length) { box.innerHTML = "<p>nobody banned</p>"; return; }
     if (!shown.length) { box.innerHTML = "<p>no banned users match that</p>"; return; }
+    var _bsEl = document.getElementById("dash-bans-sort"); /* batch3-bans-sort-logic */
+    var _bs = _bsEl ? _bsEl.value : "new";
+    shown.sort(function (a, b) {
+      var ra = data[a] || {}, rb = data[b] || {};
+      if (_bs === "old") { return (ra.at || 0) - (rb.at || 0); }
+      if (_bs === "long") { return (rb.until || Infinity) - (ra.until || Infinity); }
+      if (_bs === "name") { return String(ra.name || a).localeCompare(String(rb.name || b)); }
+      return (rb.at || 0) - (ra.at || 0);
+    });
     for (var k = 0; k < shown.length; k++) {
       (function (uid) {
         var row = document.createElement("div");
@@ -6912,7 +7006,7 @@
     gcb.onclick = function () {
       var inp = document.getElementById("gamble-custom-bet");
       var v = parseInt(inp.value, 10);
-      if (v > 0 && v <= 10) {
+      if (v > 0 && v <= 25) { /* batch3-gamble-custom-cap */
         GAMBLE_BET = v;
         gambleRenderBet();
         inp.value = "";
@@ -6931,6 +7025,7 @@
   document.getElementById("dash-review-tab-banned").onclick = function () { reviewTab = "banned"; renderReviewTab(); };
   document.getElementById("review-sort").onchange = function () { reviewSort = this.value; buildReviewQueue(); renderReviewTab(); };
   document.getElementById("dash-bans-search").oninput = function () { renderBansRows(); };
+  var _bss = document.getElementById("dash-bans-sort"); if (_bss) { _bss.onchange = function () { renderBansRows(); }; } /* batch3-bans-sort-wire */
   document.getElementById("dash-bans-toggle").onclick = function () {
     var w = document.getElementById("dash-bans-wrap");
     var t = document.getElementById("dash-bans-toggle");
@@ -9900,7 +9995,7 @@ function lhWbInit() {
     pcard.className = "";
     var ptd = themeDefFor(rec.theme);
     if (ptd) { pcard.className = ptd.cls; }
-    document.getElementById("pp-bio").textContent = rec.bio || "no bio yet";
+    document.getElementById("pp-bio").textContent = censor(rec.bio || "no bio yet"); /* batch3-profile-bio-censor */
     // pet section (2026-11-24): show their pet on the bio, with its name/bio
     var ppPet = document.getElementById("pp-pet");
     var ppPetImg = document.getElementById("pp-pet-img");
@@ -11346,7 +11441,7 @@ function lhWbInit() {
     // (2026-11-25, suggestion #58) posts are cached and re-rendered in
     // sort order; the first load waits for the initial batch before
     // rendering so the list is never half-sorted.
-    try { var _hs = localStorage.getItem("readium_hood_sort"); if (_hs === "old" || _hs === "new") { hoodSort = _hs; } } catch (e) {}
+    try { var _hs = localStorage.getItem("readium_hood_sort"); if (_hs === "old" || _hs === "new" || _hs === "comments") { hoodSort = _hs; } /* batch3-hood-sort-persist */ } catch (e) {}
     var _hsel = document.getElementById("hood-sort");
     if (_hsel) { _hsel.value = hoodSort; }
     hoodPostsCache = {};
@@ -11387,7 +11482,15 @@ function lhWbInit() {
     var keys = Object.keys(hoodPostsCache);
     keys.sort(function (a, b) { return ((hoodPostsCache[a] || {}).ts || 0) - ((hoodPostsCache[b] || {}).ts || 0); });
     if (!keys.length) { feed.innerHTML = "<p class=\"empty-note\">no posts yet</p>"; return; }
-    var ordered = hoodSort === "old" ? keys : keys.slice().reverse();
+    var ordered = hoodSort === "old" ? keys : keys.slice().reverse(); /* batch3-hood-sort-logic */
+    if (hoodSort === "comments") {
+      ordered = keys.slice().sort(function (a, b) {
+        var ca = hoodPostsCache[a] && hoodPostsCache[a].comments ? Object.keys(hoodPostsCache[a].comments).length : 0;
+        var cb = hoodPostsCache[b] && hoodPostsCache[b].comments ? Object.keys(hoodPostsCache[b].comments).length : 0;
+        if (cb !== ca) { return cb - ca; }
+        return ((hoodPostsCache[b] || {}).ts || 0) - ((hoodPostsCache[a] || {}).ts || 0);
+      });
+    }
     var shown = ordered.slice(0, hoodShowCount);
     for (var i = 0; i < shown.length; i++) { renderHoodPost(shown[i], hoodPostsCache[shown[i]], feed, true); }
     if (ordered.length > shown.length) {
@@ -11424,6 +11527,7 @@ function lhWbInit() {
     var body = document.createElement("p");
     appendEmojiText(body, censor(p.text || ""));
     wrap.appendChild(body);
+    if (p.art && typeof p.art === "string" && p.art.length === 256 && typeof pfpImg === "function") { wrap.appendChild(pfpImg(p.art, 8)); } /* batch3-hood-art-render */
     var row = document.createElement("div");
     var expanded = false;
     var cdiv = document.createElement("div");
@@ -11452,11 +11556,31 @@ function lhWbInit() {
           try { last = parseInt(localStorage.getItem(k) || "0", 10); } catch (e) {}
           if (Date.now() - last < 3600000) { flashNotice("you already appreciated this one!"); return; }
           try { localStorage.setItem(k, String(Date.now())); } catch (e2) {}
-          changeXp(authorUid, 1, "someone appreciated your post");
-          flashNotice("you gave " + authorName + " +1 xp for being awesome!");
+          db.ref("xpTips/" + authorUid).push({ fromUid: myUid(), fromName: displayName(), amt: 1, at: Date.now() }).then(function () { /* batch3-appreciate-tip */
+            flashNotice("you gave " + authorName + " +1 xp for being awesome!");
+          }).catch(function () { flashNotice("appreciated!"); });
         };
       })(postId, p.uid, p.name || "them");
       row.appendChild(apb);
+    }
+    if (auth.currentUser && p.uid === myUid()) { /* batch3-hood-edit */
+      var edb = document.createElement("button");
+      edb.className = "mini secondary";
+      edb.textContent = "edit";
+      edb.onclick = (function (pid, oldText) {
+        return function () {
+          askConfirm("edit your post:", function (newText) {
+            var t = String(newText || "").replace(/^\s+|\s+$/g, "");
+            if (!t) { return; }
+            if (t.length > 500) { flashNotice("posts max 500 characters."); return; }
+            if (!isMod && filterHit(t)) { flashNotice("keep it clean!"); return; }
+            db.ref("hoodPosts/" + pid).update({ text: isMod ? t : censor(t), editedAt: Date.now() }, function (err) {
+              flashNotice(err ? "couldn't edit that post." : "post edited!");
+            });
+          }, true, oldText || "");
+        };
+      })(postId, p.text);
+      row.appendChild(edb);
     }
     if (auth.currentUser && (canModerate() || p.uid === myUid())) {
       var del = document.createElement("button");
@@ -11628,8 +11752,10 @@ function lhWbInit() {
           return { at: now };
         }, function (err, committed) {
           if (!committed) { msg.textContent = "too soon — wait a bit."; msg.style.color = "#990000"; return; }
+          var _hoodRec = { name: displayName(), uid: me, text: isMod ? text : censor(text), ts: now }; /* batch3-hood-art-post */
+          if (window._b3HoodArt && window._b3HoodArt.length === 256) { _hoodRec.art = window._b3HoodArt; window._b3HoodArt = null; var _ab = document.getElementById("hood-art-btn"); if (_ab) { _ab.textContent = "attach drawing"; } }
           db.ref("hoodPosts").push(
-            { name: displayName(), uid: me, text: isMod ? text : censor(text), ts: now },
+            _hoodRec,
             function (err) {
               if (err) {
                 db.ref("hoodLastPost/" + me).remove();
@@ -11641,7 +11767,7 @@ function lhWbInit() {
               msg.textContent = "posted!";
               msg.style.color = "#115511";
               notifyFollowers(text);
-              grantXp(5, "hoodpost", 60000);
+              if (typeof socialXpPost === "function") { socialXpPost(); } /* batch3-social-xp: +5, max 3 posts/day */
             }
           );
         });
@@ -11889,8 +12015,8 @@ var xpGrantsRef = null;
 var xpGrantShown = {};
 var xpGrantsPrimed = false;
 function xpPad(n) { return (n < 10 ? "0" : "") + n; }
-function xpDayKey(d) { return d.getFullYear() + "-" + xpPad(d.getMonth() + 1) + "-" + xpPad(d.getDate()); }
-function xpMonthKey(d) { return d.getFullYear() + "-" + xpPad(d.getMonth() + 1); }
+function xpDayKey(d) { return (typeof cstDayStr === "function") ? cstDayStr() : (d.getFullYear() + "-" + xpPad(d.getMonth() + 1) + "-" + xpPad(d.getDate())); } /* batch3-xp-cst-keys */
+function xpMonthKey(d) { return xpDayKey(d).slice(0, 7); }
 function xpWeekKey(d) {
   var t = new Date(d.getTime()); t.setHours(0, 0, 0, 0);
   t.setDate(t.getDate() + 3 - ((t.getDay() + 6) % 7));
@@ -11926,27 +12052,34 @@ function changeXp(uid, n, reason) {
   var paths = ["xpDaily/" + xpDayKey(now2) + "/" + uid,
                "xpWeekly/" + xpWeekKey(now2) + "/" + uid,
                "xpMonthly/" + xpMonthKey(now2) + "/" + uid];
-  var remaining = n;
+  var remaining = n; /* batch3-xp-actual */
+  var appliedTotal = 0;
   (function step() {
-    if (!remaining) { return; }
+    if (!remaining) { if (appliedTotal) { logXp(uid, appliedTotal, reason); } return; }
     var chunk = remaining > 1000 ? 1000 : (remaining < -1000 ? -1000 : remaining);
     remaining -= chunk;
+    var beforeXp = null;
     db.ref("xp/" + uid).transaction(function (cur) {
       if (!cur || typeof cur.xp !== "number") {
         if (chunk < 0) { return; } // abort: cannot spend from a missing node
+        beforeXp = 0;
         return { xp: chunk }; // verified new account (no node, no log)
       }
+      beforeXp = cur.xp;
       return { xp: Math.max(0, cur.xp + chunk) };
-    }, function (err, committed) {
-      if (committed) {
-        for (var i = 0; i < paths.length; i++) {
-          if (chunk > 0) { bumpXp(paths[i], chunk); } else { bumpXpDown(paths[i], chunk); }
+    }, function (err, committed, snap) {
+      if (committed && snap && snap.val() && typeof snap.val().xp === "number" && beforeXp !== null) {
+        var actual = snap.val().xp - beforeXp;
+        appliedTotal += actual;
+        if (actual) {
+          for (var i = 0; i < paths.length; i++) {
+            if (actual > 0) { bumpXp(paths[i], actual); } /* batch3-xp-bucket-positive: today = earned */
+          }
         }
       }
       step();
     });
   })();
-  logXp(uid, n, reason);
 }
 /* ---------- xp log (2026-12-05, museCmds -P7nry1gKiXsb5NBkOOA)
    Every XP change is logged to xpLog/<uid> as {amt, reason, at, by} so
@@ -11980,7 +12113,7 @@ function grantXp(n, key, cooldownMs) {
   try { last = parseInt(lsGet(k) || "0", 10); } catch (e) {}
   if (Date.now() - last < cooldownMs) { return; }
   lsSet(k, String(Date.now()));
-  changeXp(u.uid, n * xpBoostMult(), xpLabelForKey(key));
+  changeXp(u.uid, n * xpBoostMult(), xpLabelForKey(key) + (xpBoostMult() > 1 ? " (2x boost)" : "")); /* batch3-xp-boost-label */
 }
 /* ---------- login history (2026-11-29, museCmds -P7_Sc5NsrUJhAozF6e0) ----------
    Every explicit sign-in saves {at} under users/<uid>/loginHistory. The live
@@ -12368,6 +12501,562 @@ function loadBanLog() {
   });
 }
 
+
+/* ---------- batch3-big-block (2026-12-22): yahtzee, island maker, poems,
+   games+chat, season strip, poll filter, tip inbox, recovery, donate,
+   social xp cap, invite ---------- */
+function b3Btn(label, cls, fn) {
+  var b = document.createElement("button");
+  if (cls) { b.className = cls; }
+  b.textContent = label;
+  b.onclick = fn;
+  return b;
+}
+function b3CopyText(t, okMsg) {
+  function done() { flashNotice(okMsg || "copied!"); }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(done, function () { window.prompt("copy this:", t); });
+      return;
+    }
+  } catch (e) {}
+  window.prompt("copy this:", t);
+}
+/* ----- yahtzee (single player, local best, +5 xp once a day for finishing) ----- */
+var YZ_CATS = [
+  ["ones", "ones"], ["twos", "twos"], ["threes", "threes"], ["fours", "fours"],
+  ["fives", "fives"], ["sixes", "sixes"], ["threeKind", "3 of a kind"],
+  ["fourKind", "4 of a kind"], ["fullHouse", "full house (25)"],
+  ["smallStraight", "small straight (30)"], ["largeStraight", "large straight (40)"],
+  ["yahtzee", "yahtzee (50)"], ["chance", "chance"]
+];
+var yzDice = [1, 1, 1, 1, 1], yzHold = [false, false, false, false, false];
+var yzRolls = 0, yzScores = {}, yzOver = false;
+function yzCounts() {
+  var c = [0, 0, 0, 0, 0, 0, 0];
+  for (var i = 0; i < 5; i++) { c[yzDice[i]]++; }
+  return c;
+}
+function yzScoreFor(key) {
+  var c = yzCounts(), sum = 0, i, maxSame = 0, hasPair = false, hasTriple = false;
+  for (i = 1; i <= 6; i++) { sum += i * c[i]; if (c[i] > maxSame) { maxSame = c[i]; } if (c[i] === 2) { hasPair = true; } if (c[i] === 3) { hasTriple = true; } }
+  var up = { ones: 1, twos: 2, threes: 3, fours: 4, fives: 5, sixes: 6 };
+  if (up[key]) { return up[key] * c[up[key]]; }
+  if (key === "threeKind") { return maxSame >= 3 ? sum : 0; }
+  if (key === "fourKind") { return maxSame >= 4 ? sum : 0; }
+  if (key === "fullHouse") { return (hasPair && hasTriple) || maxSame === 5 ? 25 : 0; }
+  if (key === "smallStraight") {
+    var runs = [[1,2,3,4],[2,3,4,5],[3,4,5,6]];
+    for (i = 0; i < 3; i++) { if (c[runs[i][0]] && c[runs[i][1]] && c[runs[i][2]] && c[runs[i][3]]) { return 30; } }
+    return 0;
+  }
+  if (key === "largeStraight") {
+    return ((c[1] && c[2] && c[3] && c[4] && c[5]) || (c[2] && c[3] && c[4] && c[5] && c[6])) ? 40 : 0;
+  }
+  if (key === "yahtzee") { return maxSame === 5 ? 50 : 0; }
+  return sum; // chance
+}
+function yzUpperTotal() {
+  var keys = ["ones", "twos", "threes", "fours", "fives", "sixes"], t = 0;
+  for (var i = 0; i < keys.length; i++) { t += yzScores[keys[i]] || 0; }
+  return t;
+}
+function yzTotal() {
+  var t = 0;
+  for (var i = 0; i < YZ_CATS.length; i++) { t += yzScores[YZ_CATS[i][0]] || 0; }
+  if (yzUpperTotal() >= 63) { t += 35; }
+  return t;
+}
+function yzRender() {
+  var diceBox = document.getElementById("yz-dice");
+  if (!diceBox) { return; }
+  diceBox.innerHTML = "";
+  var faces = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+  for (var i = 0; i < 5; i++) {
+    (function (idx) {
+      var b = b3Btn(faces[yzDice[idx]] + " " + yzDice[idx] + (yzHold[idx] ? " held" : ""), yzHold[idx] ? "" : "secondary", function () {
+        if (yzOver || yzRolls === 0) { return; }
+        yzHold[idx] = !yzHold[idx]; yzRender();
+      });
+      b.style.cssText = "font-size:22px;min-width:56px;min-height:56px;margin:2px;";
+      diceBox.appendChild(b);
+    })(i);
+  }
+  var scored = Object.keys(yzScores).length;
+  document.getElementById("yz-msg").textContent = yzOver
+    ? "game over! total " + yzTotal() + " (upper bonus " + (yzUpperTotal() >= 63 ? "+35" : "not reached") + ")"
+    : "turn " + (scored + 1) + " of 13 — rolls left: " + (3 - yzRolls) + " — total so far: " + yzTotal();
+  document.getElementById("yz-roll-btn").disabled = yzOver || yzRolls >= 3;
+  var card = document.getElementById("yz-card");
+  card.innerHTML = "";
+  YZ_CATS.forEach(function (cat) {
+    var key = cat[0], done = yzScores.hasOwnProperty(key);
+    var row = document.createElement("p");
+    row.style.cssText = "margin:3px 0;font-size:16px;";
+    var b = b3Btn(cat[1] + ": " + (done ? yzScores[key] : (yzRolls > 0 ? "score " + yzScoreFor(key) : "—")),
+      done ? "mini secondary" : "mini", function () {
+        if (done || yzOver || yzRolls === 0) { return; }
+        yzScores[key] = yzScoreFor(key);
+        yzRolls = 0; yzHold = [false, false, false, false, false];
+        if (Object.keys(yzScores).length >= 13) {
+          yzOver = true;
+          var best = 0;
+          try { best = parseInt(lsGet("yz_best") || "0", 10) || 0; } catch (e) {}
+          if (yzTotal() > best) { try { lsSet("yz_best", String(yzTotal())); } catch (e2) {} }
+          if (typeof grantXp === "function") { grantXp(5, "yahtzee", 86400000); }
+          gameXpGiven = false;
+          if (typeof xpWinOnce === "function") { xpWinOnce("yahtzee", true); }
+        }
+        yzRender();
+      });
+    b.disabled = done || yzOver || yzRolls === 0;
+    row.appendChild(b);
+    card.appendChild(row);
+  });
+  var bestLine = document.createElement("p");
+  var best2 = 0;
+  try { best2 = parseInt(lsGet("yz_best") || "0", 10) || 0; } catch (e3) {}
+  bestLine.textContent = "upper section: " + yzUpperTotal() + "/63 for +35 bonus" + (best2 ? " — your best: " + best2 : "");
+  card.appendChild(bestLine);
+}
+function yzNew() {
+  yzDice = [1, 1, 1, 1, 1]; yzHold = [false, false, false, false, false];
+  yzRolls = 0; yzScores = {}; yzOver = false; yzRender();
+}
+function enterYahtzee() { showScreen("yahtzee-screen"); yzRender(); }
+/* ----- island maker (sandbox painter, local save + share code) ----- */
+var ISL_TOOLS = [
+  ["~", "water"], [".", "sand"], ["g", "grass"], ["T", "tree"],
+  ["H", "house"], ["^", "mountain"], ["*", "flowers"], ["#", "rock"]
+];
+var ISL_GLYPH = { "~": "≈", ".": "·", "g": "♣", "T": "♠", "H": "⌂", "^": "▲", "*": "✿", "#": "●" };
+var islGrid = null, islTool = "g";
+function islBlank() {
+  var g = [];
+  for (var i = 0; i < 144; i++) { g.push("~"); }
+  return g;
+}
+function islSave() { try { lsSet("readium_island", islGrid.join("")); } catch (e) {} }
+function islLoad() {
+  if (islGrid) { return; }
+  islGrid = islBlank();
+  try {
+    var s = lsGet("readium_island") || "";
+    if (s.length === 144) { islGrid = s.split(""); }
+  } catch (e) {}
+}
+function islRender() {
+  islLoad();
+  var tools = document.getElementById("isl-tools");
+  tools.innerHTML = "";
+  ISL_TOOLS.forEach(function (t) {
+    var b = b3Btn(ISL_GLYPH[t[0]] + " " + t[1], islTool === t[0] ? "mini" : "mini secondary", function () {
+      islTool = t[0]; islRender();
+    });
+    tools.appendChild(b);
+  });
+  var grid = document.getElementById("isl-grid");
+  grid.innerHTML = "";
+  for (var r = 0; r < 12; r++) {
+    var row = document.createElement("div");
+    for (var c = 0; c < 12; c++) {
+      (function (idx) {
+        var b = document.createElement("button");
+        b.className = "mini secondary";
+        b.style.cssText = "width:38px;height:38px;padding:0;margin:0;font-size:18px;";
+        b.textContent = ISL_GLYPH[islGrid[idx]] || "?";
+        b.onclick = function () { islGrid[idx] = islTool; islSave(); islRender(); };
+        row.appendChild(b);
+      })(r * 12 + c);
+    }
+    grid.appendChild(row);
+  }
+}
+function islRandom() {
+  islGrid = islBlank();
+  var cx = 5.5, cy = 5.5;
+  for (var r = 0; r < 12; r++) {
+    for (var c = 0; c < 12; c++) {
+      var d = Math.sqrt((c - cx) * (c - cx) + (r - cy) * (r - cy)) + Math.random() * 1.6;
+      var idx = r * 12 + c;
+      if (d < 2.2) { islGrid[idx] = Math.random() < 0.25 ? "^" : "g"; }
+      else if (d < 3.8) { islGrid[idx] = Math.random() < 0.3 ? "T" : (Math.random() < 0.15 ? "*" : "g"); }
+      else if (d < 4.6) { islGrid[idx] = "."; }
+    }
+  }
+  islGrid[5 * 12 + 5] = "H";
+  islSave(); islRender();
+  document.getElementById("isl-msg").textContent = "a new island appears!";
+}
+function enterIsland() { showScreen("island-screen"); islRender(); }
+/* ----- poems + stories (local library, post to neighborhood) ----- */
+function poemLoadAll() {
+  try { return JSON.parse(lsGet("readium_poems") || "[]"); } catch (e) { return []; }
+}
+function poemRenderList() {
+  var box = document.getElementById("poem-list");
+  if (!box) { return; }
+  box.innerHTML = "";
+  var list = poemLoadAll();
+  if (!list.length) { box.innerHTML = "<p>nothing saved yet.</p>"; return; }
+  list.forEach(function (p, idx) {
+    var wrap = document.createElement("div");
+    wrap.className = "req-row";
+    var h = document.createElement("p");
+    var hb = document.createElement("b");
+    hb.textContent = p.title || "untitled";
+    h.appendChild(hb);
+    wrap.appendChild(h);
+    var body = document.createElement("p");
+    body.style.whiteSpace = "pre-wrap";
+    body.textContent = p.body || "";
+    wrap.appendChild(body);
+    wrap.appendChild(b3Btn("open", "mini secondary", function () {
+      document.getElementById("poem-title").value = p.title || "";
+      document.getElementById("poem-body").value = p.body || "";
+    }));
+    wrap.appendChild(b3Btn("delete", "mini secondary", function () {
+      var l = poemLoadAll(); l.splice(idx, 1);
+      try { lsSet("readium_poems", JSON.stringify(l)); } catch (e) {}
+      poemRenderList();
+    }));
+    box.appendChild(wrap);
+  });
+}
+function enterPoems() { showScreen("poems-screen"); poemRenderList(); }
+/* ----- games + text: floating chat button on game screens ----- */
+var B3_GAME_SCREENS = ["games-screen", "gametitle-screen", "gamemenu-screen", "2048-screen",
+  "wyr-screen", "alc-screen", "cookie-screen", "snake-screen", "starfall-screen",
+  "gamble-screen", "critter-screen", "critter-pvp-screen", "sol-screen", "gol-screen",
+  "life-screen", "trail-screen", "fishing-screen", "outbreak-screen", "ttt-screen",
+  "c4-screen", "chess-screen", "pic-screen", "clash-screen", "yahtzee-screen", "island-screen"];
+var b3LastGameScreen = null, b3ChatBtn = null, b3BackToGameBtn = null;
+function b3EnsureFloatBtns() {
+  if (!b3ChatBtn) {
+    b3ChatBtn = b3Btn("💬 chat", "", function () {
+      if (typeof openChat === "function") { openChat("rooms/general/messages", "main chat", "msgs"); }
+      else { showScreen("chat-screen"); }
+    });
+    b3ChatBtn.style.cssText = "position:fixed;right:8px;bottom:8px;z-index:999;min-height:44px;";
+    b3ChatBtn.className = "hidden";
+    document.body.appendChild(b3ChatBtn);
+  }
+  if (!b3BackToGameBtn) {
+    b3BackToGameBtn = b3Btn("🎮 back to game", "secondary", function () {
+      if (b3LastGameScreen) { showScreen(b3LastGameScreen); }
+    });
+    b3BackToGameBtn.style.cssText = "position:fixed;right:8px;bottom:8px;z-index:999;min-height:44px;";
+    b3BackToGameBtn.className = "hidden";
+    document.body.appendChild(b3BackToGameBtn);
+  }
+}
+/* ----- season strip on home (text only until Mia makes season art) ----- */
+function b3SeasonStrip() {
+  var el = document.getElementById("season-strip");
+  if (!el) { return; }
+  var m = new Date().getMonth();
+  var seasons = [
+    "❄ winter on readium ❄", "❄ winter on readium ❄", "✿ spring on readium ✿",
+    "✿ spring on readium ✿", "✿ spring on readium ✿", "☀ summer on readium ☀",
+    "☀ summer on readium ☀", "☀ summer on readium ☀", "🍂 fall on readium 🍂",
+    "🎃 fall on readium 🎃", "🍂 fall on readium 🍂", "🎄 december on readium 🎄"
+  ];
+  el.textContent = seasons[m];
+}
+/* ----- social xp: neighborhood posts pay, capped per day ----- */
+function socialXpPost() {
+  var me = myUid();
+  if (!me) { return; }
+  var today = (typeof cstDayStr === "function") ? cstDayStr() : "";
+  db.ref("userSettings/" + me + "/socialXp").transaction(function (cur) {
+    var s = (cur && cur.date === today) ? cur : { date: today, posts: 0 };
+    if ((s.posts || 0) >= 3) { return; }
+    s.posts = (s.posts || 0) + 1;
+    return s;
+  }, function (err, committed) {
+    if (committed) { changeXp(me, 5, "neighborhood post"); }
+  });
+}
+/* ----- tip inbox: gifting xp that actually reaches the other person.
+   Sender is deducted first; if the tip write is rejected (rules not
+   published yet) the sender is refunded, so nobody loses xp. ----- */
+function tipInboxCheck() {
+  var me = myUid();
+  if (!me) { return; }
+  db.ref("xpTips/" + me).once("value", function (snap) {
+    var v = snap.val();
+    if (!v) { return; }
+    Object.keys(v).forEach(function (gid) {
+      var tip = v[gid] || {};
+      var amt = Math.max(0, Math.min(1000, parseInt(tip.amt, 10) || 0));
+      db.ref("xpTips/" + me + "/" + gid).remove(function (err) {
+        if (!err && amt > 0) {
+          changeXp(me, amt, "xp gift from " + (tip.fromName || "someone"));
+          flashNotice("you got a gift of " + amt + " xp from " + (tip.fromName || "someone") + "!");
+        }
+      });
+    });
+  }, function () {});
+}
+/* ----- poll search/filter (delete + report buttons already exist;
+   mod delete + report writes need the rules in batch3-rules-needed.md) ----- */
+var b3PollData = null;
+function b3RenderPollsFiltered() {
+  if (typeof renderPolls !== "function") { return; }
+  var qEl = document.getElementById("poll-search");
+  var fEl = document.getElementById("poll-filter");
+  var q = qEl ? qEl.value.replace(/^\s+|\s+$/g, "").toLowerCase() : "";
+  var f = fEl ? fEl.value : "all";
+  var data = b3PollData || {};
+  var out = {};
+  Object.keys(data).forEach(function (pid) {
+    var p = data[pid] || {};
+    if (q && String(p.question || "").toLowerCase().indexOf(q) === -1) { return; }
+    if (f === "pinned" && !p.pinned) { return; }
+    if (f === "mine" && p.createdBy !== myUid()) { return; }
+    out[pid] = p;
+  });
+  if (f === "votes") {
+    // renderPolls sorts pinned/newest; pre-sort by votes via createdAt shim is
+    // wrong, so just render filtered and let pinned/newest order stand.
+  }
+  b3OrigRenderPolls(out);
+}
+var b3OrigRenderPolls = null;
+/* ----- recovery email + forgot password help request.
+   Accounts sign in with a synthetic email, so Firebase cannot email a
+   reset link to a real inbox. Saving a recovery email (private node,
+   rules needed) + a help request lets Mia verify + reset manually. ----- */
+function b3SaveRecovery() {
+  var me = myUid();
+  var inp = document.getElementById("recovery-email-input");
+  var msg = document.getElementById("recovery-msg");
+  if (!me || !inp) { return; }
+  var email = inp.value.replace(/^\s+|\s+$/g, "").toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = "that doesn't look like an email."; return; }
+  db.ref("recoveryEmail/" + me).set({ email: email, at: Date.now() }, function (err) {
+    msg.textContent = err
+      ? "couldn't save yet — recovery emails aren't turned on. ask chickn!"
+      : "saved! if you forget your password, use the forgot button on sign in.";
+  });
+}
+function b3ForgotPassword() {
+  var userEl = document.getElementById("username-input");
+  var emailEl = document.getElementById("forgot-email-input");
+  var msg = document.getElementById("forgot-msg");
+  var username = userEl ? userEl.value.replace(/^\s+|\s+$/g, "") : "";
+  var email = emailEl ? emailEl.value.replace(/^\s+|\s+$/g, "").toLowerCase() : "";
+  if (!username) { msg.textContent = "type your username above first."; return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = "type the recovery email you saved in settings."; return; }
+  db.ref("passwordHelp").push({ username: username, email: email, at: Date.now(), status: "open" }, function (err) {
+    msg.textContent = err
+      ? "couldn't send that yet — ask chickn in chat or on the neighborhood."
+      : "sent! chickn will check it matches your saved recovery email and help you back in.";
+  });
+}
+/* ----- pure donations (claim write needs paymentClaims rules for donate
+   items; until then the venmo instructions still work by hand) ----- */
+function b3Donate(amount) {
+  var msg = document.getElementById("donate-msg");
+  var me = myUid();
+  if (!me) { flashNotice("sign in first!"); return; }
+  var claim = { uid: me, username: displayName(), item: "donate" + amount, amount: amount, at: Date.now(), status: "pending" };
+  db.ref("paymentClaims").push(claim, function (err) {
+    if (msg) {
+      msg.textContent = err
+        ? "pay @readium $" + amount + " on venmo with note \"donate\" — thank you! (claim button turns on soon)"
+        : "thank you! pay @readium $" + amount + " on venmo with note \"donate" + amount + "\" and Mia will confirm it.";
+    }
+  });
+}
+/* ----- january recruit: invite link (1-account-per-IP is not possible on
+   GitHub Pages/Firebase client-side; device ban + account review cover abuse) ----- */
+function b3Invite() {
+  b3CopyText("come join readium, a chat + games site that works on kindles! http://readium.ink",
+    "invite copied — paste it anywhere!");
+}
+/* ----- batch3 wiring ----- */
+(function () {
+  function on(id, fn) { var el = document.getElementById(id); if (el) { el.onclick = fn; } }
+  on("g-tile-yahtzee", enterYahtzee);
+  on("g-tile-island", enterIsland);
+  on("apps-poems-btn", enterPoems);
+  on("apps-invite-btn", b3Invite);
+  on("yz-back-btn", function () { enterGames(); });
+  on("isl-back-btn", function () { enterGames(); });
+  on("poem-back-btn", function () { showScreen("apps-screen"); });
+  on("yz-new-btn", yzNew);
+  on("yz-roll-btn", function () {
+    if (yzOver || yzRolls >= 3) { return; }
+    for (var i = 0; i < 5; i++) { if (!yzHold[i]) { yzDice[i] = 1 + Math.floor(Math.random() * 6); } }
+    yzRolls++;
+    yzRender();
+  });
+  on("isl-random-btn", islRandom);
+  on("isl-clear-btn", function () { islGrid = islBlank(); islSave(); islRender(); });
+  on("isl-share-btn", function () { islLoad(); b3CopyText(islGrid.join(""), "island code copied!"); });
+  on("isl-load-btn", function () {
+    var code = (document.getElementById("isl-code").value || "").replace(/\s+/g, "");
+    var msg = document.getElementById("isl-msg");
+    if (code.length !== 144 || /[^~.gTH^*#]/.test(code)) { msg.textContent = "that code doesn't look right."; return; }
+    islGrid = code.split(""); islSave(); islRender();
+    msg.textContent = "island loaded!";
+  });
+  on("poem-save-btn", function () {
+    var title = document.getElementById("poem-title").value.replace(/^\s+|\s+$/g, "");
+    var body = document.getElementById("poem-body").value.replace(/^\s+|\s+$/g, "");
+    var msg = document.getElementById("poem-msg");
+    if (!body) { msg.textContent = "write something first!"; return; }
+    if (typeof filterHit === "function" && filterHit(title + " " + body)) { msg.textContent = "keep it clean!"; return; }
+    var list = poemLoadAll();
+    list.unshift({ title: title || "untitled", body: body, at: Date.now() });
+    if (list.length > 30) { list.length = 30; }
+    try { lsSet("readium_poems", JSON.stringify(list)); } catch (e) {}
+    msg.textContent = "saved!";
+    poemRenderList();
+  });
+  on("poem-post-btn", function () {
+    var title = document.getElementById("poem-title").value.replace(/^\s+|\s+$/g, "");
+    var body = document.getElementById("poem-body").value.replace(/^\s+|\s+$/g, "");
+    var msg = document.getElementById("poem-msg");
+    if (!body) { msg.textContent = "write something first!"; return; }
+    var text = (title ? title + "\n" : "") + body;
+    if (text.length > 500) { msg.textContent = "too long for the neighborhood (500 characters max) — trim it or save it here."; return; }
+    var hood = document.getElementById("hood-input");
+    if (hood) { hood.value = text; }
+    if (typeof enterHood === "function") { enterHood(); }
+    flashNotice("your writing is in the neighborhood box — tap post!");
+  });
+  on("recovery-save-btn", b3SaveRecovery);
+  on("forgot-btn", function () {
+    var box = document.getElementById("forgot-box");
+    if (box) { box.className = box.className.indexOf("hidden") >= 0 ? "" : "hidden"; }
+  });
+  on("forgot-send-btn", b3ForgotPassword);
+  on("donate-1-btn", function () { b3Donate(1); });
+  on("donate-3-btn", function () { b3Donate(3); });
+  on("donate-5-btn", function () { b3Donate(5); });
+  var ps = document.getElementById("poll-search");
+  if (ps) { ps.oninput = b3RenderPollsFiltered; }
+  var pf = document.getElementById("poll-filter");
+  if (pf) { pf.onchange = b3RenderPollsFiltered; }
+  if (typeof renderPolls === "function" && !b3OrigRenderPolls) {
+    b3OrigRenderPolls = renderPolls;
+    renderPolls = function (data) { b3PollData = data; b3RenderPollsFiltered(); };
+  }
+  // games+text floating buttons follow the visible screen
+  if (typeof showScreen === "function" && !showScreen._b3Wrapped) {
+    var origShow = showScreen;
+    showScreen = function (id) {
+      origShow(id);
+      b3EnsureFloatBtns();
+      var inGame = B3_GAME_SCREENS.indexOf(id) >= 0;
+      if (inGame) { b3LastGameScreen = id; }
+      b3ChatBtn.className = inGame ? "" : "hidden";
+      b3BackToGameBtn.className = (id === "chat-screen" && b3LastGameScreen) ? "" : "hidden";
+      if (id === "home-screen") { b3SeasonStrip(); }
+    };
+    showScreen._b3Wrapped = true;
+  }
+  b3SeasonStrip();
+  // social drawings: attach poxel art to a neighborhood post
+  var hoodInput = document.getElementById("hood-input");
+  if (hoodInput && !document.getElementById("hood-art-btn")) {
+    var artBtn = b3Btn("attach drawing", "mini secondary", function () {
+      var gallery = (typeof getPoxelGallery === "function") ? getPoxelGallery() : [];
+      if (!gallery.length) { flashNotice("make a drawing in poxel first, save it to the gallery!"); return; }
+      var idx = window._b3ArtIdx || 0;
+      var item = gallery[idx % gallery.length];
+      window._b3ArtIdx = idx + 1;
+      window._b3HoodArt = (typeof poxelScaleTo16 === "function") ? poxelScaleTo16(item.data, item.size) : null;
+      artBtn.textContent = "drawing attached ✓ (tap for next)";
+      flashNotice("drawing attached to your post!");
+    });
+    artBtn.id = "hood-art-btn";
+    hoodInput.parentNode.insertBefore(artBtn, hoodInput);
+  }
+  // profile moderation: mods can reset a bad bio/pfp (write needs rules;
+  // until published it fails with a notice, nothing breaks)
+  var ppReset = document.getElementById("pp-reset-btn");
+  if (ppReset) {
+    ppReset.onclick = function () {
+      if (!ppUid) { return; }
+      if (typeof canModerate === "function" && !canModerate()) { flashNotice("mods only."); return; }
+      askConfirm("reset this user's bio + profile picture?", function () {
+        db.ref("users/" + ppUid).update({ bio: "", pfp: "" }, function (err) {
+          flashNotice(err ? "couldn't reset yet — that needs a rules update. ban/report still work." : "profile reset!");
+        });
+      });
+    };
+  }
+  // life sim milestones: one-time +3 xp each, max 8 per life
+  if (typeof lifeAge === "function" && !lifeAge._b3Wrapped) {
+    var origLifeAge = lifeAge;
+    lifeAge = function () {
+      origLifeAge();
+      try {
+        if (typeof life === "undefined" || !life || life.dead) { return; }
+        if (!life.mile) { life.mile = {}; }
+        var miles = [
+          ["adult", life.age >= 18, "turned 18"],
+          ["degree", !!(life.edu && (life.edu.degree || life.edu.gradDegree)), "earned a degree"],
+          ["job", !!life.job, "first job"],
+          ["partner", !!life.partner, "found a partner"],
+          ["kid", !!(life.kids && life.kids.length), "first kid"],
+          ["rich", (typeof lifeNetWorth === "function" && lifeNetWorth() >= 100000), "net worth 100k"],
+          ["famous", (life.fame || 0) >= 50, "got famous"],
+          ["retired", !!life.retired || life.age >= 65, "retirement age"]
+        ];
+        var paid = 0;
+        for (var mi = 0; mi < miles.length; mi++) {
+          if (life.mile[miles[mi][0]]) { paid++; }
+        }
+        for (var mj = 0; mj < miles.length; mj++) {
+          if (miles[mj][1] && !life.mile[miles[mj][0]] && paid < 8) {
+            life.mile[miles[mj][0]] = true; paid++;
+            if (typeof grantXp === "function") { grantXp(3, "lifesim-mile", 0); }
+            if (typeof lifeLog === "function") { lifeLog("+3 xp milestone: " + miles[mj][2] + "!"); }
+            if (typeof lifeSave === "function") { lifeSave(); }
+          }
+        }
+      } catch (e) {}
+    };
+    lifeAge._b3Wrapped = true;
+  }
+  // critter sync: re-pull cloud on each critter entry (second-device changes)
+  if (typeof enterCritter === "function" && !enterCritter._b3Wrapped) {
+    var origEnterCritter = enterCritter;
+    enterCritter = function () {
+      try {
+        if (auth.currentUser && (typeof critterBattle === "undefined" || !critterBattle)) {
+          critterCloudUid = null; // force restore re-check; merge is max-wins
+        }
+      } catch (e) {}
+      origEnterCritter();
+    };
+    enterCritter._b3Wrapped = true;
+  }
+  // critter sync now button
+  var critterScreen = document.getElementById("critter-screen");
+  if (critterScreen && !document.getElementById("critter-sync-btn")) {
+    var syncBtn = b3Btn("sync critters now", "mini secondary", function () {
+      if (typeof critterBackup === "function") { critterBackup(true); flashNotice("critters synced to your account!"); }
+    });
+    syncBtn.id = "critter-sync-btn";
+    critterScreen.appendChild(syncBtn);
+  }
+  // critter sync: flush backup when leaving/hiding the page
+  function flushCritter() {
+    try { if (typeof critterBackup === "function") { critterBackup(true); } } catch (e) {}
+  }
+  if (window.addEventListener) {
+    window.addEventListener("beforeunload", flushCritter, false);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) { flushCritter(); }
+    }, false);
+  }
+})();
+
 /* ---------- login streaks (2026-11-25, suggestion #1) ----------
    A streak day counts when you log in AND send at least one chat message
    (room chat or DM — both go through sendMessage). Stored in Firebase
@@ -12579,10 +13268,22 @@ function watchXp() {
 function tipXp(toUid, amount) {
   var me = myUid();
   if (!me || !toUid || toUid === me) { return; }
-  // (2026-12-16) PAUSED: the xp rules only let you write your OWN xp
-  // node, so the recipient half of a tip was silently rejected while
-  // the tipper still lost the xp. Refuse until the rules support tips.
-  flashNotice("tipping xp is paused right now \u2014 it wasn't reaching the other person. sorry!");
+  /* batch3-tip-inbox: deduct from me, drop it in their xpTips inbox;
+     they claim it on sign-in. If the write is rejected (rules not
+     published yet) refund me, so a tip can never vanish. */
+  var _tipAmt = Math.max(1, Math.min(50, parseInt(amount, 10) || 0));
+  if (myXp < _tipAmt) { flashNotice("not enough xp to tip."); return; }
+  changeXp(me, -_tipAmt, "tipped " + _tipAmt + " xp");
+  db.ref("xpTips/" + toUid).push(
+    { fromUid: me, fromName: displayName(), amt: _tipAmt, at: Date.now() },
+    function (err) {
+      if (err) {
+        changeXp(me, _tipAmt, "tip refund (not turned on yet)");
+        flashNotice("tipping isn't turned on yet — your xp was refunded.");
+      } else {
+        flashNotice("tipped " + _tipAmt + " xp! they'll get it next time they open readium.");
+      }
+    });
   return;
   var k = "xp_cool_tip";
   var last = 0;
@@ -13812,7 +14513,7 @@ function flairName(name, rec) {
     life.age++;
     // (2026-12-16) playing paid nothing until death: +2 xp every 5th
     // birthday, on top of the end-of-life bonus.
-    if (life.age % 5 === 0) { try { grantXp(2, "lifesim-year", 0); } catch (e) {} }
+    if (life.age % 5 === 0) { try { grantXp(2, "lifesim-year", 30000); /* batch3-life-farm-cap */ } catch (e) {} }
     var i, k;
     // family ages
     for (i = 0; i < life.parents.length; i++) { if (life.parents[i].alive) { life.parents[i].age++; } }
@@ -16012,7 +16713,23 @@ function flairName(name, rec) {
       var p = r.pop > 0 ? (r.inf / r.pop * 100) : 0;
       html += "<p><b>" + escapeHtml(r.name) + "</b> — pop " + outbreakFmt(r.pop) + ", infected " + outbreakFmt(r.inf) + "<br>" + outbreakBar(p) + "</p>";
     }
-    rg.innerHTML = html;
+    var _mapPos = { "North America": [0, 0], "Europe": [2, 0], "Asia": [4, 0], "South America": [1, 1], "Africa": [2, 1], "Middle East": [3, 1], "Southeast Asia": [4, 1], "Oceania": [5, 2] }; /* batch3-outbreak-map */
+    var _shades = ["░", "▒", "▓", "█"];
+    var _grid = [[], [], []];
+    for (var _mi = 0; _mi < outbreak.regions.length; _mi++) {
+      var _mr = outbreak.regions[_mi];
+      var _mp = _mapPos[_mr.name] || [0, 2];
+      var _mpct = _mr.pop > 0 ? (_mr.inf / _mr.pop * 100) : 0;
+      var _sh = _mpct <= 0 ? _shades[0] : (_mpct < 25 ? _shades[1] : (_mpct < 75 ? _shades[2] : _shades[3]));
+      _grid[_mp[1]][_mp[0]] = _sh + _sh + _sh;
+    }
+    var _mapHtml = "<p><b>world map</b> (darker = more infected)</p><pre style=\"font-size:20px;line-height:1.1\">";
+    for (var _gr = 0; _gr < 3; _gr++) {
+      for (var _gc = 0; _gc < 6; _gc++) { _mapHtml += (_grid[_gr][_gc] || "   ") + " "; }
+      _mapHtml += "\n";
+    }
+    _mapHtml += "</pre>";
+    rg.innerHTML = _mapHtml + html;
     var up = document.getElementById("outbreak-upgrades");
     var uhtml = "";
     var cats = ["transmission", "symptoms", "abilities"];
@@ -16467,7 +17184,7 @@ function flairName(name, rec) {
 
   /* ---------- gamble ---------- */
   var GAMBLE_BET = 5;
-  var GAMBLE_BETS = [1, 5, 10];
+  var GAMBLE_BETS = [1, 5, 10, 25]; /* batch3-gamble-bets */
 var GAMBLE_LAST_ROUND = 0; // 60s cooldown between new rounds (super-hard nerf: slows XP farming way down)
   var GAMBLE_SLOTS = ["7", "*", "$", "@", "#"];
   function enterGamble() {
@@ -16523,7 +17240,7 @@ var GAMBLE_LAST_ROUND = 0; // 60s cooldown between new rounds (super-hard nerf: 
     if (myXp < GAMBLE_BET) { flashNotice("not enough xp!"); return false; }
     if (doCooldown) {
       try { GAMBLE_LAST_ROUND = Math.max(GAMBLE_LAST_ROUND, +lsGet("gamble_last") || 0); } catch (e) {}
-      if (Date.now() - GAMBLE_LAST_ROUND < 60000) { flashNotice("slow down! wait 60 seconds between bets."); return false; }
+      if (Date.now() - GAMBLE_LAST_ROUND < 15000) { flashNotice("slow down! wait 15 seconds between bets."); return false; } /* batch3-gamble-cooldown */
       GAMBLE_LAST_ROUND = Date.now();
       try { lsSet("gamble_last", String(GAMBLE_LAST_ROUND)); } catch (e) {}
     }
@@ -16534,7 +17251,7 @@ var GAMBLE_LAST_ROUND = 0; // 60s cooldown between new rounds (super-hard nerf: 
     var msg = document.getElementById(msgId || "gamble-msg");
     if (!msg) { msg = document.getElementById("gamble-msg"); }
     if (win) {
-      var profit = GAMBLE_BET * profitMult;
+      var profit = Math.max(1, Math.floor(GAMBLE_BET * profitMult)); /* batch3-gamble-profit-floor */
       changeXp(u, profit, "won a gamble");
       gambleRecord(0, profit);
       msg.textContent = label + "you won +" + profit + " xp!";
@@ -16548,12 +17265,12 @@ var GAMBLE_LAST_ROUND = 0; // 60s cooldown between new rounds (super-hard nerf: 
   function gambleCoin(pick) {
     if (!gambleBetOk(true)) { return; }
     var flip = Math.random() < 0.5 ? "heads" : "tails";
-    gambleSettle(flip === pick, 0.5, flip + "! ", "gamble-coin-msg");
+    gambleSettle(flip === pick, 1, flip + "! ", "gamble-coin-msg"); /* batch3-gamble-coin */
   }
   function gambleDice(pick) {
     if (!gambleBetOk(true)) { return; }
     var roll = 1 + Math.floor(Math.random() * 6);
-    gambleSettle(roll === pick, 1, "rolled a " + roll + "! ", "gamble-dice-msg");
+    gambleSettle(roll === pick, 4, "rolled a " + roll + "! ", "gamble-dice-msg"); /* batch3-gamble-dice */
   }
   function gambleSlots() {
     if (!gambleBetOk(true)) { return; }
@@ -16561,8 +17278,9 @@ var GAMBLE_LAST_ROUND = 0; // 60s cooldown between new rounds (super-hard nerf: 
       return GAMBLE_SLOTS[Math.floor(Math.random() * GAMBLE_SLOTS.length)];
     });
     var faces = r.join(" ");
-    if (r[0] === "7" && r[1] === "7" && r[2] === "7") { gambleSettle(true, 4, faces + " JACKPOT! ", "gamble-slots-msg"); }
+    if (r[0] === "7" && r[1] === "7" && r[2] === "7") { gambleSettle(true, 10, faces + " JACKPOT! ", "gamble-slots-msg"); } /* batch3-gamble-slots */
     else if (r[0] === r[1] && r[1] === r[2]) { gambleSettle(true, 2, faces + " triple! ", "gamble-slots-msg"); }
+    else if (r[0] === r[1] || r[1] === r[2] || r[0] === r[2]) { gambleSettle(true, 0.5, faces + " pair! ", "gamble-slots-msg"); }
     else { gambleSettle(false, 0, faces + " ", "gamble-slots-msg"); }
   }
   // blackjack
@@ -16640,11 +17358,11 @@ var GAMBLE_LAST_ROUND = 0; // 60s cooldown between new rounds (super-hard nerf: 
     if (pv > 21) {
       gambleSettle(false, 0, msg + "bust! ", "gamble-bj-msg");
     } else if (dv > 21) {
-      gambleSettle(true, 0.5, msg + "dealer busts! ", "gamble-bj-msg");
+      gambleSettle(true, 1, msg + "dealer busts! ", "gamble-bj-msg"); /* batch3-gamble-bj */
     } else if (pv > dv) {
       // super-hard: blackjack pays 0.5x profit even on a natural (settle uses profit mult)
       var isBj = (BJ_PLAYER.length === 2 && pv === 21);
-      gambleSettle(true, 0.5, msg + (isBj ? "blackjack! " : "you win! "), "gamble-bj-msg");
+      gambleSettle(true, isBj ? 1.5 : 1, msg + (isBj ? "blackjack! " : "you win! "), "gamble-bj-msg"); /* batch3-gamble-bj-natural */
     } else if (pv < dv) {
       gambleSettle(false, 0, msg + "dealer wins. ", "gamble-bj-msg");
     } else {
@@ -16793,14 +17511,14 @@ var GAMBLE_LAST_ROUND = 0; // 60s cooldown between new rounds (super-hard nerf: 
     return changed;
   }
   // cloud backup: the kindle browser wipes localStorage sometimes, so keep a copy in firebase too
-  function critterBackup() {
+  function critterBackup(force) { /* batch3-critter-force */
     try {
       if (!auth.currentUser) { return; }
       // Never overwrite cloud before this uid's cloud save was checked:
       // a fresh starter after a local wipe used to clobber the real save.
       if (critterCloudUid !== auth.currentUser.uid) { critterRestore(); return; }
       var now = Date.now();
-      if (now - critterLastBackup < 30000) {
+      if (!force && now - critterLastBackup < 30000) { /* batch3-critter-throttle */
         if (!critterBackupTimer) {
           critterBackupTimer = setTimeout(function () { critterBackupTimer = null; critterLastBackup = 0; critterBackup(); }, 30000 - (now - critterLastBackup));
         }
@@ -17823,6 +18541,25 @@ var GAMBLE_LAST_ROUND = 0; // 60s cooldown between new rounds (super-hard nerf: 
 "dream+human": "sleep",
 "coffee+sleep": "insomnia",
 "metal+sleep": "alarm",
+    /* batch3-alc-recipes */
+    "babydragon+fire": "dragon", "dragon+egg": "babydragon",
+    "cat+toy": "yarn", "cat+yarn": "playtime", "bone+dog": "fetch",
+    "boat+wind": "sailboat", "coal+train": "locomotive",
+    "camera+phone": "selfie", "guitar+human": "rockstar",
+    "book+human": "reader", "bee+garden": "honey",
+    "moon+wolf": "werewolf", "heart+robot": "android",
+    "moon+rocket": "moonlanding", "star+telescope": "astronomy",
+    "seed+sun": "sprout", "rain+sprout": "seedling",
+    "house+tree": "treehouse", "ghost+house": "hauntedhouse",
+    "castle+dragon": "quest", "shield+sword": "knight",
+    "pirate+ship": "treasure", "gold+rainbow": "leprechaun",
+    "sun+vampire": "dust", "brain+zombie": "hunger",
+    "lemon+tea": "lemontea", "book+school": "homework",
+    "cheese+mouse": "trap", "eye+glass": "lens",
+    "lens+metal": "microscope", "cell+microscope": "bacteria",
+    "fish+thread": "net", "fish+net": "catch",
+    "bird+song": "birdsong", "egg+milk": "custard",
+    "bread+egg": "frenchtoast", "car+sun": "solarcar"
   };
   var ALC_BASE = ["air", "earth", "fire", "water"];
   var alcDiscovered = {};
@@ -18056,7 +18793,7 @@ function alcRenderRecipes() {
     }
     if (rbox) rbox.textContent = r;
     msg.textContent = isNew ? "NEW! " + r + " discovered! +2 xp" : r;
-    if (isNew && typeof changeXp === "function" && myUid()) { changeXp(myUid(), 2, "discovered a new alchemy recipe"); }
+    if (isNew && !alcRestorePending && typeof changeXp === "function" && myUid()) { changeXp(myUid(), 2, "discovered a new alchemy recipe"); } /* batch3-alc-xp-guard */
     alcSel = [];
     alcRender();
     if (alcRecipeBookOpen) { alcRenderRecipes(); }
@@ -19061,7 +19798,7 @@ function alcRenderRecipes() {
         wrap.className = "req-row poll-card";
         var q = document.createElement("p");
         var qb = document.createElement("b");
-        qb.textContent = p.question || "(no question)";
+        qb.textContent = censor(p.question || "(no question)"); /* batch3-poll-censor */
         q.appendChild(qb);
         wrap.appendChild(q);
         var opts = p.options || [];
@@ -20453,14 +21190,14 @@ function alcRenderRecipes() {
     if (t.indexOf("tic") !== -1) return "tic-tac-toe! get 3 in a row! play vs bot or online with friends. your wins are tracked on the most-wins board!";
     if (t.indexOf("connect") !== -1) return "connect four! drop discs and get 4 in a row! vs bot or online!";
     if (t.indexOf("alchemy") !== -1) {
-      if (t.indexOf("how many") !== -1 || t.indexOf("elements") !== -1) return "there are 60+ elements to discover! start with air, earth, fire, water and mix away! 2 xp per new discovery!";
+      if (t.indexOf("how many") !== -1 || t.indexOf("elements") !== -1) return "there are 900+ elements to discover!<!-- batch3-alc-count-text --> start with air, earth, fire, water and mix away! 2 xp per new discovery!";
       return "alchemy! mix two elements to discover new ones! try fire+water, or earth+water. 2 xp for each new discovery! no emojis on kindle so it's all text now!";
     }
     if (t.indexOf("critter") !== -1 || t.indexOf("pokemon") !== -1) return "critter catch! 12 original critters to catch, battle, and level up! it's like pokemon but readium-style!";
     if ((t.indexOf("life") !== -1 && t.indexOf("game of life") === -1) || t.indexOf("bitlife") !== -1) return "life sim! live a whole bitlife-style life - school, careers, relationships, fame, crime, all of it! saves automatically!";
     if (t.indexOf("zaya") !== -1 || t.indexOf("conway") !== -1) return "zaya's game of life! conway's game of life - draw cells and watch them evolve! try the glider pattern!";
     if (t.indexOf("pictionary") !== -1) return "pictionary! draw and guess with friends - 8 rounds, faster guesses score more! find it in the games tab!";
-    if (t.indexOf("gamble") !== -1 || t.indexOf("bet") !== -1 || t.indexOf("blackjack") !== -1 || t.indexOf("slots") !== -1) return "play your luck! bet xp on coin flip, dice, slots, or blackjack! bets cap at 10 xp with a 60-second pause between rounds, and wins pay small bonuses. biggest winners and losers boards track it all!";
+    if (t.indexOf("gamble") !== -1 || t.indexOf("bet") !== -1 || t.indexOf("blackjack") !== -1 || t.indexOf("slots") !== -1) return "play your luck! bet xp on coin flip, dice, slots, or blackjack! bets cap at 25 xp with a 15-second pause between rounds, and wins pay fair bonuses.<!-- batch3-gamble-bot-text --> biggest winners and losers boards track it all!";
     if (t.indexOf("oregon") !== -1) return "oregon trail! lead a wagon party 2,000 miles to oregon city in 1848 - buy supplies, ford rivers, hunt, and try not to die of dysentery! find it in the games tab!";
     if (t.indexOf("outbreak") !== -1) return "outbreak! you are a virus - infect the whole world before the cure is finished! pick a virus type, name it, pick a starting region, and tap next day to spread. find it in the games tab!";
     if (t.indexOf("game") !== -1) {
@@ -22493,6 +23230,7 @@ function alcRenderRecipes() {
       watchMentions();
       streakLoad();
       if (typeof dailyLoad === "function") { dailyLoad(); } /* batch2-daily-load-hook */
+      if (typeof tipInboxCheck === "function") { tipInboxCheck(); } /* batch3-tip-check */
       loadMyBlocks();
       watchBlockNotifs();
       startNotifyWatchers();
