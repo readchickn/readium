@@ -3385,6 +3385,22 @@
     appendFounderCheck(el, uid, name);
     appendVerifiedStar(el, uid, name);
   }
+  /* pet art data must be core: renderMessage/profile use it before games.js lazy-loads (split2 bug: DM messages from pet owners threw ReferenceError and never rendered) */
+  var petSprites = {
+    "cat": "split/art-18c4bb1fb0.png",
+    "dog": "split/art-a1552d6fab.png",
+    "frog": "split/art-c2be117e82.png",
+    "penguin": "split/art-95cf28ad83.png",
+    "dragon": "split/art-18bce0586b.png",
+  };
+  var PET_ART = {
+    cat: { idle: "split/art-18c4bb1fb0.png", happy: "split/art-3a021358a6.png", sleep: "split/art-37b092d4f3.png", jump: "split/art-3a021358a6.png" },
+    dog: { idle: "split/art-a1552d6fab.png", happy: "split/art-571dc769c4.png", sleep: "split/art-7ccf0e1e57.png", jump: "split/art-571dc769c4.png" },
+    frog: { idle: "split/art-c2be117e82.png", happy: "split/art-de54a34348.png", sleep: "split/art-af7cf2ec0d.png", jump: "split/art-de54a34348.png" },
+    penguin: { idle: "split/art-95cf28ad83.png", happy: "split/art-9b813acb12.png", sleep: "split/art-bd8c05d2d8.png", jump: "split/art-9b813acb12.png" },
+    dragon: { idle: "split/art-18bce0586b.png", happy: "split/art-a52da280a5.png", sleep: "split/art-c07ad0ab63.png", jump: "split/art-a52da280a5.png" },
+  };
+  var petNames = { cat: "cat", dog: "dog", frog: "frog", penguin: "penguin", dragon: "dragon" };
   function petTagFor(pet) {
     // pets re-enabled 2026-11-23 (Tiny Pets art) - shows next to the owner's name
     if (!pet || !PET_ART[pet]) { return null; }
