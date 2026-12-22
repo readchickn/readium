@@ -210,6 +210,8 @@
   <div class="logo-bar" style="display:none"></div>
   <p class="subtext" id="home-tagline">December event is LIVE!!! -chickn</p>
   <p id="home-streak" style="font-size:16px"></p>
+  <div id="daily-box" class="hidden" style="border:2px solid #191a17;padding:8px;margin:8px 0;text-align:left;"></div><!-- batch2-home-daily -->
+  <div id="home-widgets" class="hidden"></div>
   <button id="tagline-edit-btn" class="mini secondary hidden">edit tagline</button>
   <button id="messages-btn">messages<span id="home-msg-badge" class="notif-badge hidden"></span></button>
   <button id="dec-btn" class="dec-btn">december event</button>
@@ -1018,6 +1020,9 @@
   <div id="dash-bans-wrap" class="hidden section-body"><div id="dash-bans"><p>loading...</p></div></div>
   <h3>banned devices</h3>
   <div id="dash-banned-devices"><p>loading...</p></div>
+  <h3>ban log</h3><!-- batch2-banlog-html -->
+  <button id="dash-banlog-toggle" class="secondary section-head">ban log +</button>
+  <div id="dash-banlog-wrap" class="hidden section-body"><div id="dash-banlog"><p>loading...</p></div></div>
   </div>
   <div id="dash-sec-mods" class="dash-sec hidden">
   <div id="dash-mods-wrap" class="hidden">
@@ -1260,6 +1265,7 @@
   <input id="lh-todo-input" type="text" placeholder="add something to do..." style="width: 100%;">
   <button id="lh-todo-add">add</button>
   <div id="lh-todo-list" style="font-size:16px;margin:8px 0"></div>
+  <button id="lh-todo-pin-btn" class="mini secondary">pin to home</button><!-- batch2-todo-pin-html -->
   <button class="secondary lh-section-back">back to tiles</button>
   </div>
   <div id="lh-section-habits" class="hidden">
@@ -1295,6 +1301,10 @@
   <button id="lh-focus-start">start</button>
   <button id="lh-focus-pause" class="secondary">pause</button>
   <button id="lh-focus-reset" class="secondary">reset</button>
+  <button class="mini secondary" onclick="lhFocusSet(5)">5 min</button>
+  <button class="mini secondary" onclick="lhFocusSet(10)">10 min</button>
+  <button class="mini secondary" onclick="lhFocusSet(25)">25 min</button>
+  <button id="lh-focus-pin-btn" class="mini secondary">pin to home</button><!-- batch2-focus-pin-html -->
   <button class="secondary lh-section-back">back to tiles</button>
   </div>
   <div id="lh-section-note" class="hidden">
@@ -1322,6 +1332,7 @@
   </div>
   <div id="lh-section-calc" class="hidden">
   <h2>calculator</h2>
+  <p id="lh-calc-history" style="font-size:15px;color:#555555;text-align:right;margin:0;min-height:18px;"></p><!-- batch2-calc-history-html -->
   <p id="lh-calc-display" style="font-size:28px;border:3px solid #000;padding:8px;text-align:right;">0</p>
   <div id="lh-calc-btns" style="margin:8px 0"></div>
   <button class="secondary lh-section-back">back to tiles</button>
@@ -1559,7 +1570,7 @@
   <button id="delete-room-btn" class="mini secondary hidden" style="margin-bottom:8px">delete this room</button>
   <div id="pins-box"></div>
   <div id="messages"></div>
-  <button id="latest-btn" class="mini secondary hidden">scroll to bottom</button>
+  <button id="latest-btn" class="mini secondary hidden" style="position:sticky;bottom:70px;float:right;z-index:5;box-shadow:2px 2px 0 #191a17;">scroll to bottom</button><!-- batch2-latest-sticky -->
   <div id="mute-notice"></div>
   <div id="typing-ind" style="font-size:15px;color:#555555;min-height:20px"></div>
   <div id="reply-bar" class="hidden"><span id="reply-text"></span><button id="reply-cancel" class="mini secondary">x</button></div>
@@ -1666,6 +1677,7 @@
       </div>
       <p id="alc-msg" style="text-align:center;min-height:20px;"></p>
       <p style="text-align:center;margin:8px 0;"><button id="alc-recipes-btn" class="secondary">recipe book</button></p>
+      <input id="alc-recipes-search" class="hidden" type="text" maxlength="30" placeholder="search recipes..." autocomplete="off" style="width:100%;margin:4px 0;font-size:15px;box-sizing:border-box;"><!-- batch2-alc-search-html -->
       <div id="alc-recipes" class="hidden" style="border:2px solid #000;padding:8px;margin:8px 0;max-height:300px;overflow-y:auto;text-align:left;"></div>
       <h2>leaderboard</h2>
       <div id="alc-board"><p>loading...</p></div>
@@ -1768,6 +1780,13 @@
 <h2>dec 28, 2026</h2>
     <p><b>the december event ends tonight</b> - santa's workshop closes at midnight tonight (dec 28). spend your candy canes while you can! &#9734;</p>
 </div>
+<h2>dec 22, 2026</h2><!-- batch2-changelog -->
+    <p><b>daily freebie + daily quests</b> - home now has a free daily claim (xp, plus candy canes while the december event runs) and three little daily quests that pay xp. both reset at midnight central time.</p>
+    <p><b>close a dm</b> - the dm menu has "delete chat" to take a chat off your list. you can message them again anytime, and it pops back if they message you.</p>
+    <p><b>pin to-do + timer to home</b> - in lifestyle, pin your to-do list or focus timer and they show right on home. the timer also got 5, 10 and 25 minute buttons.</p>
+    <p><b>calculator got better</b> - percent, plus/minus, backspace, square and square root buttons, and it shows your last calculation.</p>
+    <p><b>critter challenges show real stats</b> - a challenge now lists the other team with type, level, hp and attack, and your team is refreshed from your cloud save before a battle starts.</p>
+    <p><b>small fixes</b> - old messages show the year, the scroll to bottom button floats over the chat, the alchemy recipe book can be searched, and mods get a ban log in the dashboard.</p>
 <h2>dec 19, 2026</h2>
     <p><b>security fixes</b> - usernames are now unique and locked to their owners, nobody can post pretending to be someone else, only the two people in a dm can write in it, and move-to-another-device codes are longer and harder to guess.</p>
 <h2>dec 16, 2026</h2>
@@ -2400,6 +2419,7 @@
   <div style="background:#ffffff;max-width:420px;width:92%;padding:16px;border:2px solid #333333;">
     <h2>critter battle challenge!</h2>
     <p id="pvp-chal-text"></p>
+    <div id="pvp-chal-team" style="text-align:left;font-size:15px;margin:8px 0;"></div><!-- batch2-pvp-team-html -->
     <button id="pvp-chal-accept">accept</button>
     <button id="pvp-chal-decline" class="secondary">decline</button>
   </div>
@@ -3167,7 +3187,12 @@
       var msgDay = new Date(ts).toLocaleDateString([], dayOpts);
       var today = new Date().toLocaleDateString([], dayOpts);
       if (msgDay === today) { return fmtClockTime(ts); }
-      var dateOpts = { month: "short", day: "numeric" };
+      var dateOpts = { month: "short", day: "numeric" }; /* batch2-msgstamp-year */
+      try {
+        var yOpts = { year: "numeric" };
+        if (tz) { yOpts.timeZone = tz; }
+        if (new Date(ts).toLocaleDateString([], yOpts) !== new Date().toLocaleDateString([], yOpts)) { dateOpts.year = "numeric"; }
+      } catch (eY) {}
       if (tz) { dateOpts.timeZone = tz; }
       var dstr = new Date(ts).toLocaleDateString([], dateOpts).toLowerCase();
       return dstr + " \u00b7 " + fmtClockTime(ts);
@@ -3224,6 +3249,8 @@
     updateDashBtn();
     updateOnlinePanel();
     renderPinnedHome();
+    if (typeof renderHomeWidgets === "function") { try { renderHomeWidgets(); } catch (eW) {} } /* batch2-home-refresh-hook */
+    if (typeof dailyLoad === "function") { try { dailyLoad(); } catch (eD) {} }
   }
   function updateDashBtn() {
     // always show on homepage; the dash screen itself checks mod permission
@@ -3587,6 +3614,7 @@
           name: name || "user", uid: uid, at: Date.now(), by: displayName()
         }, function (err) {
           if (err) { flashNotice("device ban failed — rules may not be published yet."); return; }
+          if (typeof logBanAction === "function") { logBanAction("device-ban", uid, name, "", 0); } /* batch2-log-device-ban */
           flashNotice("device banned for " + (name || "that user") + ".");
           loadBannedDevices();
         });
@@ -3622,6 +3650,7 @@
           un.onclick = function () {
             askConfirm("Unban this device?", function () {
               db.ref("bannedDevices/" + hash).remove(function (err) {
+                if (!err && typeof logBanAction === "function") { logBanAction("device-unban", rec.uid || "", rec.name || "", "", 0); } /* batch2-log-device-unban */
                 if (err) { flashNotice("could not unban device."); }
               });
             }, false, "", "unban device");
@@ -4336,6 +4365,7 @@
     requireAuth(enterMsgs);
   };
   document.getElementById("games-btn").onclick = function () {
+    if (typeof questProgress === "function") { questProgress("games"); } /* batch2-quest-games */
     wantGames = true; wantMsgs = false; wantHood = false;
     requireAuth(enterGames);
   };
@@ -5069,6 +5099,7 @@
         keys.forEach(function (otherUid) {
           var c = data[otherUid] || {};
           if (!c.dmId) { return; }
+          if (c.hiddenAt && c.hiddenAt >= (c.lastAt || 0)) { return; } /* batch2-dm-delete-sidebar-filter */
           var b = document.createElement("button");
           var hasUnread = c.dmId && (dmUnread[c.dmId] || (c.lastFrom && c.lastFrom !== me && (!c.readAt || (c.lastAt || 0) > c.readAt)));
           b.className = "secondary" + (("dms/" + c.dmId + "/messages" === refPath) ? " cur" : "") + (hasUnread ? " unread" : "");
@@ -5270,7 +5301,7 @@
       var newSet = {};
       for (var pi = 0; pi < others.length; pi++) {
         var pc = data[others[pi]] || {};
-        if (pc.dmId && pc.lastFrom && pc.lastFrom !== uid && (!pc.readAt || (pc.lastAt || 0) > pc.readAt)) { newSet[pc.dmId] = 1; }
+        if (pc.dmId && pc.lastFrom && pc.lastFrom !== uid && (!pc.readAt || (pc.lastAt || 0) > pc.readAt) && !(pc.hiddenAt && pc.hiddenAt >= (pc.lastAt || 0))) { newSet[pc.dmId] = 1; } /* batch2-dm-delete-unread-filter */
       }
       for (var sk in dmUnread) { if (dmUnread.hasOwnProperty(sk)) { newSet[sk] = 1; } }
       unreadDmSet = newSet;
@@ -5469,6 +5500,7 @@
       (function (otherUid) {
         var c = data[otherUid] || {};
         if (!c.dmId) { return; }
+        if (c.hiddenAt && c.hiddenAt >= (c.lastAt || 0)) { return; } /* batch2-dm-delete-list-filter */
         var b = document.createElement("button");
         var me = myUid();
         var hasUnread = c.dmId && (dmUnread[c.dmId] || (c.lastFrom && c.lastFrom !== me && (!c.readAt || (c.lastAt || 0) > c.readAt)));
@@ -5671,6 +5703,8 @@
     }
   }
   function openDm(dmId, otherName) {
+    var _other = dmOtherUid(dmId); /* batch2-dm-delete-unhide: reopening un-hides */
+    if (_other && myUid()) { db.ref("userDms/" + myUid() + "/" + _other + "/hiddenAt").remove(); }
     if (dmReqListRef) { dmReqListRef.off(); dmReqListRef = null; }
     if (dmConvoRef) { dmConvoRef.off(); dmConvoRef = null; }
     if (dmReqOutRef) { dmReqOutRef.off(); dmReqOutRef = null; }
@@ -5688,6 +5722,22 @@
     openChat("dms/" + dmId + "/messages", "dm: " + otherName, "dm");
   }
 
+  /* ---------- delete chat (batch2-dm-delete-fn, ported from beta 2026-12-16) ----------
+     Declutter-hide via hiddenAt on my userDms entry; no re-request
+     needed, convo reappears on a new message or when reopened. */
+  function confirmDeleteDm(otherUid, name, fromChat) {
+    var me = myUid();
+    if (!me || !otherUid) { return; }
+    askConfirm("delete this chat from your list? you can still message them anytime.", function () {
+      db.ref("userDms/" + me + "/" + otherUid).update({ hiddenAt: Date.now() }, function (err) {
+        if (err) { flashNotice("couldn't delete that chat - try again."); return; }
+        if (lastDmConvoData && lastDmConvoData[otherUid]) { lastDmConvoData[otherUid].hiddenAt = Date.now(); }
+        flashNotice("chat deleted from your list.");
+        if (fromChat) { enterDmScreen(); } else { renderDmConvos(lastDmConvoData); }
+        updateMsgsDot();
+      });
+    }, false, "", "delete chat");
+  }
   /* ---------- mod dashboard ---------- */
   function setTileCount(sec, label, n) {
     var tiles = document.getElementsByClassName("dash-tile");
@@ -5709,6 +5759,7 @@
     loadDmReports();
     loadBans();
     loadBannedDevices();
+    if (typeof loadBanLog === "function") { loadBanLog(); } /* batch2-banlog-load */
     var mw = document.getElementById("dash-mods-wrap");
     if (isFounder) { mw.className = ""; loadDashMods(); }
     else { mw.className = "hidden"; }
@@ -6713,7 +6764,7 @@
         var un = document.createElement("button");
         un.className = "mini secondary";
         un.textContent = "unban";
-        un.onclick = function () { db.ref("bans/" + uid).remove(); };
+        un.onclick = function () { db.ref("bans/" + uid).remove(function (err) { if (!err && typeof logBanAction === "function") { logBanAction("unban", uid, brec.name || uid, "", 0); } }); }; /* batch2-log-unban-list */
         row.appendChild(un);
         box.appendChild(row);
       })(shown[k]);
@@ -6757,6 +6808,7 @@
     function doBan() {
       db.ref("bans/" + uid).set(rec, function (err) {
         if (err) { flashNotice("ban failed."); return; }
+        if (typeof logBanAction === "function") { logBanAction("ban", uid, name, rec.reason, rec.until || 0); } /* batch2-log-ban */
         if (reasonEl) { reasonEl.value = ""; }
         zeroXp(uid);
         wipeBannedContent(uid);
@@ -9378,7 +9430,7 @@
   document.getElementById("lh-tile-whiteboard").onclick = function () { lhWbInit(); lhShowSection("whiteboard"); };/* ---------- lifestyle calculator (2026-11-25, suggestion #8) ----------
    Basic arithmetic only for v1: 0-9, ., + - x /, =, C. Big buttons for
    the Kindle. No save needed — it is a stateless calculator. */
-var lhCalcCur = "0", lhCalcPrev = null, lhCalcOp = null, lhCalcFresh = true;
+var lhCalcCur = "0", lhCalcPrev = null, lhCalcOper = null, lhCalcFresh = true; /* batch2-calc-shadow-var */
 function lhCalcShow(v) { document.getElementById("lh-calc-display").textContent = v; }
 function lhCalcNum(d) {
   if (lhCalcFresh) { lhCalcCur = d; lhCalcFresh = false; }
@@ -9405,37 +9457,46 @@ function lhCalcFmt(n) {
   return s.length > 14 ? n.toExponential(6) : s;
 }
 function lhCalcOp(op) {
-  if (lhCalcPrev !== null && lhCalcOp && !lhCalcFresh) {
-    lhCalcPrev = lhCalcDo(lhCalcPrev, lhCalcOp, parseFloat(lhCalcCur));
+  if (lhCalcPrev !== null && lhCalcOper && !lhCalcFresh) { /* batch2-calc-shadow-fn */
+    lhCalcPrev = lhCalcDo(lhCalcPrev, lhCalcOper, parseFloat(lhCalcCur));
     lhCalcShow(lhCalcFmt(lhCalcPrev));
   } else {
     lhCalcPrev = parseFloat(lhCalcCur);
   }
-  lhCalcOp = op;
+  lhCalcOper = op; /* batch2-calc-shadow-set */
   lhCalcFresh = true;
 }
 function lhCalcEq() {
-  if (lhCalcPrev === null || !lhCalcOp) { return; }
-  var r = lhCalcDo(lhCalcPrev, lhCalcOp, parseFloat(lhCalcCur));
+  if (lhCalcPrev === null || !lhCalcOper) { return; } /* batch2-calc-shadow-eq */
+  if (typeof lhCalcSetHist === "function") { lhCalcSetHist(lhCalcFmt(lhCalcPrev) + " " + lhCalcOper + " " + lhCalcCur + " ="); } /* batch2-calc-eq-history */
+  var r = lhCalcDo(lhCalcPrev, lhCalcOper, parseFloat(lhCalcCur));
   lhCalcCur = lhCalcFmt(r);
-  lhCalcPrev = null; lhCalcOp = null; lhCalcFresh = true;
+  lhCalcPrev = null; lhCalcOper = null; lhCalcFresh = true;
   lhCalcShow(lhCalcCur);
 }
+/* batch2-calc-ops: percent, sign, backspace, square, root, history */
+var lhCalcHist = "";
+function lhCalcSetHist(t) { lhCalcHist = t; var el = document.getElementById("lh-calc-history"); if (el) { el.textContent = t; } }
+function lhCalcPct() { var v = parseFloat(lhCalcCur); if (isNaN(v)) { return; } lhCalcCur = lhCalcFmt(v / 100); lhCalcFresh = true; lhCalcShow(lhCalcCur); }
+function lhCalcNeg() { if (lhCalcCur === "0" || lhCalcCur === "error") { return; } lhCalcCur = lhCalcCur.charAt(0) === "-" ? lhCalcCur.substring(1) : "-" + lhCalcCur; lhCalcShow(lhCalcCur); }
+function lhCalcBack() { if (lhCalcFresh) { return; } lhCalcCur = lhCalcCur.length > 1 ? lhCalcCur.substring(0, lhCalcCur.length - 1) : "0"; if (lhCalcCur === "-") { lhCalcCur = "0"; } lhCalcShow(lhCalcCur); }
+function lhCalcSq() { var v = parseFloat(lhCalcCur); if (isNaN(v)) { return; } lhCalcSetHist(lhCalcCur + " squared ="); lhCalcCur = lhCalcFmt(v * v); lhCalcFresh = true; lhCalcShow(lhCalcCur); }
+function lhCalcSqrt() { var v = parseFloat(lhCalcCur); if (isNaN(v) || v < 0) { lhCalcCur = "error"; lhCalcFresh = true; lhCalcShow(lhCalcCur); return; } lhCalcSetHist("square root of " + lhCalcCur + " ="); lhCalcCur = lhCalcFmt(Math.sqrt(v)); lhCalcFresh = true; lhCalcShow(lhCalcCur); }
 function lhCalcClear() {
-  lhCalcCur = "0"; lhCalcPrev = null; lhCalcOp = null; lhCalcFresh = true;
+  lhCalcCur = "0"; lhCalcPrev = null; lhCalcOper = null; lhCalcFresh = true; /* batch2-calc-shadow-clear */
   lhCalcShow("0");
 }
 function lhCalcBuildBtns() {
   var box = document.getElementById("lh-calc-btns");
   if (!box || box.children.length) { return; }
-  var rows = [["7", "8", "9", "/"], ["4", "5", "6", "x"], ["1", "2", "3", "-"], ["0", ".", "=", "+"], ["C"]];
+  var rows = [["C", "back", "%", "/"], ["7", "8", "9", "x"], ["4", "5", "6", "-"], ["1", "2", "3", "+"], ["neg", "0", ".", "="], ["sq", "sqrt"]]; /* batch2-calc-rows */
   for (var r = 0; r < rows.length; r++) {
     var row = document.createElement("div");
     row.style.marginBottom = "6px";
     for (var c = 0; c < rows[r].length; c++) {
       (function (label) {
         var b = document.createElement("button");
-        b.textContent = (label === "x") ? "\u00D7" : (label === "/") ? "\u00F7" : (label === "-") ? "\u2212" : label;
+        b.textContent = (label === "x") ? "\u00D7" : (label === "/") ? "\u00F7" : (label === "-") ? "\u2212" : (label === "back") ? "\u232B" : (label === "neg") ? "+/-" : (label === "sq") ? "x\u00B2" : (label === "sqrt") ? "\u221A" : label; /* batch2-calc-labels */
         b.style.fontSize = "22px"; b.style.padding = "14px 6px"; b.style.margin = "3px";
         b.style.minWidth = "64px";
         if (label === "=") { b.style.minWidth = "64px"; }
@@ -9443,7 +9504,12 @@ function lhCalcBuildBtns() {
           if (label >= "0" && label <= "9") { lhCalcNum(label); }
           else if (label === ".") { lhCalcDot(); }
           else if (label === "=") { lhCalcEq(); }
-          else if (label === "C") { lhCalcClear(); }
+          else if (label === "C") { lhCalcClear(); if (typeof lhCalcSetHist === "function") { lhCalcSetHist(""); } }
+          else if (label === "%") { lhCalcPct(); }
+          else if (label === "neg") { lhCalcNeg(); }
+          else if (label === "back") { lhCalcBack(); }
+          else if (label === "sq") { lhCalcSq(); }
+          else if (label === "sqrt") { lhCalcSqrt(); } /* batch2-calc-dispatch */
           else { lhCalcOp(label); }
         };
         row.appendChild(b);
@@ -10338,6 +10404,11 @@ function lhWbInit() {
         });
       };
       menu.appendChild(clearBtn);
+      var delBtn = document.createElement("button"); /* batch2-dm-delete-menu */
+      delBtn.className = "secondary";
+      delBtn.textContent = "delete chat";
+      delBtn.onclick = function () { menu.className = "hidden"; confirmDeleteDm(otherUid, name, true); };
+      menu.appendChild(delBtn);
       // view profile
       var profBtn = document.createElement("button");
       profBtn.className = "secondary";
@@ -11012,7 +11083,7 @@ function lhWbInit() {
       var rref = messagesRef.child(pushId).child("reactions").child(u.uid);
       rref.once("value", function (snap) {
         if (snap.val() === emoji) { rref.remove(); }
-        else { rref.set(emoji); }
+        else { rref.set(emoji); if (typeof questProgress === "function") { questProgress("react"); } } /* batch2-quest-react */
       });
     });
   }
@@ -11173,6 +11244,7 @@ function lhWbInit() {
         if (err) { flashNotice("Send failed: " + (err.code || err.message || err)); return; }
         grantXp(1, "msg", 60000);
         streakOnChat();
+        if (typeof questProgress === "function") { questProgress("chat"); } /* batch2-quest-chat */
         if (currentRefPath && currentRefPath.indexOf("dms/") === 0) {
           var dmId2 = currentRefPath.split("/")[1];
           var other2 = dmOtherUid(dmId2);
@@ -11968,6 +12040,334 @@ function loadLoginHistory() {
     }, function () { box.innerHTML = "<p>couldn't load login history.</p>"; });
   } catch (e) { box.innerHTML = "<p>couldn't load login history.</p>"; }
 }
+
+/* ---------- batch2-big-block (2026-12-22): daily claim, daily quests, home
+   widgets, ban log, close/delete DM (main port) ----------
+   Daily claim + quest progress live in userSettings/<uid>/dailyClaim
+   and /dailyQuests: the live rules already let the owner write
+   userSettings/<uid> (same as loginStreak), so no rules change is
+   needed for these. Amounts are small and fixed, and every grant is
+   gated by a transaction that aborts if today (America/Chicago) is
+   already claimed/done, so double taps and two devices cannot farm
+   it. A determined user can still edit their own userSettings/xp
+   client-side (the known currency hole, batch E) - that needs
+   server rules, listed for Mia, not published here.
+   Ban log writes banLog/<push>; that node does not exist in the live
+   rules yet, so writes fail silently and the dashboard view falls
+   back to the current bans list until Mia approves the rules edit. */
+var DAILY_CLAIM_XP = 15;
+var DAILY_CLAIM_CANES = 10;
+var dailyClaimState = null;   // {date, at} once loaded
+var dailyClaimUid = null;
+var dailyQuestsState = null;  // {date, chat, react, games, done:{}}
+var dailyQuestsUid = null;
+var DAILY_QUESTS = [
+  { key: "chat",  label: "send 5 chat messages", goal: 5, xp: 10 },
+  { key: "react", label: "react to 3 messages",  goal: 3, xp: 5 },
+  { key: "games", label: "visit the games page", goal: 1, xp: 5 }
+];
+function cstDayStr() {
+  try {
+    var s = new Date().toLocaleDateString("en-US", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" });
+    var p = s.split("/");
+    if (p.length === 3) { return p[2] + "-" + p[0] + "-" + p[1]; }
+  } catch (e) {}
+  var d = new Date(Date.now() - 21600000); // fixed CST fallback
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate());
+}
+function dailyDecLive() {
+  try { return typeof evtPhase === "function" && evtPhase() === "dec"; } catch (e) { return false; }
+}
+function dailyLoad() {
+  var me = myUid();
+  var box = document.getElementById("daily-box");
+  if (!me) { if (box) { box.className = "hidden"; } dailyClaimUid = null; dailyQuestsUid = null; return; }
+  if (dailyClaimUid === me && dailyQuestsUid === me) { renderDailyBox(); return; }
+  dailyClaimUid = me; dailyQuestsUid = me;
+  try {
+    db.ref("userSettings/" + me + "/dailyClaim").once("value", function (snap) {
+      if (myUid() !== me) { return; }
+      dailyClaimState = snap.val() || {};
+      renderDailyBox();
+    }, function () { dailyClaimState = {}; renderDailyBox(); });
+    db.ref("userSettings/" + me + "/dailyQuests").once("value", function (snap) {
+      if (myUid() !== me) { return; }
+      dailyQuestsState = snap.val() || {};
+      renderDailyBox();
+    }, function () { dailyQuestsState = {}; renderDailyBox(); });
+  } catch (e) {}
+  renderDailyBox();
+}
+function questStateToday() {
+  var st = dailyQuestsState || {};
+  if (st.date !== cstDayStr()) { return { date: cstDayStr(), chat: 0, react: 0, games: 0, done: {} }; }
+  return { date: st.date, chat: st.chat || 0, react: st.react || 0, games: st.games || 0, done: st.done || {} };
+}
+function renderDailyBox() {
+  var box = document.getElementById("daily-box");
+  if (!box) { return; }
+  var me = myUid();
+  if (!me) { box.className = "hidden"; return; }
+  box.className = "";
+  box.innerHTML = "";
+  var today = cstDayStr();
+  var claimed = !!(dailyClaimState && dailyClaimState.date === today);
+  var claimBtn = document.createElement("button");
+  claimBtn.className = claimed ? "secondary" : "";
+  claimBtn.disabled = claimed;
+  claimBtn.textContent = claimed ? "daily freebie claimed - come back tomorrow" :
+    ("claim daily freebie: +" + DAILY_CLAIM_XP + " xp" + (dailyDecLive() ? " + " + DAILY_CLAIM_CANES + " candy canes" : ""));
+  claimBtn.onclick = claimDaily;
+  box.appendChild(claimBtn);
+  var h = document.createElement("p");
+  h.className = "eyebrow";
+  h.textContent = "daily quests";
+  box.appendChild(h);
+  var st = questStateToday();
+  for (var i = 0; i < DAILY_QUESTS.length; i++) {
+    (function (q) {
+      var prog = Math.min(st[q.key] || 0, q.goal);
+      var done = !!(st.done && st.done[q.key]);
+      var row = document.createElement("p");
+      row.style.cssText = "font-size:16px;margin:4px 0;";
+      row.textContent = (done ? "[x] " : "[ ] ") + q.label + " (" + prog + "/" + q.goal + ") - " + q.xp + " xp ";
+      if (!done && prog >= q.goal) {
+        var b = document.createElement("button");
+        b.className = "mini";
+        b.textContent = "claim " + q.xp + " xp";
+        b.onclick = function () { claimQuest(q); };
+        row.appendChild(b);
+      }
+      box.appendChild(row);
+    })(DAILY_QUESTS[i]);
+  }
+}
+function claimDaily() {
+  var me = myUid();
+  if (!me) { flashNotice("sign in first!"); return; }
+  var today = cstDayStr();
+  if (dailyClaimState && dailyClaimState.date === today) { renderDailyBox(); return; }
+  db.ref("bans/" + me).once("value", function (bsnap) {
+    if (typeof hoodBanActive === "function" && hoodBanActive(bsnap.val())) { flashNotice("you are banned."); return; }
+    db.ref("userSettings/" + me + "/dailyClaim").transaction(function (cur) {
+      if (cur && cur.date === today) { return; } // already claimed today: abort
+      return { date: today, at: Date.now() };
+    }, function (err, committed, snap) {
+      if (err) { flashNotice("couldn't claim - try again."); return; }
+      dailyClaimState = (snap && snap.val()) || { date: today };
+      if (!committed) { flashNotice("already claimed today!"); renderDailyBox(); return; }
+      changeXp(me, DAILY_CLAIM_XP, "daily freebie");
+      var msg = "daily freebie: +" + DAILY_CLAIM_XP + " xp";
+      if (dailyDecLive()) {
+        try { db.ref("decCandy/" + me).transaction(function (c) { return (typeof c === "number" ? c : 0) + DAILY_CLAIM_CANES; }); } catch (e) {}
+        msg += " + " + DAILY_CLAIM_CANES + " candy canes";
+      }
+      flashNotice(msg + "!");
+      renderDailyBox();
+    });
+  }, function () { flashNotice("couldn't claim - try again."); });
+}
+function questProgress(key) {
+  var me = myUid();
+  if (!me) { return; }
+  var q = null;
+  for (var i = 0; i < DAILY_QUESTS.length; i++) { if (DAILY_QUESTS[i].key === key) { q = DAILY_QUESTS[i]; } }
+  if (!q) { return; }
+  var st = questStateToday();
+  if ((st.done && st.done[key]) || (st[key] || 0) >= q.goal) { return; } // capped: no extra writes
+  var today = cstDayStr();
+  try {
+    db.ref("userSettings/" + me + "/dailyQuests").transaction(function (cur) {
+      var s = (cur && cur.date === today) ? cur : { date: today, chat: 0, react: 0, games: 0, done: {} };
+      if (!s.done) { s.done = {}; }
+      if (s.done[key]) { return; }
+      var n = (typeof s[key] === "number" ? s[key] : 0);
+      if (n >= q.goal) { return; }
+      s[key] = Math.min(n + 1, q.goal);
+      return s;
+    }, function (err, committed, snap) {
+      if (snap && snap.val()) { dailyQuestsState = snap.val(); }
+      renderDailyBox();
+    });
+  } catch (e) {}
+}
+function claimQuest(q) {
+  var me = myUid();
+  if (!me || !q) { return; }
+  var today = cstDayStr();
+  db.ref("bans/" + me).once("value", function (bsnap) {
+    if (typeof hoodBanActive === "function" && hoodBanActive(bsnap.val())) { flashNotice("you are banned."); return; }
+    db.ref("userSettings/" + me + "/dailyQuests").transaction(function (cur) {
+      if (!cur || cur.date !== today) { return; }
+      if (!cur.done) { cur.done = {}; }
+      if (cur.done[q.key]) { return; }              // already paid
+      if ((cur[q.key] || 0) < q.goal) { return; }   // not finished
+      cur.done[q.key] = true;
+      return cur;
+    }, function (err, committed, snap) {
+      if (snap && snap.val()) { dailyQuestsState = snap.val(); }
+      if (err || !committed) { renderDailyBox(); return; }
+      changeXp(me, q.xp, "daily quest: " + q.label);
+      flashNotice("quest done: +" + q.xp + " xp!");
+      renderDailyBox();
+    });
+  }, function () {});
+}
+/* ----- pin to-do / focus timer widgets on home (this device only) ----- */
+function homeWidgetPinned(which) {
+  try { return localStorage.getItem("readium_pin_" + which + "_widget") === "1"; } catch (e) { return false; }
+}
+function toggleHomeWidget(which) {
+  var on = !homeWidgetPinned(which);
+  try { localStorage.setItem("readium_pin_" + which + "_widget", on ? "1" : "0"); } catch (e) {}
+  flashNotice(on ? "pinned to home!" : "unpinned from home.");
+  renderHomeWidgets();
+  renderWidgetPinBtns();
+}
+function renderWidgetPinBtns() {
+  var t = document.getElementById("lh-todo-pin-btn");
+  if (t) { t.textContent = homeWidgetPinned("todo") ? "unpin from home" : "pin to home"; }
+  var f = document.getElementById("lh-focus-pin-btn");
+  if (f) { f.textContent = homeWidgetPinned("timer") ? "unpin from home" : "pin to home"; }
+}
+var homeWidgetTimer = null;
+function renderHomeWidgets() {
+  var box = document.getElementById("home-widgets");
+  if (!box) { return; }
+  box.innerHTML = "";
+  var any = false;
+  if (homeWidgetPinned("todo") && typeof lhTodos === "function") {
+    any = true;
+    var list = lhTodos();
+    var open = [];
+    for (var i = 0; i < list.length; i++) { if (!list[i].done) { open.push(list[i]); } }
+    var w = document.createElement("div");
+    w.style.cssText = "border:2px solid #191a17;padding:8px;margin:8px 0;text-align:left;";
+    var h = document.createElement("p");
+    h.className = "eyebrow";
+    h.textContent = "to-do (" + open.length + " left)";
+    w.appendChild(h);
+    if (!open.length) {
+      var p0 = document.createElement("p");
+      p0.textContent = "all done!";
+      w.appendChild(p0);
+    }
+    for (var j = 0; j < open.length && j < 3; j++) {
+      var p = document.createElement("p");
+      p.style.cssText = "font-size:16px;margin:2px 0;";
+      p.textContent = "- " + censor(String(open[j].text || ""));
+      w.appendChild(p);
+    }
+    var openBtn = document.createElement("button");
+    openBtn.className = "mini secondary";
+    openBtn.textContent = "open to-do list";
+    openBtn.onclick = function () { enterLifehub(); lhShowSection("todo"); };
+    w.appendChild(openBtn);
+    box.appendChild(w);
+  }
+  if (homeWidgetPinned("timer")) {
+    any = true;
+    var w2 = document.createElement("div");
+    w2.style.cssText = "border:2px solid #191a17;padding:8px;margin:8px 0;text-align:left;";
+    var h2 = document.createElement("p");
+    h2.className = "eyebrow";
+    h2.textContent = "focus timer";
+    w2.appendChild(h2);
+    var tp = document.createElement("p");
+    tp.id = "home-timer-line";
+    tp.style.cssText = "font-size:22px;margin:2px 0;";
+    w2.appendChild(tp);
+    var goBtn = document.createElement("button");
+    goBtn.className = "mini secondary";
+    goBtn.textContent = "open timer";
+    goBtn.onclick = function () { enterLifehub(); lhShowSection("focus"); };
+    w2.appendChild(goBtn);
+    box.appendChild(w2);
+    homeTimerTick();
+    if (!homeWidgetTimer) { homeWidgetTimer = setInterval(homeTimerTick, 1000); }
+  }
+  box.className = any ? "" : "hidden";
+}
+function homeTimerTick() {
+  var el = document.getElementById("home-timer-line");
+  if (!el) { return; }
+  var left = (typeof lhFocusLeft === "number") ? lhFocusLeft : 1500;
+  var running = (typeof lhFocusTimer !== "undefined" && !!lhFocusTimer);
+  var m = Math.floor(left / 60), s = left % 60;
+  var txt = (left <= 0 ? "done!" : (m + ":" + (s < 10 ? "0" + s : s))) + (running ? " (running)" : "");
+  if (el.textContent !== txt) { el.textContent = txt; } /* e-ink: no repaint when unchanged */
+}
+function lhFocusSet(mins) {
+  if (typeof lhFocusPause === "function") { lhFocusPause(); }
+  lhFocusLeft = mins * 60;
+  if (typeof lhFocusShow === "function") { lhFocusShow(); }
+  renderHomeWidgets();
+}
+/* ----- ban log (mod dashboard; needs banLog rules, see header) ----- */
+function logBanAction(action, uid, name, reason, until) {
+  try {
+    if (typeof canModerate === "function" && !canModerate()) { return; }
+    var rec = { action: action, uid: uid || "", name: String(name || "user").substring(0, 40),
+      by: displayName(), byUid: myUid() || "", at: Date.now(),
+      reason: String(reason || "").substring(0, 120) };
+    if (until) { rec.until = until; }
+    db.ref("banLog").push(rec, function () {}); // silent until rules publish
+  } catch (e) {}
+}
+var dashBanLogRef = null;
+function loadBanLog() {
+  var box = document.getElementById("dash-banlog");
+  if (!box) { return; }
+  box.innerHTML = "<p>loading...</p>";
+  if (dashBanLogRef) { try { dashBanLogRef.off(); } catch (e) {} }
+  dashBanLogRef = db.ref("banLog").orderByChild("at").limitToLast(100);
+  dashBanLogRef.on("value", function (snap) {
+    var data = snap.val() || {};
+    var keys = Object.keys(data);
+    keys.sort(function (a, b) { return ((data[b] || {}).at || 0) - ((data[a] || {}).at || 0); });
+    box.innerHTML = "";
+    if (!keys.length) {
+      var p = document.createElement("p");
+      p.textContent = "no ban log entries yet - new bans and unbans will show here.";
+      box.appendChild(p);
+      return;
+    }
+    for (var i = 0; i < keys.length; i++) {
+      var r = data[keys[i]] || {};
+      var row = document.createElement("p");
+      row.style.cssText = "font-size:15px;margin:4px 0;";
+      row.textContent = fmtMsgStamp(r.at) + " - " + (r.action || "?") + " " + censor(r.name || r.uid || "?") +
+        " by " + censor(r.by || "?") + (r.reason ? " (" + censor(r.reason) + ")" : "") +
+        (r.until ? " until " + fmtMsgStamp(r.until) : "");
+      box.appendChild(row);
+    }
+  }, function () {
+    // rules not published yet: show current bans so the view still works
+    box.innerHTML = "";
+    var note = document.createElement("p");
+    note.textContent = "ban log history needs the banLog rules update (not published yet). showing current bans instead:";
+    box.appendChild(note);
+    var data = (typeof dashBansData !== "undefined" && dashBansData) ? dashBansData : {};
+    var keys = Object.keys(data);
+    keys.sort(function (a, b) { return ((data[b] || {}).at || 0) - ((data[a] || {}).at || 0); });
+    if (!keys.length) {
+      var p2 = document.createElement("p");
+      p2.textContent = "nobody is banned right now.";
+      box.appendChild(p2);
+    }
+    for (var i = 0; i < keys.length; i++) {
+      var r2 = data[keys[i]] || {};
+      var row2 = document.createElement("p");
+      row2.style.cssText = "font-size:15px;margin:4px 0;";
+      row2.textContent = fmtMsgStamp(r2.at) + " - ban " + censor(r2.name || keys[i]) +
+        " by " + censor(r2.by || "?") + (r2.reason ? " (" + censor(r2.reason) + ")" : "") +
+        (r2.until ? " until " + fmtMsgStamp(r2.until) : " forever");
+      box.appendChild(row2);
+    }
+  });
+}
+
 /* ---------- login streaks (2026-11-25, suggestion #1) ----------
    A streak day counts when you log in AND send at least one chat message
    (room chat or DM — both go through sendMessage). Stored in Firebase
@@ -11992,6 +12392,26 @@ function streakRenderHome() {
     el.textContent = "log in and chat each day to build a login streak!";
   }
 }
+/* batch2-wiring */
+(function () {
+  var tp = document.getElementById("lh-todo-pin-btn");
+  if (tp) { tp.onclick = function () { toggleHomeWidget("todo"); }; }
+  var fp = document.getElementById("lh-focus-pin-btn");
+  if (fp) { fp.onclick = function () { toggleHomeWidget("timer"); }; }
+  var bt = document.getElementById("dash-banlog-toggle");
+  if (bt) { bt.onclick = function () {
+    var w = document.getElementById("dash-banlog-wrap");
+    var show = w.className.indexOf("hidden") >= 0;
+    w.className = show ? "section-body" : "hidden section-body";
+    bt.textContent = show ? "ban log \u2212" : "ban log +";
+    if (show) { loadBanLog(); }
+  }; }
+  var as = document.getElementById("alc-recipes-search");
+  if (as) { as.oninput = function () { if (typeof alcRenderRecipes === "function") { alcRenderRecipes(); } }; }
+  var rb = document.getElementById("alc-recipes-btn");
+  if (rb) { var _rbOld = rb.onclick; rb.onclick = function () { if (_rbOld) { _rbOld(); } var s2 = document.getElementById("alc-recipes-search"); var box2 = document.getElementById("alc-recipes"); if (s2 && box2) { s2.className = box2.className.indexOf("hidden") === -1 ? "" : "hidden"; } }; }
+  renderWidgetPinBtns();
+})();
 function streakLoad() {
   var me = myUid();
   if (!me) { return; }
@@ -17577,6 +17997,9 @@ function alcRenderRecipes() {
     found.push({ res: res, a: parts[0], b: parts[1] });
   }
   found.sort(function (x, y) { return x.res < y.res ? -1 : (x.res > y.res ? 1 : 0); });
+  var _alcQ = ""; /* batch2-alc-search-filter */
+  try { var _alcIn = document.getElementById("alc-recipes-search"); if (_alcIn) { _alcIn.className = ""; _alcQ = _alcIn.value.replace(/^\s+|\s+$/g, "").toLowerCase(); } } catch (eQ) {}
+  if (_alcQ) { found = found.filter(function (f) { return (f.a + " + " + f.b + " = " + f.res).toLowerCase().indexOf(_alcQ) !== -1; }); }
   var h = document.createElement("p");
   h.style.fontWeight = "bold";
   h.textContent = found.length + " of " + total + " recipes discovered";
@@ -17712,7 +18135,10 @@ function alcRenderRecipes() {
   function pvpSnapTeam(team) {
     return (team || []).map(function (c) {
       var alive = (c.hp || 0) > 0;
-      return { id: c.id, name: c.name, type: c.type, lvl: c.lvl, hp: Math.max(0, c.hp || 0), maxHp: c.maxHp || c.hp || 1, atk: c.atk, shiny: !!c.shiny, evolved: !!c.evolved, fainted: !alive };
+      var _base = (typeof critterById === "function") ? critterById(c.id) : null; /* batch2-pvp-snap: clamp to real stored stats */
+      var _maxHp = Math.max(1, (typeof c.maxHp === "number" && c.maxHp > 0) ? c.maxHp : ((_base && _base.hp) || c.hp || 1));
+      var _hp = Math.min(_maxHp, Math.max(0, (typeof c.hp === "number") ? c.hp : _maxHp));
+      return { id: c.id, name: c.name, type: c.type || (_base && _base.type) || "?", lvl: Math.max(1, c.lvl || 1), hp: _hp, maxHp: _maxHp, atk: (typeof c.atk === "number" && c.atk > 0) ? c.atk : ((_base && _base.atk) || 1), shiny: !!c.shiny, evolved: !!c.evolved, fainted: _hp <= 0 };
     });
   }
   function pvpTeamAlive(team) {
@@ -17735,6 +18161,7 @@ function alcRenderRecipes() {
   document.getElementById("pp-chal-btn").onclick = function () {
     var me = myUid();
     if (!me || !ppUid || ppUid === me) { return; }
+    if (critterCloudUid !== me) { var _pp = ppUid; pvpFreshTeam(function () { if (ppUid === _pp) { document.getElementById("pp-chal-btn").click(); } }); return; } /* batch2-pvp-fresh-send */
     critterLoad();
     if (!pvpTeamAlive(pvpSnapTeam(critterSave.team))) { flashNotice("catch some critters first!"); return; }
     var btn = document.getElementById("pp-chal-btn");
@@ -17773,8 +18200,38 @@ function alcRenderRecipes() {
       });
     } catch (e) {}
   };
+  function pvpFreshTeam(cb) { /* batch2-pvp-fresh-helper: cloud-merge before snapshotting stats */
+    critterLoad();
+    var me = myUid();
+    if (!me || critterCloudUid === me) { cb(); return; }
+    try {
+      db.ref("userCritter/" + me).once("value", function (snap) {
+        critterCloudUid = me;
+        var v = snap.val();
+        if (v) { critterMergeCloud(v); critterStore(); }
+        cb();
+      }, function () { cb(); });
+    } catch (e) { cb(); }
+  }
   function pvpShowChallenge(key, c) {
     document.getElementById("pvp-chal-text").textContent = (c.fromName || "someone") + " challenged you to a critter battle!";
+    (function () { /* batch2-pvp-show-stats */
+      var tb = document.getElementById("pvp-chal-team");
+      if (!tb) { return; }
+      tb.innerHTML = "";
+      var th = document.createElement("p");
+      th.style.fontWeight = "bold";
+      th.textContent = "their team:";
+      tb.appendChild(th);
+      (c.team || []).forEach(function (m) {
+        var lp = document.createElement("p");
+        lp.style.margin = "2px 0";
+        lp.textContent = censor(m.name || "?") + " (" + (m.type || "?") + ") Lv" + (m.lvl || 1) +
+          " - HP " + Math.max(0, m.hp || 0) + "/" + (m.maxHp || "?") + ", ATK " + (m.atk || "?") +
+          (m.shiny ? " shiny" : "") + ((m.fainted || (m.hp || 0) <= 0) ? " fainted" : "");
+        tb.appendChild(lp);
+      });
+    })();
     document.getElementById("pvp-chal-popup").className = "";
     document.getElementById("pvp-chal-accept").onclick = function () {
       document.getElementById("pvp-chal-popup").className = "hidden";
@@ -17788,6 +18245,7 @@ function alcRenderRecipes() {
   function pvpAccept(key, c) {
     var me = myUid();
     if (!me) { return; }
+    if (critterCloudUid !== me) { pvpFreshTeam(function () { pvpAccept(key, c); }); return; } /* batch2-pvp-fresh-accept */
     critterLoad();
     var myTeam = pvpSnapTeam(critterSave.team);
     if (!pvpTeamAlive(myTeam)) { flashNotice("heal your critters first!"); return; }
@@ -17899,7 +18357,7 @@ function alcRenderRecipes() {
     (side.team || []).forEach(function (c, idx) {
       var p = document.createElement("p");
       p.style.margin = "2px 0";
-      p.textContent = (idx === side.active ? "> " : "") + c.name + " Lv" + c.lvl + " (" + c.hp + "/" + c.maxHp + ")" + (c.shiny ? " shiny" : "");
+      p.textContent = (idx === side.active ? "> " : "") + censor(c.name || "?") + " (" + (c.type || "?") + ") Lv" + c.lvl + " HP " + c.hp + "/" + c.maxHp + " ATK " + (c.atk || "?") + (c.shiny ? " shiny" : ""); /* batch2-pvp-row-stats */
       if (c.fainted || c.hp <= 0) { p.style.opacity = "0.4"; }
       if (idx === side.active) { p.style.fontWeight = "bold"; }
       d.appendChild(p);
@@ -19473,6 +19931,7 @@ function alcRenderRecipes() {
       updates["accountReviews/" + uid] = { status: "accepted", by: displayName(), at: Date.now(), name: name };
       db.ref().update(updates, function () {
         db.ref("bans/" + uid).remove();
+        if (typeof logBanAction === "function") { logBanAction("unban", uid, name, "account review", 0); } /* batch2-log-review-unban */
         delete reviewData.bans[uid];
         reviewData.reviews[uid] = updates["accountReviews/" + uid];
         banReviewAdvance();
@@ -19758,6 +20217,7 @@ function alcRenderRecipes() {
           updates["appeals/" + uid + "/reviewedAt"] = Date.now();
           db.ref().update(updates, function () {
             db.ref("bans/" + uid).remove();
+            if (typeof logBanAction === "function") { logBanAction("unban", uid, a.name || uid, "appeal approved", 0); } /* batch2-log-appeal-unban */
             reviewData.appeals[uid].status = "approved";
             delete reviewData.bans[uid];
             renderReviewTab();
@@ -21775,7 +22235,7 @@ function alcRenderRecipes() {
       var rref = db.ref("feastGratitude/" + postId + "/reactions/" + u.uid);
       rref.once("value", function (snap) {
         if (snap.val() === emoji) { rref.remove(); }
-        else { rref.set(emoji); }
+        else { rref.set(emoji); if (typeof questProgress === "function") { questProgress("react"); } } /* batch2-quest-react */
       });
     });
   }
@@ -22032,6 +22492,7 @@ function alcRenderRecipes() {
       checkDeviceBan(user);
       watchMentions();
       streakLoad();
+      if (typeof dailyLoad === "function") { dailyLoad(); } /* batch2-daily-load-hook */
       loadMyBlocks();
       watchBlockNotifs();
       startNotifyWatchers();
