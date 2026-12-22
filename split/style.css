@@ -1,0 +1,780 @@
+
+  body.dark { background: #111111; color: #eeeeee; }
+  body.dark input, body.dark textarea, body.dark select { background: #222222; color: #eeeeee; border-color: #555555; }
+  body.dark button { background: #eeeeee; color: #111111; border-color: #eeeeee; }
+  body.dark button.secondary { background: #333333; color: #eeeeee; border-color: #777777; }
+  body.dark .tile { background: #222222; border-color: #555555; color: #eeeeee; }
+  body.dark .req-row { background: #1a1a1a; border-color: #444444; }
+  body.dark .msg { border-color: #444444; }
+  body.dark h1, body.dark h2 { color: #eeeeee; }
+  body.dark a { color: #88bbff; }
+  body.dark .sug-done-text { text-decoration: line-through; opacity: 0.6; }
+  /* dark mode fixes: white cards/panels and light patterns keep dark text,
+     otherwise body.dark's near-white text lands on near-white backgrounds */
+  body.dark .board-row { border-bottom-color: #444444; }
+  body.dark .board-row.me { background: #333333; }
+  body.dark #profile-card, body.dark #signin-card, body.dark #confirm-card, body.dark #help-box, body.dark #online-panel { color: #111111; }
+  body.dark #profile-card h1, body.dark #profile-card h2, body.dark #signin-card h1, body.dark #signin-card h2, body.dark #confirm-card h1, body.dark #confirm-card h2, body.dark #help-box h1, body.dark #help-box h2 { color: #111111; }
+  body.dark #profile-card a, body.dark #signin-card a, body.dark #confirm-card a, body.dark #help-box a, body.dark #online-panel a { color: #0645ad; }
+  body.dark #signin-card input, body.dark #signin-card textarea, body.dark #confirm-card input, body.dark #confirm-card textarea { background: #ffffff; color: #111111; border-color: #111111; }
+  body.dark .ptheme-stripes { color: #111111; }
+  body.dark .ptheme-stripes h1, body.dark .ptheme-stripes h2, body.dark .ptheme-stripes p { color: #111111; }
+  body.dark .decor-pick { background: #222222; border-color: #eeeeee; }
+  body.dark .decor-pick.sel { background: #665511; outline-color: #eeeeee; }
+  body.dark .border-pick { background: #222222; }
+  body.dark .border-pick.sel, body.dark .theme-swatch.sel, body.dark .pet-pick.sel { outline-color: #eeeeee; }
+  body.dark .theme-swatch, body.dark .pet-pick { border-color: #eeeeee; }
+  body.dark .pet-pick { background: #222222; }
+  /* colorsoft mode: soft muted colors for Kindle Colorsoft color e-ink */
+  body.colorsoft { background: #fdf8ec; color: #2e3a3a; }
+  body.colorsoft input, body.colorsoft textarea, body.colorsoft select { background: #ffffff; color: #2e3a3a; border-color: #b9c8c0; }
+  body.colorsoft button { background: #7fb5b5; color: #143333; border-color: #6aa3a3; }
+  body.colorsoft button.secondary { background: #eef4ef; color: #2e3a3a; border-color: #b9c8c0; }
+  body.colorsoft .tile { background: #f3ead7; border-color: #cdbf9f; color: #2e3a3a; }
+  body.colorsoft .req-row { background: #f7f1e2; border-color: #d8cba8; }
+  body.colorsoft .msg { border-color: #d8cba8; }
+  body.colorsoft h1, body.colorsoft h2 { color: #24565a; }
+  body.colorsoft a { color: #2f6f6f; }
+  body.colorsoft .sug-done-text { text-decoration: line-through; opacity: 0.6; }
+  body {
+
+    font-family: Georgia, "Times New Roman", serif;
+    background: #ffffff;
+    color: #111111;
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 16px 12px;
+    font-size: 17px;
+    line-height: 1.45;
+    overflow-x: hidden;
+  }
+  /* no image may ever blow the page wider than the screen (2026-11-25,
+     suggestion #47): a too-wide image made the whole screen "really big"
+     and pushed buttons off-screen on narrow devices. Scoped rules (game
+     tiles, pfps) still win on size - this only caps the width. */
+  img { max-width: 100%; height: auto; }
+  h1 { font-size: 28px; margin: 0 0 8px 0; }
+  h2 { font-size: 22px; margin: 20px 0 8px 0; }
+  p  { margin: 0 0 16px 0; }
+  label { display: block; margin: 12px 0 4px 0; font-weight: bold; }
+  input[type="text"], input[type="password"], input[type="date"] {
+    font-family: inherit;
+    font-size: 15px;
+    padding: 10px 10px;
+    border: 3px solid #111111;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  textarea {
+    font-family: inherit;
+    font-size: 15px;
+    padding: 10px 10px;
+    border: 3px solid #111111;
+    width: 100%;
+    box-sizing: border-box;
+    height: 90px;
+  }
+  button {
+    font-family: inherit;
+    font-size: 18px;
+    padding: 10px 16px;
+    background: #111111;
+    color: #ffffff;
+    border: 3px solid #111111;
+    cursor: pointer;
+    width: 100%;
+    margin: 6px 0;
+  }
+  button.secondary {
+    background: #ffffff;
+    color: #111111;
+  }
+  button.mini {
+    width: auto;
+    font-size: 14px;
+    padding: 5px 10px;
+    margin: 6px 6px 0 0;
+    border-width: 2px;
+  }
+  button.tiny {
+    width: auto;
+    font-size: 13px;
+    padding: 3px 8px;
+    margin: 4px 4px 0 0;
+    border-width: 2px;
+  }
+  #topbar { overflow: hidden; margin-bottom: 12px; }
+  #clock { float: left; font-size: 16px; font-weight: bold; }
+  #top-right { float: right; text-align: right; }
+  #user-chip { cursor: pointer; display: inline-block; vertical-align: middle; }
+  #chip-pfp { display: inline-block; vertical-align: middle; margin-right: 6px; }
+  #chip-name { font-size: 16px; font-weight: bold; vertical-align: middle; }
+  #top-logout { width: auto; display: inline-block; margin: 0 0 0 10px; vertical-align: middle; }
+  .logo {
+    text-align: center;
+    margin: 30px 0 10px 0;
+    font-size: 76px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    clear: both;
+  }
+  .logo span { display: inline-block; }
+  .logo-bar {
+    width: 70%;
+    height: 8px;
+    background: #111111;
+    margin: 0 auto 18px auto;
+  }
+  body.dark .logo-img { filter: invert(1); }
+  .subtext {
+    text-align: center;
+    font-size: 17px;
+    margin-bottom: 26px;
+  }
+  #apps-screen button {
+    display: inline-block;
+    vertical-align: top;
+    width: 46%;
+    margin: 2%;
+    min-height: 90px;
+    font-size: 20px;
+  }
+  #apps-screen button.hidden { display: none; }
+  #apps-screen #apps-back-btn { width: 96%; min-height: 50px; font-size: 17px; }
+  #apps-screen h1 { width: 100%; }
+  #alc-lib button, #alc-mix button {
+    width: auto;
+    display: inline-block;
+    margin: 4px;
+    padding: 8px 12px;
+    font-size: 18px;
+  }
+  #alc-mix button.sel { background: #ffffff; color: #111111; }
+  body.dark #alc-mix button.sel { background: #111111; color: #ffffff; }
+  #notif-wrap {
+    position: fixed !important;
+    top: 60px !important;
+    right: 10px !important;
+    z-index: 99999 !important;
+    max-width: 300px;
+    display: block !important;
+    pointer-events: auto !important;
+  }
+  .notif {
+    background: #111111;
+    color: #ffffff;
+    border: 3px solid #111111;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    font-size: 18px;
+    cursor: pointer;
+  }
+  body.dark .notif { background: #ffffff; color: #111111; border-color: #ffffff; }
+  .notif-title { font-weight: bold; margin-bottom: 4px; }
+  #gametitle-screen .setting-row { margin: 12px 0; }
+  #gametitle-screen .setting-row button { width: auto; margin: 4px; padding: 8px 16px; }
+  #gametitle-screen .setting-row button.sel { background: #ffffff; color: #111111; }
+  body.dark #gametitle-screen .setting-row button.sel { background: #111111; color: #ffffff; }
+  .tile {
+    display: inline-block;
+    vertical-align: top;
+    width: 46%;
+    margin: 2%;
+    min-height: 90px;
+    font-size: 20px;
+  }
+  .dot {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    background: #111111;
+    border-radius: 50%;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  button .dot { background: #ffffff; }
+  button.secondary .dot { background: #111111; }
+  /* CHAT VIEWPORT FIX: the chat screen is exactly one viewport tall and
+     the message list flexes to fill whatever is left between the header and
+     the input bar, so more messages fit without the whole page scrolling. */
+  #chat-screen { display: flex; flex-direction: column; height: calc(100vh - 20px); height: calc(100dvh - 20px); box-sizing: border-box; }
+  #chat-screen.hidden { display: none; }
+#pinterest-screen { display: flex; flex-direction: column; height: calc(100vh - 20px); height: calc(100dvh - 20px); box-sizing: border-box; }
+#pinterest-screen.hidden { display: none; }
+#pinterest-screen.pin-full { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 9999; background: #ffffff; height: 100vh; height: 100dvh; padding: 8px; overflow: auto; box-sizing: border-box; }
+#pinterest-screen.pin-full .pin-hide-full { display: none !important; }
+
+
+/* pinterest app v1 -- cohesive with january janfx buttons */
+#pinterest-screen{background:#f8f6ee;color:#191a17}
+#pinterest-screen h1{font-family:Georgia,'Times New Roman',serif;text-transform:lowercase;margin:4px 0 8px}
+#pin-scroll{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 16px}
+#pinterest-screen .pin-btn{display:inline-block;min-height:48px;padding:10px 14px;border:2px solid #191a17 !important;border-radius:8px !important;background:#191a17 !important;color:#fff !important;font:700 15px Arial,Helvetica,sans-serif !important;box-shadow:2px 2px 0 #191a17;cursor:pointer;box-sizing:border-box;width:auto}
+#pinterest-screen .pin-btn2{background:#fff !important;color:#191a17 !important}
+#pinterest-screen .pin-btn:disabled{background:#eeeae0 !important;color:#191a17 !important}
+#pinterest-screen .pin-row{overflow:hidden;margin:6px 0}
+#pinterest-screen .pin-row .pin-btn{margin:0 6px 6px 0}
+#pinterest-screen .pin-tab-on{background:#191a17 !important;color:#fff !important}
+#pinterest-screen .pin-note{font-size:14px;line-height:1.45;margin:8px 0}
+#pinterest-screen .pin-panel{border:2px solid #191a17;border-radius:8px;background:#fff;box-shadow:2px 2px 0 #191a17;padding:14px;margin:10px 0}
+#pinterest-screen .pin-input{display:block;width:100%;min-height:48px;padding:10px 12px;border:2px solid #191a17;border-radius:8px;background:#fff;color:#191a17;font:15px Arial,Helvetica,sans-serif;box-sizing:border-box;margin:0 0 8px}
+#pinterest-screen .pin-grid{overflow:hidden;margin:6px -4px}
+#pinterest-screen .pin-card{float:left;width:50%;padding:4px;box-sizing:border-box}
+#pinterest-screen .pin-card-in{border:2px solid #191a17;border-radius:8px;background:#fff;box-shadow:2px 2px 0 #191a17;overflow:hidden;cursor:pointer}
+#pinterest-screen .pin-card img{display:block;width:100%;min-height:90px;background:#eeeae0}
+#pinterest-screen .pin-card-t{font:700 13px Arial,Helvetica,sans-serif;padding:7px 9px;line-height:1.3;word-wrap:break-word}
+#pinterest-screen .pin-card-s{font:12px Arial,Helvetica,sans-serif;padding:0 9px 8px;color:#4e5a61}
+#pinterest-screen .pin-detail-img{display:block;width:100%;border:2px solid #191a17;border-radius:8px;background:#eeeae0}
+#pinterest-screen .pin-detail-t{font-family:Georgia,'Times New Roman',serif;font-size:22px;margin:10px 0 4px;line-height:1.25}
+#pinterest-screen #pin-app-msg{font-weight:bold;font-size:14px;margin:6px 0}
+#pinterest-screen .pin-hidden{display:none !important}
+
+
+/* docs app v1 -- cohesive with january/pinterest buttons, kindle fit */
+#docs-screen{background:#f8f6ee;color:#191a17;max-width:640px;margin:0 auto;padding:8px 10px 24px;box-sizing:border-box}
+#docs-screen h1{font-family:Georgia,'Times New Roman',serif;text-transform:lowercase;margin:4px 0 8px}
+#docs-screen .doc-btn{display:inline-block;min-height:48px;padding:10px 14px;border:2px solid #191a17 !important;border-radius:8px !important;background:#191a17 !important;color:#fff !important;font:700 15px Arial,Helvetica,sans-serif !important;box-shadow:2px 2px 0 #191a17;cursor:pointer;box-sizing:border-box;width:auto}
+#docs-screen .doc-btn2{background:#fff !important;color:#191a17 !important}
+#docs-screen .doc-btn-big{display:block;width:100%;min-height:60px;margin:6px 0;font-size:18px !important}
+#docs-screen .doc-btn-small{min-height:36px;padding:6px 10px;font-size:13px !important}
+#docs-screen .doc-row{overflow:hidden;margin:6px 0}
+#docs-screen .doc-row .doc-btn{margin:0 6px 6px 0}
+#docs-screen .doc-note{font-size:14px;line-height:1.45;margin:8px 0}
+#docs-screen .doc-panel{border:2px solid #191a17;border-radius:8px;background:#fff;box-shadow:2px 2px 0 #191a17;padding:14px;margin:10px 0}
+#docs-screen .doc-input{display:block;width:100%;min-height:48px;padding:10px 12px;border:2px solid #191a17;border-radius:8px;background:#fff;color:#191a17;font:700 17px Georgia,'Times New Roman',serif;box-sizing:border-box;margin:0 0 8px}
+#docs-screen .doc-body{display:block;width:100%;min-height:300px;padding:12px;border:2px solid #191a17;border-radius:8px;background:#fff;color:#191a17;font:16px/1.55 Georgia,'Times New Roman',serif;box-sizing:border-box;margin:0 0 8px}
+#docs-screen .doc-item{display:block;width:100%;text-align:left;min-height:56px;padding:10px 12px;margin:0 0 8px;border:2px solid #191a17 !important;border-radius:8px !important;background:#fff !important;color:#191a17 !important;box-shadow:2px 2px 0 #191a17;cursor:pointer;box-sizing:border-box}
+#docs-screen .doc-item-t{display:block;font:700 16px Georgia,'Times New Roman',serif;word-wrap:break-word}
+#docs-screen .doc-item-s{display:block;font:12px Arial,Helvetica,sans-serif;color:#4e5a61;margin-top:2px}
+#docs-screen #doc-msg{font-weight:bold;font-size:14px;margin:6px 0}
+#docs-screen .doc-hidden{display:none !important}
+#docs-screen #doc-dl-popup{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:9999}
+#docs-screen #doc-dl-popup.doc-hidden{display:none !important}
+#docs-screen #doc-dl-card{max-width:420px;width:92%;margin:60px auto;background:#f8f6ee;border:2px solid #191a17;border-radius:8px;box-shadow:2px 2px 0 #191a17;padding:16px;box-sizing:border-box}
+#docs-screen #doc-dl-card h2{font-family:Georgia,serif;margin:0 0 8px}
+#docs-screen #doc-dl-card .doc-btn{display:block;width:100%;margin:6px 0}
+
+
+
+
+  /* CHAT FULL SCREEN: hide all chrome (title, nav buttons, sidebar, pins,
+     online panel, bottom nav) so the message list fills the whole screen.
+     in-page only - kindle browsers can't do the real Fullscreen API, so
+     this layout class is what actually does it there. */
+  #chat-screen.chat-full { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 9999; height: 100vh; height: 100dvh; padding: 8px; overflow: hidden; box-sizing: border-box; }
+  #chat-screen.chat-full #chat-title, #chat-screen.chat-full #chat-sidebar, #chat-screen.chat-full #dm-menu, #chat-screen.chat-full #pins-box, #chat-screen.chat-full #mute-notice, #chat-screen.chat-full #typing-ind { display: none !important; }
+  #chat-screen.chat-full .chat-nav button { display: none !important; }
+  #chat-screen.chat-full .chat-nav button#chat-full-btn { display: block !important; }
+  #chat-screen.chat-full .chat-nav { justify-content: flex-end; }
+  #chat-screen .chat-nav button#chat-full-btn { flex: 0 0 auto; }
+  body.chat-full-on #online-panel, body.chat-full-on #side-nav { display: none !important; }
+  /* MUSE VIEWPORT FIX: the history flexes and the text box + send button
+     stay pinned at the bottom of the screen, so a long command history
+     can never push the text box out of view. */
+  #muse-screen { display: flex; flex-direction: column; height: calc(100vh - 20px); height: calc(100dvh - 20px); box-sizing: border-box; }
+  #muse-screen.hidden { display: none; }
+  #muse-history { flex: 1 1 auto; min-height: 0; }
+  /* OUTBREAK VIEWPORT FIX: setup and play are split into one-viewport steps
+     (like the trail start -> store -> game flow) so nothing scrolls; the long
+     lists flex and scroll inside their own area while buttons stay pinned.
+     The 600x400 tile art is capped at 110px tall so it cannot eat the
+     viewport on a phone/Kindle. */
+  #outbreak-screen { display: flex; flex-direction: column; height: calc(100vh - 20px); height: calc(100dvh - 20px); box-sizing: border-box; }
+  #outbreak-screen.hidden { display: none; }
+  #outbreak-screen > img { max-height: 110px; width: auto; max-width: 100%; object-fit: contain; }
+  /* fishing game (2026-11-28): ported from the beta site, open to everyone */
+  #fishing-screen .bar { font-size: 18px; letter-spacing: 1px; }
+  #fishing-screen #water { border: 3px solid #111111; padding: 14px 10px; margin: 10px 0; }
+  #fishing-screen #water-state { font-size: 20px; margin: 0 0 8px 0; }
+  #fishing-screen #water-fish { margin: 0 0 8px 0; }
+  #fishing-screen #water-fish img { width: 72px; height: 72px; }
+  #fishing-screen #water-tension, #fishing-screen #water-dist { font-size: 16px; margin: 4px 0; }
+  #fishing-screen #fish-msg { min-height: 22px; font-size: 16px; }
+  #fishing-screen .coll-row { border-bottom: 1px solid #cccccc; padding: 6px 0; font-size: 16px; }
+  #fishing-screen .coll-row b { display: inline-block; min-width: 130px; }
+  #fishing-screen .mkt-row { border: 3px solid #111111; padding: 10px; margin: 10px 0; }
+  #fishing-screen .mkt-row h3 { margin: 0 0 4px 0; font-size: 18px; }
+  #fishing-screen .mkt-row p { margin: 4px 0; font-size: 15px; }
+  #fishing-screen .mkt-row .price { font-size: 20px; font-weight: bold; }
+  #fishing-screen .mkt-row button.mini { margin: 4px 4px 0 0; }
+  #fishing-screen #fish-log { font-size: 15px; }
+  #fishing-screen #fish-board-box { border: 3px solid #111111; padding: 10px; margin: 10px 0; }
+  #fishing-screen #fish-board-box h2 { margin: 0 0 6px 0; font-size: 18px; text-align: center; }
+  #fishing-screen .fish-board-row { padding: 4px 0; font-size: 16px; border-bottom: 1px solid #cccccc; }
+  #fishing-screen .fish-board-row.me { font-weight: bold; }
+  body.dark #fishing-screen #fish-board-box { border-color: #555555; }
+  #fishing-screen #fish-log p { margin: 4px 0; }
+  #fishing-screen button.mini.locked { background: #eeeeee; color: #999999; border-color: #bbbbbb; cursor: default; }
+  #fishing-screen button:disabled { background: #999999; border-color: #999999; cursor: default; }
+  body.dark #fishing-screen #water, body.dark #fishing-screen .mkt-row { border-color: #555555; }
+  body.dark #fishing-screen .coll-row { border-bottom-color: #444444; }
+  body.dark #fish-upg-card { color: #111111; }
+  /* upgrades popup — same shape as the profile/bio popup */
+  #fish-upg-pop { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 100; }
+  #fish-upg-backdrop { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); }
+  #fish-upg-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 92%; max-width: 540px; max-height: 90vh; overflow-y: auto; background: #ffffff; border: 3px solid #111111; padding: 16px; box-sizing: border-box; }
+  #fish-upg-card h2 { margin: 0 0 8px 0; }
+  #fish-upg-close { position: absolute; top: 8px; right: 8px; width: auto; padding: 4px 12px; font-size: 20px; margin: 0; }
+  #fish-upg-pop .upg-row { border: 3px solid #111111; padding: 10px; margin: 10px 0; }
+  #fish-upg-pop .upg-row h3 { margin: 0 0 4px 0; font-size: 18px; }
+  #fish-upg-pop .upg-row p { margin: 4px 0; font-size: 15px; }
+  #outbreak-step-1, #outbreak-step-2 { overflow-y: auto; }
+  #outbreak-start, #outbreak-game, #outbreak-step-1, #outbreak-step-2, #outbreak-play, #outbreak-upgrades-page, #outbreak-log-page { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  #outbreak-start.hidden, #outbreak-game.hidden, #outbreak-step-1.hidden, #outbreak-step-2.hidden, #outbreak-play.hidden, #outbreak-upgrades-page.hidden, #outbreak-log-page.hidden { display: none; }
+  #outbreak-regions, #outbreak-upgrades, #outbreak-log { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  /* CHAT SIDEBAR: collapsible list of chats/rooms inside the chat screen,
+     so you can jump to another chat without going back first. */
+  #chat-sidebar { border: 3px solid #111111; padding: 8px; margin-bottom: 8px; max-height: 240px; overflow-y: auto; }
+  #chat-sidebar button { font-size: 15px; padding: 6px 10px; margin: 2px 0; text-align: left; }
+  #chat-sidebar button.cur { background: #eeeeee; color: #111111; font-weight: bold; }
+  #chat-sidebar .side-head { font-size: 14px; font-weight: bold; color: #555555; margin: 4px 0; }
+  /* CHAT MAIN: wraps everything on the chat screen except the sidebar,
+     so the sidebar can sit beside it in a DM instead of above it. */
+  #chat-main { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  /* CHATS ON THE SIDE: inside a DM the chats list is a side panel on the
+     left, like the screenshot, instead of a drop-down above the messages. */
+  #chat-screen.side { flex-direction: row; }
+  #chat-screen.side #chat-sidebar { flex: 0 0 230px; width: 230px; max-height: none; margin: 0 8px 0 0; box-sizing: border-box; overflow-y: auto; }
+  #chat-screen.side #chat-sidebar button { display: block; width: 100%; box-sizing: border-box; }
+  #chat-screen.side #chat-main { flex: 1 1 auto; min-width: 0; }
+  /* DM MENU: top-corner menu inside a DM chat (star, block, report, profile). */
+  #dm-menu { border: 3px solid #111111; padding: 8px; margin-bottom: 8px; background: #ffffff; }
+  #dm-menu button { font-size: 15px; padding: 6px 10px; margin: 2px 0; text-align: left; }
+  #muse-bar { display: flex; gap: 8px; margin: 8px 0; }
+  #muse-input { flex: 1 1 auto; min-width: 0; }
+  body.dark #muse-input { background: #222222; color: #eeeeee; }
+  #muse-send-btn { width: auto; margin: 0; white-space: nowrap; }
+#pin-widget-box { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  #chat-screen .chat-nav { display: flex; gap: 8px; }
+  #chat-screen .chat-nav button { width: auto; flex: 1 1 0; margin: 3px 0; padding: 6px 4px; font-size: 15px; }
+  #chat-screen .chat-nav button#dm-menu-btn { flex: 0 0 auto; }
+  #messages {
+    border: 3px solid #111111;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 8px;
+    margin-bottom: 8px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+  .msg { margin: 0 0 6px 0; overflow-wrap: break-word; word-wrap: break-word; }
+.msg.own { display: table; margin-left: auto; margin-right: 0; max-width: 85%; background: #d9d9d9; color: #111111; border-radius: 4px; padding: 6px 8px; }
+.msg.own .time { color: #555555; }
+.msg.own .reply-quote { color: #444444; border-left-color: #888888; }
+.msg.own a { color: #0645ad; }
+  .msg-head { display: flex; align-items: center; }
+  .msg .name { font-weight: bold; cursor: pointer; }
+  .msg .time { font-size: 12px; color: #555555; margin-left: 8px; }
+  .founder-check { width: 16px; height: 16px; margin-left: 4px; vertical-align: middle; }
+  .verified-star { width: 16px; height: 16px; margin-left: 4px; vertical-align: middle; }
+  .pfp { border: 2px solid #111111; image-rendering: pixelated; }
+  .pfp-click { margin-right: 8px; cursor: pointer; display: inline-block; }
+  .reply-quote {
+    font-size: 13px;
+    color: #555555;
+    border-left: 3px solid #111111;
+    padding-left: 8px;
+    margin-bottom: 4px;
+  }
+  .reactions { font-size: 15px; margin-top: 4px; }
+  .emoji-img { width: 18px; height: 18px; vertical-align: -3px; }
+  .reactions .emoji-img { width: 20px; height: 20px; vertical-align: -4px; }
+  .emoji-picker .emoji-btn .emoji-img { width: 22px; height: 22px; vertical-align: -4px; }
+  .feast-game-tile .emoji-img { width: 34px; height: 34px; vertical-align: middle; }
+  #side-nav .sn-ico .emoji-img { width: 20px; height: 20px; vertical-align: middle; }
+  .msg-actions { margin-top: 0; }
+  /* message action buttons (react, reply, report, pin, delete, edit) are
+     much smaller so they take up less space under each message. */
+  .msg-actions button.tiny { font-size: 9px; padding: 1px 4px; margin: 1px 2px 0 0; border-width: 1px; line-height: 1.1; }
+   .dm-seen { font-size: 10px; opacity: 0.7; text-align: right; margin-top: 2px; }
+  /* talk-to-muse "responding" dots: three grey dots bouncing in sequence
+     (2026-11-30, Mia's request — the site's first keyframe animation). */
+  .muse-typing { display: none; padding: 6px 2px; }
+  .muse-typing.on { display: block; }
+  .muse-typing i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #888888; margin-right: 5px; animation: muse-typing-bounce 1.2s infinite; }
+  .muse-typing i:nth-child(2) { animation-delay: 0.2s; }
+  .muse-typing i:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes muse-typing-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.45; } 30% { transform: translateY(-5px); opacity: 1; } }
+  .emoji-picker { margin-top: 4px; }
+  #emoji-btn { width: auto; margin: 0; white-space: nowrap; }
+  #msg-emoji-picker:not(.hidden) { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 6px; max-height: 150px; overflow-y: auto; }
+  #msg-emoji-picker .emoji-btn { padding: 6px 8px; }
+  .emoji-picker .emoji-btn { font-size: 20px; font-weight: bold; padding: 8px 12px; }
+  #pins-box { margin-bottom: 10px; }
+  #chess-board { box-sizing: border-box; overflow: hidden; width: 94%; max-width: 512px; font-size: 0; border: 3px solid #111111; border-radius: 8px; box-shadow: 0 3px 0 #111111; margin: 6px auto; background: #111111; }
+  .chess-sq { display: block; float: left; margin: 0; width: 12.5%; height: 40px; font-size: 22px; border: 1px solid #111111; padding: 0; vertical-align: top; box-sizing: border-box; position: relative; }
+  .chess-sq.light { background: #f0dcb4; }
+  .chess-sq.dark { background: #b58863; }
+  .chess-sq.sel { outline: none; box-shadow: inset 0 0 0 3px #e8b923; }
+  .chess-sq.tgtcap { outline: none; box-shadow: inset 0 0 0 3px #c0392b; }
+  .chess-sq.lastmv { box-shadow: inset 0 0 0 3px rgba(255, 213, 79, 0.9); }
+  .chess-sq.incheck { box-shadow: inset 0 0 0 4px #c0392b; background: #e74c3c !important; }
+  .chess-piece { width: 94%; height: 94%; display: block; margin: auto; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.45)); }
+  .chess-dot { font-size: 30px; line-height: 1; color: #2e7d32; text-shadow: 0 0 2px #ffffff; }
+  .chess-cap { width: 24px; height: 24px; vertical-align: middle; background: #ffffff; border: 1px solid #999999; border-radius: 3px; margin-right: 2px; }
+  .chess-coord { position: absolute; font-size: 10px; font-weight: bold; line-height: 1; pointer-events: none; }
+  .chess-coord.file { right: 2px; bottom: 1px; }
+  .chess-coord.rank { left: 2px; top: 1px; }
+  #chess-captured { margin: 6px 0; padding: 4px; border: 1px solid #cccccc; border-radius: 6px; }
+  .pin-row {
+    border-left: 4px solid #111111;
+    padding-left: 8px;
+    margin-bottom: 8px;
+    font-size: 15px;
+  }
+  .pin-label { font-weight: bold; font-size: 13px; color: #555555; }
+  .pin-label button { margin-left: 8px; }
+  .pin-collapsed-bar { width: 100%; text-align: left; }
+  #reply-bar {
+    font-size: 14px;
+    color: #333333;
+    border-left: 3px solid #111111;
+    padding: 6px 8px;
+    margin-bottom: 8px;
+  }
+  #reply-bar button { margin: 0 0 0 8px; }
+  #mute-notice { color: #990000; font-size: 15px; margin-bottom: 8px; min-height: 1.2em; }
+  #chat-bar { display: flex; }
+  #msg-input { border-right: none; flex: 1 1 auto; min-width: 0; font-size: 15px; padding: 10px 10px; }
+  #send-btn { width: auto; margin: 0; white-space: nowrap; }
+  .room-btn { text-align: left; }
+  .req-row { border: 3px solid #111111; padding: 10px; margin-bottom: 10px; }
+  .req-row p { margin: 0 0 8px 0; }
+  #poll-list .poll-card { display: inline-block; vertical-align: top; width: 46%; margin: 1%; box-sizing: border-box; }
+  .rep-row { border: 3px solid #990000; padding: 10px; margin-bottom: 10px; }
+  .rep-row p { margin: 0 0 6px 0; font-size: 18px; }
+  #profile-popup, #signin-popup, #help-popup, #missed-popup, #pvp-chal-popup, #lookup-popup { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center; }
+  #help-popup.hidden, #profile-popup.hidden, #signin-popup.hidden, #missed-popup.hidden, #pvp-chal-popup.hidden, #lookup-popup.hidden, #confirm-popup.hidden, #dec-notout-popup.hidden, #top-logout.hidden, #user-chip.hidden { display: none !important; }
+  #help-box { background: #ffffff; border: 3px solid #111111; padding: 18px; max-width: 85%; font-size: 16px; text-align: center; }
+  #help-text { margin-bottom: 14px; }
+  #confirm-popup, #dec-notout-popup {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(255,255,255,0.96);
+    z-index: 50;
+    overflow-y: auto;
+  }
+  #signin-popup { z-index: 60; }
+  #confirm-popup, #dec-notout-popup { z-index: 70; }
+  #dec-notout-countdown { font-weight: bold; font-size: 18px; }
+  #profile-card, #signin-card, #confirm-card, #dec-notout-card {
+    border: 4px solid #111111;
+    background: #ffffff;
+    max-width: 420px;
+    margin: 50px auto;
+    padding: 20px;
+    text-align: center;
+  }
+  #signin-card { text-align: left; }
+  /* profile popup trap fix (2026-11-27): long profiles used to overflow the
+     viewport with no scroll and push the close button off-screen, so the
+     user was stuck. The card now scrolls internally and the close button
+     sticks to its bottom edge. */
+  #profile-card { max-height: 90vh; overflow-y: auto; box-sizing: border-box; margin: 0 auto; }
+  #pp-close-btn { position: sticky; bottom: 0; }
+
+  #signin-card h2 { text-align: center; }
+  #profile-card .pfp { margin: 0 auto 10px auto; }
+  #profile-card p { margin: 0 0 8px 0; }
+  #my-pfp { margin: 10px 0; }
+  #pfp-grid {
+    width: 320px;
+    max-width: 100%;
+    font-size: 0;
+    line-height: 0;
+    margin: 10px 0;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #pfp-grid .px {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #999999;
+    box-sizing: border-box;
+    cursor: pointer;
+  }
+  #pfp-palette { margin: 10px 0; }
+  #pfp-palette .swatch {
+    display: inline-block;
+    width: 46px;
+    height: 46px;
+    margin: 0 8px 0 0;
+    border: 2px solid #111111;
+    box-sizing: border-box;
+    cursor: pointer;
+    vertical-align: middle;
+    text-align: center;
+    line-height: 42px;
+    font-size: 22px;
+    font-weight: bold;
+  }
+  #pfp-palette .swatch.sel { outline: 4px solid #111111; }
+  #ttt-board { margin-bottom: 12px; text-align: center; }
+  #ttt-board .cell {
+    width: 92px;
+    height: 92px;
+    font-size: 56px;
+    font-weight: bold;
+    line-height: 1;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: #ffffff;
+    color: #111111;
+    box-sizing: border-box;
+    vertical-align: top;
+  }
+  #ttt-board .cell.br { border-right: 5px solid #111111; }
+  #ttt-board .cell.bb { border-bottom: 5px solid #111111; }
+  #ttt-board .cell:disabled { color: #111111; opacity: 1; background: #ffffff; }
+  #c4-board { margin-bottom: 12px; text-align: center; }
+  .c4-row { white-space: nowrap; }
+  body.bigfont { zoom: 1.3; }
+  body.bigfont button { font-size: 1.1em; }
+  body.bigfont input, body.bigfont textarea { font-size: 1.1em; }
+  body.smallfont { zoom: 0.8; }
+  #messages p, .hood-post-text, .suggest-text { white-space: pre-wrap; word-wrap: break-word; }
+  .c4-cell {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    margin: 1px;
+    border: 2px solid #111111;
+    border-radius: 0;
+    background: #ffffff;
+    vertical-align: top;
+    box-sizing: border-box;
+  }
+  .c4-cell:disabled { background: #ffffff; opacity: 1; }
+  .c4-dot {
+    display: inline-block;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 3px solid #bbbbbb;
+    background: #ffffff;
+    box-sizing: border-box;
+    vertical-align: middle;
+  }
+  .c4-dot.x { background: #111111; border-color: #111111; }
+  .c4-dot.o { border: 4px solid #111111; }
+  .ban-dur.sel { background: #111111; color: #ffffff; }
+  .sug-type.sel, .sug-tab.sel { background: #111111; color: #ffffff; }
+  .sug-done-text { text-decoration: line-through; opacity: 0.6; }
+  .g-logo { display: block; height: 72px; }
+  .g-label { display: block; font-size: 17px; margin-top: 4px; }
+  .g-logo { display: block; width: 100%; }
+  .g-logo-img { width: 100%; height: auto; display: block; }
+  #games-screen .tile { padding: 0; overflow: hidden; min-height: 0; aspect-ratio: 3 / 2; width: 46%; margin: 1%; }
+  #games-screen .tile .g-logo-img { width: 100%; height: 100%; object-fit: contain; }
+  .section-head { text-align: left; }
+  /* mod dashboard tiles */
+  .dash-tile { min-height: 84px; }
+  .dash-tile small { display: block; font-size: 14px; margin-top: 4px; }
+  /* slim quick-nav bar (bottom, collapsible) */
+  #side-nav { position: fixed; left: 0; right: 0; bottom: 0; background: #f4f4f4; border-top: 2px solid #111111; z-index: 60; padding: 6px; white-space: nowrap; overflow-x: auto; }
+  #side-nav button { display: inline-block; font-size: 14px; padding: 3px 8px; margin: 0 4px 0 0; vertical-align: middle; }
+  #side-nav .sn-ico { display: block; font-size: 20px; line-height: 1.1; }
+  #side-nav .sn-lab { display: block; font-size: 10px; line-height: 1.1; }
+  #side-nav.sb-collapsed button { display: none; }
+  #side-nav.sb-collapsed button#sn-toggle { display: inline-block; }
+  /* (2026-11-29, museCmds -P7_VAEJL2ufQ1QVkm6W) the fixed bottom bar used to
+     cover the last rows of the page -- e.g. the last user on the online
+     list -- even when collapsed. Reserve its height at the bottom of the
+     page while it is on, so the last row can scroll up above it. */
+  body.sb-on { padding-bottom: 68px; }
+  body.sb-on.sb-collapsed { padding-bottom: 48px; }
+  body.chat-full-on.sb-on { padding-bottom: 0; }
+  body.sb-on { padding-bottom: 62px; }
+  /* (2026-11-30) the fixed bottom bar also covered the text box + Send on
+     the fixed-height screens -- body padding cannot shrink a viewport-height
+     screen, so shorten those screens while the bar is on. 82px = 20px + 62px
+     bar, 68px = 20px + 48px collapsed bar. Full-screen chat keeps full
+     height (the bar is hidden there). */
+  body.sb-on #chat-screen, body.sb-on #muse-screen, body.sb-on #pinterest-screen, body.sb-on #outbreak-screen { height: calc(100vh - 82px); height: calc(100dvh - 82px); }
+  body.sb-on.sb-collapsed #chat-screen, body.sb-on.sb-collapsed #muse-screen, body.sb-on.sb-collapsed #pinterest-screen, body.sb-on.sb-collapsed #outbreak-screen { height: calc(100vh - 68px); height: calc(100dvh - 68px); }
+  body.chat-full-on #chat-screen.chat-full { height: 100vh; height: 100dvh; }
+  body.dark #side-nav { background: #1a1a1a; border-top-color: #555555; }
+  .section-body { border: 3px solid #111111; padding: 12px; margin-bottom: 8px; }
+  #online-panel {
+    position: fixed;
+    right: 0; top: 0; bottom: 0;
+    width: 150px;
+    background: #ffffff;
+    border-left: 3px solid #111111;
+    padding: 10px 8px;
+    font-size: 16px;
+    overflow-y: auto;
+    z-index: 40;
+    text-align: left;
+  }
+  #online-panel .online-row { margin: 8px 0; }
+  #online-panel .on-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #111111; margin-right: 6px; }
+  #online-panel .on-name { background: none; border: none; padding: 0; margin: 0; width: auto; font-size: 14px; text-align: left; cursor: pointer; color: #111111; text-decoration: underline; font-family: inherit; }
+  @media (max-width: 920px) {
+    #online-panel { position: static; width: auto; border-left: none; border-top: 3px solid #111111; margin-top: 16px; }
+  }
+  #life-log { border: 3px solid #111111; height: 220px; overflow-y: auto; padding: 10px; font-size: 17px; }
+  #life-log p { margin: 0 0 8px 0; }
+  #life-event { margin: 12px 0; }
+  .life-ev { border: 3px solid #111111; padding: 10px; }
+  .stat { overflow: hidden; margin: 4px 0; font-size: 17px; }
+  .stat span { float: left; width: 80px; }
+  .stat .bar { float: left; width: 160px; height: 16px; border: 2px solid #111111; box-sizing: border-box; }
+  .stat .fill { height: 100%; background: #111111; }
+  #life-stats p { margin: 0 0 8px 0; }
+  #ttt-status { font-size: 22px; }
+  #error, #room-error, #join-error, #dm-error { color: #990000; margin: 12px 0; min-height: 1.5em; }
+  #dm-ok, #profile-ok, #pw-msg, #tz-status { margin: 12px 0; min-height: 1.5em; }
+  #dm-ok, #profile-ok, #pw-ok { color: #115511; }
+  .hidden { display: none; }
+
+  .ptheme-dots { background-image: radial-gradient(#999 1.5px, transparent 1.5px) !important; background-size: 10px 10px !important; }
+  .ptheme-stripes { background: repeating-linear-gradient(45deg, #ffffff, #ffffff 6px, #dddddd 6px, #dddddd 12px) !important; }
+  .ptheme-grid { background-image: linear-gradient(#cccccc 1px, transparent 1px), linear-gradient(90deg, #cccccc 1px, transparent 1px) !important; background-size: 12px 12px !important; }
+  .ptheme-checker { background-image: linear-gradient(45deg, #dddddd 25%, transparent 25%), linear-gradient(-45deg, #dddddd 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #dddddd 75%), linear-gradient(-45deg, transparent 75%, #dddddd 75%) !important; background-size: 16px 16px !important; background-position: 0 0, 0 8px, 8px -8px, -8px 0 !important; }
+  .decor-pick { display:inline-block; font-size:28px; padding:4px 8px; margin:4px; border:2px solid #000; cursor:pointer; background:#fff; }
+  .decor-pick.sel { outline: 3px solid #000; background:#ffe9a8; }
+  .border-pick { display:inline-block; width:64px; height:40px; margin:4px; cursor:pointer; vertical-align:middle; background:#fff; }
+  .border-pick.sel { outline: 3px solid #000; }
+  .theme-swatch { display: inline-block; width: 44px; height: 44px; border: 2px solid #000; margin: 4px; cursor: pointer; vertical-align: middle; }
+  .theme-swatch.sel { outline: 3px solid #000; }
+  .pet-pick { display: inline-block; margin: 4px; cursor: pointer; border: 2px solid #000; padding: 4px; vertical-align: middle; background: #fff; }
+  .pet-pick.sel { outline: 3px solid #000; }
+  .pet-pick img { width: 40px; height: 40px; image-rendering: pixelated; display: block; }
+  .pet-tag { width: 18px; height: 18px; image-rendering: pixelated; vertical-align: -3px; margin-left: 3px; }
+  .board-row { display: flex; gap: 8px; padding: 6px 4px; border-bottom: 1px solid #ccc; align-items: baseline; }
+  .board-row.me { background: #eee; font-weight: bold; }
+  .board-rank { min-width: 28px; font-weight: bold; }
+  .board-xp { margin-left: auto; }
+  .board-tab { margin: 2px; }
+  .board-tab.on { font-weight: bold; text-decoration: underline; }
+  /* LEADERBOARD POPUP: small card by default; the XP leaderboard uses
+     the full-screen variant below (2026-11-25, suggestion #5). */
+  #board-popup.board-full #board-popup-card { max-width: none; width: 100%; margin: 0; min-height: 100%; padding: 16px; border-width: 0; }
+  #board-popup.board-full #board-popup-list { max-height: none; }
+  #board-popup { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.96); z-index: 80; overflow-y: auto; }
+  #board-popup.hidden { display: none; }
+  #board-popup-card { border: 4px solid #111111; background: #ffffff; color: #111111; max-width: 420px; width: 92%; margin: 60px auto; padding: 16px; box-sizing: border-box; }
+  #board-popup-card h2 { color: #111111; }
+  #board-popup-list { max-height: 60vh; overflow-y: auto; }
+  body.dark #board-popup { background: rgba(0,0,0,0.92); }
+
+  /* ---------- october event ---------- */
+  #event-banner { display: flex; justify-content: center; gap: 10px; margin: 10px 0 4px 0; }
+  #event-banner img { width: 64px; height: 64px; image-rendering: pixelated; border: 3px solid #111; background: #fff; }
+  #event-countdown { font-size: 17px; font-weight: bold; text-align: center; margin: 8px 0; }
+  #event-team-line { text-align: center; font-size: 17px; margin: 8px 0; }
+  #event-team-line img { width: 40px; height: 40px; image-rendering: pixelated; vertical-align: -10px; border: 2px solid #111; margin-right: 6px; }
+  #event-candy-line { text-align: center; font-size: 15px; margin: 4px 0; }
+  #event-doors { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; }
+  .door-btn { width: 30%; min-width: 90px; padding: 10px 4px; font-size: 15px; }
+  .door-btn:disabled { opacity: 0.35; }
+  #event-doors-note { text-align: center; font-size: 16px; }
+  #event-result { min-height: 1.6em; font-size: 15px; text-align: center; margin: 8px 0; }
+  .eb-tab { margin: 2px; }
+  .eb-tab.on { font-weight: bold; text-decoration: underline; }
+  .team-row { display: flex; gap: 8px; padding: 8px 4px; border-bottom: 1px solid #ccc; align-items: center; }
+  .team-row img { width: 36px; height: 36px; image-rendering: pixelated; border: 2px solid #111; }
+  .team-row.me { background: #eee; font-weight: bold; }
+  #event-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.96); z-index: 80; overflow-y: auto; }
+  #event-modal-card { border: 4px solid #111111; background: #ffffff; max-width: 420px; margin: 60px auto; padding: 18px; }
+  #event-modal-card p { font-size: 15px; }
+  .guess-btn { margin: 3px; min-width: 52px; font-size: 20px; }
+  .guess-btn:disabled { opacity: 0.35; }
+  /* event screen: same tiled theme as the event button */
+  #event-screen { background: #000 url("art-9c9d14343b.png") repeat; padding: 10px 8px 24px 8px; }
+  #event-screen h1 { color: #fff; text-shadow: 2px 2px 0 #000, -2px 2px 0 #000, 2px -2px 0 #000, -2px -2px 0 #000; }
+  #event-countdown, #event-team-line, #event-candy-line, #event-doors-note, #event-result, #event-join-text { color: #fff; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; }
+  #event-screen .door-btn { background: #fff; color: #111; border-color: #fff; }
+  #event-screen .team-row, #event-screen .board-row { color: #fff; border-bottom-color: #555; }
+  #event-screen .team-row.me, #event-screen .board-row.me { background: #333; }
+
+  /* ---------- november event ---------- */
+  #feast-banner { display: flex; justify-content: center; gap: 10px; margin: 10px 0 4px 0; }
+  #feast-banner img { width: 64px; height: 64px; image-rendering: pixelated; border: 3px solid #111; background: #fff; }
+  #feast-countdown { font-size: 17px; font-weight: bold; text-align: center; margin: 8px 0; }
+  #feast-team-line { text-align: center; font-size: 17px; margin: 8px 0; }
+  #feast-team-line img { width: 40px; height: 40px; image-rendering: pixelated; vertical-align: -10px; border: 2px solid #111; margin-right: 6px; }
+  #feast-pumpkin-line { text-align: center; font-size: 19px; font-weight: bold; margin: 6px 0; }
+  #feast-stations { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; }
+  .feast-card { width: 46%; min-width: 150px; border: 3px solid #111; background: #fff; color: #111; padding: 8px; box-sizing: border-box; text-align: center; }
+  .feast-card img.dish { width: 48px; height: 48px; image-rendering: pixelated; }
+  .feast-card img.app { width: 32px; height: 32px; image-rendering: pixelated; }
+  .feast-card img.cook { width: 48px; height: 48px; image-rendering: pixelated; cursor: pointer; border: 2px solid #111; }
+  .feast-card h3 { margin: 4px 0; font-size: 16px; }
+  .feast-card p { margin: 3px 0; font-size: 14px; }
+  .feast-card button { margin: 3px 2px; }
+  .feast-card button:disabled { opacity: 0.35; }
+  #feast-stations-note { text-align: center; font-size: 16px; }
+  #feast-result { min-height: 1.6em; font-size: 15px; text-align: center; margin: 8px 0; }
+  #feast-screen { background: #3a2408; }
+  #feast-screen h1, #feast-screen h2 { color: #fff; text-shadow: 2px 2px 0 #000, -2px 2px 0 #000, 2px -2px 0 #000, -2px -2px 0 #000; }
+  #feast-countdown, #feast-team-line, #feast-pumpkin-line, #feast-stations-note, #feast-result, #feast-join-text, #feast-grat-note { color: #fff; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; }
+  #feast-screen .team-row, #feast-screen .board-row { color: #fff; border-bottom-color: #555; }
+  #feast-screen .team-row.me, #feast-screen .board-row.me { background: #333; }
+  #feast-grat-feed .req-row { background: #fff; color: #111; padding: 6px; margin: 6px 0; }
+  #feast-grat-feed .req-row p { color: #111; }
+  #feast-wheel-box { text-align: center; margin: 14px 0; padding: 10px 6px; border: 3px solid #fff; background: #2a1a05; }
+  #feast-wheel-box h2 { margin: 4px 0; }
+  #feast-wheel-streak { color: #fff; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; font-size: 15px; margin: 4px 0; }
+  #feast-wheel-wrap { position: relative; width: 180px; height: 180px; margin: 10px auto; }
+  #feast-wheel { width: 180px; height: 180px; border-radius: 50%; border: 4px solid #111; box-sizing: border-box; position: relative; background: conic-gradient(from -22.5deg, #e74c3c 0deg 45deg, #f39c12 45deg 90deg, #f1c40f 90deg 135deg, #2ecc71 135deg 180deg, #3498db 180deg 225deg, #9b59b6 225deg 270deg, #e67e22 270deg 315deg, #e91e63 315deg 360deg); transition: transform 2.6s cubic-bezier(0.12, 0.8, 0.08, 1); }
+  #feast-wheel-pointer { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); font-size: 22px; color: #fff; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000; z-index: 2; }
+  .feast-wheel-label { position: absolute; font-size: 13px; font-weight: bold; color: #fff; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; transform: translate(-50%, -50%); }
+  #feast-spin-btn { font-size: 18px; padding: 8px 18px; }
+  #feast-spin-btn:disabled { opacity: 0.35; }
+  #feast-wheel-msg { min-height: 1.6em; font-size: 15px; color: #fff; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; text-align: center; margin: 8px 0; }
+  #feast-tabs { text-align: center; margin: 8px 0; }
+  .feast-tab.sel { background: #111111; color: #ffffff; }
+  #feast-gift-box { text-align: center; margin: 14px 0; padding: 10px 6px; border: 3px solid #fff; background: #2a1a05; }
+  #feast-gift-box h2 { margin: 4px 0; }
+  #feast-gift-msg { min-height: 1.6em; font-size: 15px; color: #fff; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; text-align: center; margin: 8px 0; }
+  #feast-panel-games { text-align: center; }
+  #feast-panel-games h2 { margin: 12px 0 4px; }
+  #feast-panel-games p { color: #fff; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; font-size: 15px; }
+  .feast-game-grid { display: inline-block; margin: 8px 0; }
+  .feast-game-tile { width: 56px; height: 56px; font-size: 30px; margin: 3px; vertical-align: top; }
+  #feast-hunt-msg, #feast-match-msg { min-height: 1.6em; }
+  #feast-grat-feed .grat-react-row { margin-top: 4px; }
+  #feast-grat-feed .reactions { font-size: 15px; margin-top: 4px; }
+  .feast-btn {
+    background: #000 url("art-431336351e.png");
+    color: #fff !important;
+    font-weight: bold;
+    font-size: 22px;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 0 #000, -2px 2px 0 #000, 2px -2px 0 #000, -2px -2px 0 #000;
+    border: 2px solid #fff;
+    padding: 18px 8px;
+    width: 100%;
+    margin: 8px 0;
+    cursor: pointer;
+  }
+  .alc-box { width: 100px; height: 100px; border: 3px solid #333; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: bold; text-align: center; padding: 4px; background: #fff; cursor: pointer; word-break: break-word; }
+  body.dark .alc-box { background: #222; border-color: #888; color: #fff; }
+  .alc-box.alc-result { border-color: #2a2; }
+  body.dark .alc-box.alc-result { border-color: #4a4; }
+  .team-tag { width: 18px; height: 18px; image-rendering: pixelated; vertical-align: -3px; margin-left: 3px; border: 1px solid #111; background: #fff; }
+
+  .event-btn {
+    background: #000 url("art-9c9d14343b.png") center / cover no-repeat !important;
+    color: #fff !important;
+    font-weight: bold;
+    font-size: 22px;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 0 #000, -2px 2px 0 #000, 2px -2px 0 #000, -2px -2px 0 #000;
+    border: 2px solid #fff;
+    padding: 18px 8px;
+    width: 100%;
+    margin: 8px 0;
+    cursor: pointer;
+  }

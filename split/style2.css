@@ -1,0 +1,1038 @@
+
+  /* pc mode: wider layout for computers (settings toggle, off by default).
+     Only applies when body has .pc-mode, so the kindle layout is untouched. */
+  body.pc-mode { max-width: 1180px !important; }
+  /* home: nav buttons three across instead of one tall stack */
+  body.pc-mode #home-screen > button:not(.mini) {
+    display: inline-block; vertical-align: top;
+    width: calc(33.333% - 10px); margin: 4px; box-sizing: border-box;
+  }
+  body.pc-mode #home-screen .logo-img { max-height: 180px; width: auto; }
+  /* apps: three across, a bit shorter; back stays full width */
+  body.pc-mode #apps-screen button { width: 31%; margin: 1%; min-height: 72px !important; }
+  body.pc-mode #apps-screen #apps-back-btn { width: 98%; }
+  /* games: four tiles across */
+  body.pc-mode #games-screen .tile { width: 22%; margin: 1%; }
+  /* chat: wider room list pinned beside the conversation */
+  body.pc-mode #chat-screen.side #chat-sidebar { flex: 0 0 300px; width: 300px; }
+  /* scroll-to-bottom floats over the chat so it's easy to spot when you
+     have scrolled up (2026-12-16; it used to sit in the layout below the
+     messages and people never saw it) */
+  #chat-main { position: relative; }
+  #latest-btn { position: absolute; right: 10px; bottom: 96px; z-index: 6; width: auto; }
+
+
+  /* compact apps + games grids (2026-12-16): more per row, less scrolling.
+     Only these two screens; pages still scroll normally. */
+  /* games: four tiles across, tile art scales down with the tile */
+  #games-screen .tile { width: 21.5%; margin: 1% 1.5%; }
+  /* apps: four compact cells across */
+  #apps-screen button { width: 21.5%; margin: 1% 1.5%; min-height: 72px !important; font-size: 15px !important; padding: 6px 4px; }
+  #apps-screen #apps-back-btn { width: 97%; }
+  /* pc mode: the wide layout fits six across */
+  body.pc-mode #games-screen .tile { width: 14.5%; margin: 0.9%; }
+  body.pc-mode #apps-screen button { width: 14.5%; margin: 0.9%; }
+  body.pc-mode #apps-screen #apps-back-btn { width: 98.2%; }
+
+
+  /* compact home, chat and settings (2026-12-16): less scrolling everywhere.
+     Pages still scroll normally; this only tightens sizes and pairing. */
+  /* 1. smaller home logo + tighter tagline/streak */
+  #home-screen .logo-img { max-height: 100px; width: auto; }
+  #home-tagline { margin: 2px 0 6px 0; }
+  #home-streak { margin: 0 0 6px 0; }
+  /* 2. home: messages + december event wide, the rest paired two across */
+  #home-screen > button:not(.mini) {
+    display: inline-block; vertical-align: top;
+    width: 48%; margin: 1%; min-height: 60px;
+    box-sizing: border-box; font-size: 19px; padding: 10px 6px;
+  }
+  #home-screen > #messages-btn, #home-screen > #dec-btn { width: 98%; min-height: 66px; }
+  /* pc mode keeps its exact three-across home (incl. messages/december) */
+  body.pc-mode #home-screen > #messages-btn, body.pc-mode #home-screen > #dec-btn { width: calc(33.333% - 10px); }
+  /* 3. chat: one-line header (title sits in the nav row) + slimmer input bar */
+  #chat-screen .chat-nav { align-items: center; margin-bottom: 6px; }
+  #chat-screen .chat-nav button { flex: 0 0 auto; min-height: 44px; padding: 6px 12px; margin: 0; }
+  #chat-title {
+    flex: 1 1 auto; min-width: 0; margin: 0; font-size: 19px; text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #chat-bar button { min-height: 48px; padding: 8px 14px; }
+  #msg-input { min-height: 48px; box-sizing: border-box; padding: 8px 10px; }
+  /* 4. denser messages: name and text flow on one line, thin divider */
+  #messages { padding: 6px 8px; }
+  .msg { margin: 0; padding: 5px 2px; border-bottom: 1px solid #dddddd; line-height: 1.35; }
+  .msg.own { border-bottom: none; margin: 4px 0 4px auto; padding: 6px 8px; }
+  .msg-head { display: inline; }
+  .msg-body { display: inline; }
+  .msg .pfp-click { vertical-align: middle; margin-right: 6px; }
+  .msg .time { margin: 0 6px; }
+  .reply-quote { margin: 2px 0; }
+  /* 5. settings: toggle rows (label left, value right) + tighter buttons */
+  #settings-screen .section-head { padding: 10px 14px; margin: 4px 0; }
+  #settings-screen .section-body { padding: 10px; }
+  #settings-screen .section-body button:not(.mini):not(.set-row) { margin: 4px 0; padding: 9px 12px; }
+  #settings-screen button.set-row {
+    display: block; width: 100%; text-align: left; box-sizing: border-box;
+    background: transparent !important; border: none !important;
+    border-bottom: 2px solid #999999 !important; box-shadow: none !important;
+    min-height: 56px; padding: 12px 4px; margin: 0; font-size: 18px;
+  }
+  #settings-screen .set-row .set-val { float: right; font-weight: bold; }
+
+
+  /* condense excess info into popups (2026-12-16): instructions behind ?
+     buttons, leaderboards/lists behind buttons. Pages still scroll. */
+  #apps-screen #kindle-sites-btn { width: 97%; }
+  body.pc-mode #apps-screen #kindle-sites-btn { width: 98.2%; }
+  .condense-btn { margin: 8px 0; }
+  /* moved-in content loses its screen-scoped styles; restore the bits that matter */
+  #board-popup #fish-board-box h2 { display: none; }
+  #board-popup .fish-board-row { padding: 4px 0; font-size: 16px; border-bottom: 1px solid #cccccc; text-align: left; }
+  #board-popup .fish-board-row.me { font-weight: bold; }
+  #board-popup #gamble-boards-wrap > div { display: block !important; }
+
+
+  /* batch 6 (2026-12-16): compact list rows, store cards, chat fixes, polish.
+     Pages still scroll normally. currentColor borders so pastel/dark follow. */
+  /* A. room + DM list rows: whole row tappable, badge floated right */
+  .room-btn {
+    display: block; width: 100%; box-sizing: border-box; text-align: left;
+    min-height: 56px; padding: 12px 6px; margin: 0; font-size: 18px;
+    background: transparent !important; color: inherit !important;
+    border: none !important; border-bottom: 1px solid currentColor !important;
+    border-radius: 0 !important; box-shadow: none !important;
+  }
+  .room-btn.unread .row-name { font-weight: bold; }
+  .row-badge {
+    float: right; min-width: 20px; padding: 2px 6px; margin-left: 8px;
+    border: 2px solid currentColor; text-align: center; font-weight: bold;
+    font-size: 15px;
+  }
+  #chat-sidebar button { min-height: 48px; }
+  #chat-sidebar button.cur { font-weight: bold; box-shadow: inset 4px 0 0 currentColor; }
+  /* B. store two-across cards */
+  #store-items { overflow: hidden; }
+  .store-card {
+    float: left; width: 48%; margin: 1%; padding: 8px; min-height: 150px;
+    border: 3px solid currentColor; box-sizing: border-box; text-align: center;
+    cursor: pointer;
+  }
+  .store-card .store-card-name { font-weight: bold; margin: 0 0 4px 0; }
+  .store-card .store-card-price { font-size: 17px; margin: 0 0 6px 0; }
+  .store-card .store-card-desc { font-size: 14px; margin: 0 0 8px 0; }
+  .store-card button { width: 100%; min-height: 48px; }
+  @media (max-width: 480px) { .store-card { width: 98%; } }
+  /* D. polish: double-rule titles, inverted selected tabs (small fills),
+        dashed empty states, 3/2/1 border weights */
+  h1 { border-bottom: 6px double; padding-bottom: 6px; text-align: center;
+       font-variant: small-caps; }
+  #chat-title { border-bottom: none; padding-bottom: 0; font-variant: normal; }
+  #event-screen h1 { border-bottom-color: #ffffff; }
+  .dec-tab.sel { background: #111111; color: #ffffff; border-color: #111111; }
+  #board-popup-tabs button.sel { background: #111111; color: #ffffff; }
+  .empty-note {
+    text-align: center; font-style: italic; padding: 24px 10px;
+    border: 2px dashed currentColor; margin: 10px 0;
+  }
+  .req-row { border-width: 2px; }
+  /* G/L. menu danger separation */
+  #dm-menu button { display: block; width: 100%; margin: 4px 0; min-height: 52px; }
+  #dm-menu .menu-danger { margin-top: 20px; }
+  #pp-ban-btn { margin-top: 20px; }
+  /* I. big popup close buttons */
+  .popup-close-top { display: block; width: 100%; min-height: 52px; margin-bottom: 10px; }
+  .popup-close-bottom { display: block; width: 100%; min-height: 52px; margin-top: 12px; }
+  /* J. chat fixes */
+  #chat-screen .chat-nav { gap: 0; }
+  #chat-screen .chat-nav button { margin-right: 6px; }
+  #chat-screen .chat-nav button:last-child { margin-right: 0; }
+  .msg { border-bottom: 1px solid #000000; }
+  body.dark .msg { border-bottom-color: #777777; }
+  .msg .time { font-size: 14px; color: #222222; }
+  #typing-ind { color: #222222 !important; }
+  body.dark #typing-ind { color: #dddddd !important; }
+  .msg-actions button.tiny {
+    font-size: 14px; min-height: 36px; min-width: 44px;
+    padding: 6px 8px; margin: 2px 4px 0 0;
+  }
+  .msg .name { display: inline-block; padding: 6px 2px; }
+  /* K. chess selection: inset shadow, not color alone */
+  .chess-sq.sel { box-shadow: inset 0 0 0 4px #000000; }
+  /* M. aspect-ratio fallback for old engines */
+  #games-screen .tile { min-height: 64px; }
+
+
+  /* batch 7 (2026-12-16): home pairs fix. The paired buttons are 48% wide
+     with 1% margins = exactly 100% per pair, so as inline-blocks the
+     whitespace between them in the HTML pushed the second button of each
+     pair onto its own row. Floating them ignores that whitespace; the
+     wide buttons (98% + margins) still take a full row, and pinned apps
+     clear the floats below. PC mode widths still win by specificity and
+     pack three across as floats. */
+  #home-screen > button:not(.mini) { float: left; }
+  #pinned-apps { clear: both; }
+
+
+  /* batch 9 (2026-12-16): shared-border apps grid (cells share single
+     lines instead of separate boxed buttons), store xp chip, chunky
+     solid unread badges. Games tiles and home logo untouched. */
+  #apps-grid {
+    overflow: hidden;
+    border-top: 3px solid currentColor;
+    border-left: 3px solid currentColor;
+  }
+  #apps-screen #apps-grid button {
+    float: left; width: 25%; margin: 0; box-sizing: border-box;
+    border: none !important;
+    border-right: 3px solid currentColor !important;
+    border-bottom: 3px solid currentColor !important;
+    border-radius: 0 !important;
+    min-height: 72px !important; font-size: 15px !important;
+    padding: 6px 4px;
+  }
+  body.pc-mode #apps-screen #apps-grid button { width: 16.666%; }
+  #apps-screen #apps-back-btn, #apps-screen #kindle-sites-btn {
+    width: 100%; margin: 8px 0 0 0;
+  }
+  body.pc-mode #apps-screen #apps-back-btn,
+  body.pc-mode #apps-screen #kindle-sites-btn { width: 100%; }
+  .xp-chip {
+    display: inline-block; background: #111111; color: #ffffff;
+    padding: 6px 14px; font-weight: bold;
+  }
+  body.dark .xp-chip { background: #eeeeee; color: #111111; }
+  .row-badge {
+    background: #111111; color: #ffffff; border-color: #111111;
+    min-width: 24px; padding: 3px 7px;
+  }
+  body.dark .row-badge {
+    background: #eeeeee; color: #111111; border-color: #eeeeee;
+  }
+
+
+  /* batch 10 (2026-12-16): messages + apps screens from the design
+     example. Monospace eyebrow labels, thick square borders,
+     inverted primaries, dense ruled lines, bordered header cells.
+     currentColor borders so pastel/dark/colorsoft follow; hard
+     shadow only on the chat header card, never per-message. */
+  .eyebrow, #join-screen h2, #dm-screen h2, #chat-sidebar .side-head {
+    font-family: "Courier New", monospace; font-size: 13px;
+    letter-spacing: 2px; text-transform: uppercase;
+    margin: 18px 0 6px 0; padding-bottom: 4px;
+    border-bottom: 2px solid currentColor; color: inherit;
+  }
+  #chat-sidebar .side-head { margin-top: 4px; }
+  /* apps: icon above label in the shared-border grid */
+  #apps-screen #apps-grid button {
+    min-height: 88px !important; padding: 10px 2px 8px 2px;
+    vertical-align: top;
+  }
+  .app-ico {
+    display: block; font-size: 28px; line-height: 1.2;
+    font-weight: bold; margin-bottom: 2px;
+  }
+  #apps-screen #apps-back-btn, #apps-screen #kindle-sites-btn {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+    min-height: 52px;
+  }
+  /* messages home: ruled rows like the room list, main chat inverted */
+  #msgs-screen .tile {
+    display: block; width: 100%; box-sizing: border-box;
+    margin: 0; padding: 12px 8px; text-align: left;
+    min-height: 64px !important; font-size: 18px !important;
+    background: transparent !important; color: inherit !important;
+    border: none !important;
+    border-bottom: 1px solid currentColor !important;
+    border-radius: 0 !important; box-shadow: none !important;
+  }
+  #msgs-screen .tile .row-name { font-weight: bold; font-size: 18px; }
+  #msgs-screen #tile-main {
+    background: #111111 !important; color: #ffffff !important;
+    border: 3px solid #111111 !important; margin-bottom: 6px;
+    box-shadow: 4px 4px 0 currentColor;
+  }
+  body.dark #msgs-screen #tile-main {
+    background: #eeeeee !important; color: #111111 !important;
+    border-color: #eeeeee !important;
+  }
+  #msgs-screen #msgs-home-btn {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+    min-height: 52px; margin-top: 10px;
+  }
+  /* room + DM rows: taller, bold name, italic subtitle, square badge */
+  .room-btn { min-height: 64px; padding: 12px 8px; }
+  .room-btn .row-name { font-weight: bold; font-size: 18px; }
+  .row-sub {
+    display: block; font-size: 14px; font-style: italic;
+    opacity: 0.75; margin-top: 2px;
+  }
+  #dm-screen > button, #join-screen > button, #create-screen > button,
+  #mentions-screen > button {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+    min-height: 52px;
+  }
+  #dm-screen input[type="text"], #join-screen input[type="text"],
+  #create-screen input[type="text"] {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+    min-height: 52px; box-sizing: border-box;
+  }
+  #dm-screen .req-row {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+  }
+  /* chat header: bordered cells in one thick frame */
+  #chat-screen .chat-nav {
+    border: 3px solid currentColor; box-shadow: 4px 4px 0 currentColor;
+    align-items: stretch; margin-bottom: 10px; box-sizing: border-box;
+  }
+  #chat-screen .chat-nav button {
+    border: none !important;
+    border-right: 2px solid currentColor !important;
+    border-radius: 0 !important; box-shadow: none !important;
+    background: transparent !important; color: inherit !important;
+    margin: 0 !important; min-height: 48px; padding: 8px 10px;
+  }
+  #chat-screen .chat-nav button:last-child { border-right: none !important; }
+  #chat-title {
+    border-right: 2px solid currentColor; padding: 8px 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold;
+  }
+  #chat-screen.chat-full .chat-nav { border: none; box-shadow: none; }
+  /* menu expands as a bordered row under the header, two across */
+  #dm-menu {
+    border: 3px solid currentColor !important; border-top: none !important;
+    border-radius: 0 !important; margin: -10px 0 10px 0; overflow: hidden;
+    background: transparent !important;
+  }
+  #dm-menu button {
+    float: left; width: 48%; margin: 1%; min-height: 48px;
+    border: 2px solid currentColor !important; border-radius: 0 !important;
+    background: transparent !important; color: inherit !important;
+    text-align: center;
+  }
+  #dm-menu .menu-danger { margin-top: 20px; }
+  /* sidebar list matches */
+  #chat-sidebar {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+  }
+  #chat-sidebar button {
+    border: none !important;
+    border-bottom: 1px solid currentColor !important;
+    border-radius: 0 !important; box-shadow: none !important;
+    background: transparent !important; color: inherit !important;
+    min-height: 52px; padding: 10px 6px; margin: 0; text-align: left;
+  }
+  #chat-sidebar button.cur {
+    background: #111111 !important; color: #ffffff !important;
+    font-weight: bold;
+  }
+  body.dark #chat-sidebar button.cur {
+    background: #eeeeee !important; color: #111111 !important;
+  }
+  /* messages: square thick frame, ruled lines, own = bordered box */
+  #messages {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+  }
+  .msg { border-bottom: 1px solid currentColor; }
+  body.dark .msg { border-bottom-color: #777777; }
+  .msg.own {
+    border: 2px solid currentColor; border-radius: 0 !important;
+    padding: 6px 10px;
+  }
+  .msg .time { font-size: 13px; }
+  /* composer: thick square input, square inverted send */
+  #msg-input {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+    min-height: 52px;
+  }
+  #chat-bar button {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+    min-height: 52px;
+  }
+  #send-btn { font-weight: bold; }
+  #latest-btn {
+    border: 2px solid currentColor !important; border-radius: 0 !important;
+  }
+
+
+  /* batch 11 (2026-12-16): chat layout fixes. Messages stacked again
+     (name on its own line, text under it), sidebar on the side at
+     every width, chat screen fits the Kindle viewport exactly.
+     currentColor borders so pastel/dark/colorsoft follow. */
+  /* 1. stacked messages: head line, then body under it */
+  .msg { padding: 7px 2px; }
+  .msg-head { display: flex; align-items: center; margin-bottom: 2px; }
+  .msg-body { display: block; overflow-wrap: break-word; word-wrap: break-word; }
+  .msg .pfp-click { vertical-align: middle; }
+  .reply-quote { display: block; margin: 2px 0 4px 0; }
+  .reactions { display: block; }
+  .msg-actions { display: block; margin-top: 2px; }
+  .dm-seen { display: block; }
+  /* 2. chat fits the viewport: body padding is 16px top + 16px bottom,
+        so 100vh - 32px is exactly one screen (was -20px, which pushed
+        the composer 12px below the fold and scrolled the page) */
+  #chat-screen {
+    height: calc(100vh - 32px); height: calc(100dvh - 32px);
+    position: relative;
+  }
+  #chat-main { min-width: 0; }
+  #messages { box-sizing: border-box; }
+  /* empty status lines take no room (JS clears them to "") */
+  #mute-notice:empty, #typing-ind:empty { display: none; }
+  #typing-ind { min-height: 0 !important; }
+  #mute-notice { min-height: 0; margin-bottom: 4px; }
+  /* header + composer + menu buttons: min-height means total height */
+  #chat-screen .chat-nav button, #chat-bar button, #dm-menu button,
+  #chat-sidebar button, #pins-box button { box-sizing: border-box; }
+  #chat-title {
+    display: block; margin: auto 0; padding: 8px 6px;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+  /* scroll-to-bottom floats just above the composer, over messages */
+  #latest-btn { bottom: 72px; }
+  /* 3. sidebar on the side. Narrow (Kindle): overlay panel sliding
+        over the left of the chat, below the header so the rooms/chats
+        toggle stays tappable to close it. It never stacks on top and
+        never pushes the chat down. */
+  #chat-screen.side { flex-direction: column; }
+  #chat-screen.side #chat-sidebar {
+    position: absolute; left: 0; top: 66px; bottom: 0; z-index: 30;
+    width: 250px; max-width: 82%; max-height: none;
+    margin: 0; padding: 8px; box-sizing: border-box;
+    overflow-y: auto; background: #ffffff;
+    box-shadow: 4px 4px 0 currentColor;
+  }
+  body.dark #chat-screen.side #chat-sidebar { background: #111111; }
+  #chat-screen.side #chat-sidebar button {
+    display: block; width: 100%; box-sizing: border-box;
+  }
+  /* wide screens: real side column beside the chat */
+  @media (min-width: 900px) {
+    #chat-screen.side { flex-direction: row; }
+    #chat-screen.side #chat-sidebar {
+      position: static; flex: 0 0 230px; width: 230px; max-width: none;
+      margin: 0 8px 0 0; box-shadow: none;
+    }
+  }
+  /* PC mode: side column at any width (300px, as before) */
+  body.pc-mode #chat-screen.side { flex-direction: row; }
+  body.pc-mode #chat-screen.side #chat-sidebar {
+    position: static; flex: 0 0 300px; width: 300px; max-width: none;
+    margin: 0 8px 0 0; box-shadow: none;
+  }
+  /* 4. header fits one line at Kindle widths */
+  @media (max-width: 640px) {
+    #chat-screen .chat-nav button {
+      padding: 8px 6px; font-size: 14px; min-height: 48px;
+    }
+    #chat-title { font-size: 17px; padding: 8px 4px; }
+    #chat-bar button { padding: 8px 10px; }
+  }
+
+
+  /* batch 12 (2026-12-16): notification count badges. Solid black
+     squares with white numbers, same family as .row-badge. The home
+     messages button is inverted black, so its badge flips white. */
+  .notif-badge {
+    float: right; min-width: 24px; padding: 3px 7px; margin-left: 8px;
+    background: #111111; color: #ffffff; border: 2px solid #111111;
+    text-align: center; font-weight: bold; font-size: 15px;
+  }
+  body.dark .notif-badge {
+    background: #eeeeee; color: #111111; border-color: #eeeeee;
+  }
+  #messages-btn .notif-badge {
+    float: none; display: inline-block; vertical-align: middle;
+    margin-left: 10px;
+    background: #ffffff; color: #111111; border-color: #ffffff;
+  }
+  body.dark #messages-btn .notif-badge {
+    background: #111111; color: #ffffff; border-color: #111111;
+  }
+  .notif-badge.hidden { display: none; }
+
+
+  /* batch 13 (2026-12-16): home + all apps matched to the design
+     example - compact masthead with the real logo, inverted messages
+     primary, paired buttons, pinned row, monospace eyebrow labels,
+     thick square borders, hard offset shadows. Buttons still open
+     their own pages. currentColor borders/shadows so dark follows;
+     pastel keeps its own colors via its !important rules. */
+  /* masthead */
+  #topbar { margin-bottom: 4px; }
+  #clock { font-family: "Courier New", monospace; letter-spacing: 1px; }
+  #home-screen .logo-img { max-height: 100px; }
+  #home-tagline { font-style: italic; margin: 0 0 4px 0; }
+  #home-streak { text-align: center; margin: 0 0 8px 0; }
+  #home-streak:empty { display: none; }
+  /* home buttons: square, thick border, hard shadow */
+  #home-screen > button:not(.mini) {
+    border: 3px solid currentColor; border-radius: 0;
+    box-shadow: 4px 4px 0 currentColor;
+    min-height: 60px; font-size: 19px;
+  }
+  #home-screen > #messages-btn {
+    background: #111111; color: #ffffff; border-color: #111111;
+    box-shadow: 4px 4px 0 #111111; min-height: 66px; font-weight: bold;
+  }
+  body.dark #home-screen > #messages-btn {
+    background: #eeeeee; color: #111111; border-color: #eeeeee;
+    box-shadow: 4px 4px 0 #eeeeee;
+  }
+  #home-screen > #dec-btn {
+    border: 3px solid #111111; border-radius: 0;
+    box-shadow: 4px 4px 0 #111111; min-height: 66px;
+  }
+  body.dark #home-screen > #dec-btn {
+    border-color: #eeeeee; box-shadow: 4px 4px 0 #eeeeee;
+  }
+  /* pinned row: labeled buttons, four across like the example */
+  .home-eyebrow { clear: both; margin: 14px 1% 6px 1%; }
+  #pinned-apps { overflow: hidden; }
+  #pinned-apps button {
+    float: left; width: 23%; margin: 1%; box-sizing: border-box;
+    min-height: 64px; font-size: 15px; padding: 8px 2px;
+    border: 3px solid currentColor; border-radius: 0;
+    box-shadow: 3px 3px 0 currentColor;
+  }
+  /* empty note flush with the button column (98% + 1% margins) */
+  #pinned-apps .empty-note {
+    box-sizing: border-box; width: 98%; margin: 6px 1%;
+    padding: 16px 10px;
+  }
+  /* all apps: eyebrow + shared-border grid, example cell size */
+  .apps-eyebrow { margin: 0 0 4px 0; }
+  #apps-grid {
+    border-top: 2px solid currentColor;
+    border-left: 2px solid currentColor;
+    box-shadow: 6px 6px 0 currentColor;
+    margin: 0 6px 16px 0;
+  }
+  #apps-screen #apps-grid button {
+    border-right: 2px solid currentColor !important;
+    border-bottom: 2px solid currentColor !important;
+    min-height: 92px !important; padding: 10px 2px 8px 2px;
+  }
+  .app-ico { font-size: 30px; }
+  #apps-screen #apps-back-btn, #apps-screen #kindle-sites-btn {
+    border: 3px solid currentColor !important; border-radius: 0 !important;
+    box-shadow: 4px 4px 0 currentColor;
+    min-height: 56px; box-sizing: border-box;
+  }
+
+
+/* ===== BASE (replaces Tailwind preflight, scoped to the event) ===== */
+.janfx-root{background:#f8f6ee;color:#191a17;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;min-height:100vh}
+.janfx-root *{-webkit-box-sizing:border-box;box-sizing:border-box;margin:0;padding:0;border:0 solid #191a17}
+.janfx-root ul{list-style:none}
+.janfx-root table{border-collapse:collapse}
+.janfx-root button,.janfx-root input{font-family:inherit;line-height:inherit;border-radius:0;-webkit-appearance:none;appearance:none}
+.janfx-root button{cursor:pointer}
+.janfx-root button:disabled{cursor:not-allowed}
+.janfx-root svg{vertical-align:middle}
+.janfx-root a:focus,.janfx-root button:focus,.janfx-root input:focus{outline:2px solid #191a17;outline-offset:2px}
+.janfx-hidden{display:none !important}
+.janfx-clear:after{content:"";display:table;clear:both}
+.janfx-ico{display:inline-block;vertical-align:middle;line-height:0}
+.janfx-serif{font-family:Georgia,'Times New Roman',serif}
+
+/* ===== HEADER / NAV / MAIN / FOOTER ===== */
+.janfx-header{background:#191a17;color:#fff}
+.janfx-header-in{display:table;width:100%;max-width:1072px;height:74px;margin:0 auto;padding:0 20px}
+.janfx-header-l,.janfx-header-r{display:table-cell;vertical-align:middle}
+.janfx-logo{display:inline-block;min-height:44px;line-height:44px;color:#fff;text-decoration:none;white-space:nowrap}
+.janfx-logo-box{display:inline-block;vertical-align:middle;width:36px;height:36px;border:2px solid #fff;text-align:center;line-height:30px;margin-right:12px}
+.janfx-root .janfx-logo-box{border:2px solid #fff}
+.janfx-wordmark{display:inline-block;vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-size:31px;font-weight:bold;line-height:1;letter-spacing:-.05em}
+.janfx-header-r{text-align:right;font-size:14px;font-weight:bold;text-transform:uppercase;line-height:1.25;letter-spacing:.13em}
+.janfx-header-r .janfx-ico{margin-right:10px}
+.janfx-hide-sm{display:none}
+.janfx-navbar{background:#fff}
+.janfx-root .janfx-navbar{border-bottom:3px solid #191a17}
+.janfx-nav{max-width:1072px;margin:0 auto;padding:8px 16px;text-align:left}
+.janfx-root .janfx-nav-link{display:inline-block;vertical-align:top;min-height:44px;margin-right:4px;padding:11px 8px;border:2px solid transparent;color:#191a17;text-align:center;text-decoration:none;font-size:14px;font-weight:bold;line-height:1.25}
+.janfx-root .janfx-nav-link.janfx-is-active{border-color:#191a17;background:#191a17;color:#fff}
+.janfx-nav-link .janfx-ico{margin-right:8px}
+.janfx-main{max-width:1072px;margin:0 auto;padding:28px 20px 32px}
+.janfx-footer{max-width:1072px;margin:0 auto;padding:0 20px 20px}
+.janfx-root .janfx-footer-in{border-top:3px solid #191a17;padding-top:12px;font-size:14px;color:#4b4a43}
+.janfx-footer-l{float:left}
+.janfx-footer-r{float:right}
+.janfx-footer-l .janfx-ico{margin-right:8px}
+.janfx-footer strong{color:#191a17}
+
+/* ===== SHARED ===== */
+.janfx-root .janfx-panel{border:3px solid #191a17;background:#fff;-webkit-box-shadow:4px 4px 0 #191a17;box-shadow:4px 4px 0 #191a17}
+.janfx-label{font-size:14px;font-weight:bold;text-transform:uppercase;letter-spacing:.14em}
+.janfx-muted{color:#4b4a43}
+.janfx-root .janfx-btn,.janfx-root .janfx-btn2{display:inline-block;min-height:44px;padding:8px 16px;border:3px solid #191a17;text-align:center;text-decoration:none;font-size:14px;font-weight:bold;line-height:22px}
+.janfx-root .janfx-btn{background:#191a17;color:#fff}
+.janfx-root .janfx-btn:disabled{background:#eeeae0;color:#191a17}
+.janfx-root .janfx-btn2{background:#fff;color:#191a17;-webkit-box-shadow:3px 3px 0 #191a17;box-shadow:3px 3px 0 #191a17}
+.janfx-btn .janfx-ico{margin-left:12px}
+.janfx-btn2 .janfx-ico{margin-left:8px}
+.janfx-root .janfx-input{display:block;width:100%;height:48px;padding:8px 12px;border:3px solid #191a17;background:#fff;color:#191a17;font-size:16px}
+.janfx-input::-webkit-input-placeholder{color:#4b4a43}
+.janfx-input::placeholder{color:#4b4a43}
+.janfx-upper{text-transform:uppercase}
+.janfx-form-input,.janfx-form-action{display:block;width:100%}
+.janfx-form-action{margin-top:12px}
+.janfx-form-action .janfx-btn{width:100%}
+.janfx-root .janfx-feedback{margin-top:16px;border-left:3px solid #191a17;padding-left:12px;font-size:14px;font-weight:bold}
+.janfx-root .janfx-section-title{margin-bottom:12px;padding-bottom:8px;border-bottom:3px solid #191a17}
+.janfx-section-h{float:left;margin-right:16px;font-family:Georgia,'Times New Roman',serif;font-size:25px;font-weight:bold;line-height:1.25}
+.janfx-section-h .janfx-ico{margin-right:10px}
+.janfx-section-aside{float:right;line-height:31px;color:#4b4a43;letter-spacing:.09em}
+.janfx-root .janfx-intro{margin-bottom:28px;padding-bottom:20px;border-bottom:3px solid #191a17}
+.janfx-intro-kicker{margin-bottom:8px}
+.janfx-root .janfx-intro-kicker{margin-bottom:8px}
+.janfx-intro-kicker .janfx-ico{margin-right:8px}
+.janfx-intro-title{font-family:Georgia,'Times New Roman',serif;font-size:40px;font-size:clamp(2.5rem,7vw,4.5rem);font-weight:bold;line-height:.99;letter-spacing:-.055em}
+.janfx-root .janfx-intro-text{max-width:576px;margin-top:12px;font-size:15px;line-height:1.625;color:#4b4a43}
+
+/* ===== HOME ===== */
+.janfx-root .janfx-stack{margin-top:28px}
+.janfx-root .janfx-hero{position:relative;overflow:hidden;border:3px solid #191a17;background:#191a17;color:#fff;-webkit-box-shadow:5px 5px 0 #191a17;box-shadow:5px 5px 0 #191a17}
+.janfx-hero-art{position:absolute;top:0;bottom:0;right:0;width:100%;height:100%}
+.janfx-hero-art svg{display:block;width:100%;height:100%}
+.janfx-hero-table{position:relative;z-index:1;display:table;width:100%;height:309px}
+.janfx-hero-cell{display:table-cell;vertical-align:middle}
+.janfx-root .janfx-hero-copy{display:inline-block;max-width:92%;margin:16px;padding:12px;background:#191a17}
+.janfx-root .janfx-hero-kicker{display:inline-block;margin-bottom:16px;padding:6px 10px;border:1px solid #babab9;border-color:rgba(255,255,255,.7);letter-spacing:.17em}
+.janfx-hero-kicker .janfx-ico{margin-right:8px}
+.janfx-hero-title{font-family:Georgia,'Times New Roman',serif;font-size:46px;font-size:clamp(2.9rem,7.5vw,4.75rem);font-weight:bold;line-height:.9;letter-spacing:-.055em}
+.janfx-root .janfx-hero-text{max-width:260px;margin-top:16px;font-size:14px;line-height:1.55}
+.janfx-root .janfx-story,.janfx-root .janfx-stars{padding:20px}
+.janfx-root .janfx-stars{background:#f6f2e8;margin-top:20px}
+.janfx-story .janfx-label .janfx-ico,.janfx-stars .janfx-label .janfx-ico{margin-right:10px}
+.janfx-root .janfx-story-title{margin-top:10px;font-family:Georgia,'Times New Roman',serif;font-size:29px;font-weight:bold;line-height:1.25;letter-spacing:-.025em}
+.janfx-root .janfx-story-text{max-width:512px;margin-top:8px;font-size:14px;line-height:1.625;color:#4b4a43}
+.janfx-root .janfx-story-more{margin-top:12px;border-left:3px solid #191a17;padding-left:12px;font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.625}
+.janfx-story-action{padding-top:12px}
+.janfx-root .janfx-story-action{padding-top:12px}
+.janfx-root .janfx-star-row{margin-top:4px}
+.janfx-star-num{display:inline-block;margin-right:10px;font-family:Georgia,'Times New Roman',serif;font-size:63px;line-height:1;letter-spacing:-.06em}
+.janfx-star-unit{font-size:14px;font-weight:bold;color:#4b4a43}
+.janfx-root .janfx-progress{height:12px;margin-top:12px;border:2px solid #191a17;background:#fff}
+.janfx-progress-fill{height:100%;width:0;background:#191a17}
+.janfx-root .janfx-star-note{margin-top:10px;font-size:14px;line-height:1.25}
+.janfx-star-note .janfx-ico{margin-right:8px;color:#9a3e32}
+
+/* grids: float + padding gutters */
+.janfx-root .janfx-grid{margin-left:-6px;margin-right:-6px;margin-bottom:-12px}
+.janfx-root .janfx-col{float:left;padding:0 6px 12px}
+.janfx-col-2{width:50%}
+.janfx-col-2:nth-child(2n+1),.janfx-col-4:nth-child(2n+1){clear:left}
+.janfx-col-4{width:50%}
+.janfx-col-v{width:100%}
+.janfx-root .janfx-team{padding:12px;border:3px solid #191a17;border-top-width:5px;background:#fff}
+.janfx-team-crest{display:inline-block;vertical-align:middle;margin:0 8px 4px 0;line-height:0}
+.janfx-root .janfx-team-crest{margin:0 8px 4px 0}
+.janfx-team-meta{display:inline-block;vertical-align:middle}
+.janfx-team-dir{font-size:14px;font-weight:bold;text-transform:uppercase;letter-spacing:.12em}
+.janfx-team-name{font-family:Georgia,'Times New Roman',serif;font-size:17px;font-weight:bold;line-height:1.25}
+.janfx-root .janfx-team-total{margin-top:8px;padding-top:6px;border-top:1px solid #a3a3a2;border-top-color:rgba(25,26,23,.4)}
+.janfx-team-num{font-family:Georgia,'Times New Roman',serif;font-size:29px;line-height:1;letter-spacing:-.025em}
+.janfx-team-unit{font-size:14px;color:#4b4a43}
+.janfx-root .janfx-team-yours{margin-left:8px;font-size:14px;font-weight:bold}
+
+/* village + reward rows */
+.janfx-root .janfx-item{border:3px solid #191a17;background:#fff;padding:6px 12px}
+.janfx-root .janfx-item.janfx-reward{padding:8px 12px;margin-top:12px}
+.janfx-root .janfx-item.janfx-reward:first-child{margin-top:0}
+.janfx-item-in{display:table;width:100%;height:41px}
+.janfx-reward .janfx-item-in{height:44px}
+.janfx-item-icon,.janfx-item-body,.janfx-item-end{display:table-cell;vertical-align:middle}
+.janfx-item-icon{width:42px}
+.janfx-reward .janfx-item-icon{width:46px}
+.janfx-root .janfx-item-end{text-align:right;white-space:nowrap;padding-left:10px}
+.janfx-iconbox{display:block;width:32px;height:32px;line-height:30px;text-align:center;background:#f8f6ee;color:#191a17}
+.janfx-root .janfx-iconbox{border:1px solid #191a17}
+.janfx-reward .janfx-iconbox{width:36px;height:36px;line-height:34px;background:transparent}
+.janfx-iconbox.janfx-is-lit{background:#f5e8cd;color:#805712}
+.janfx-item-name{font-family:Georgia,'Times New Roman',serif;font-size:17px;font-weight:bold;line-height:1.25}
+.janfx-item-sub{font-size:14px;line-height:1.25;color:#4b4a43}
+.janfx-reward .janfx-item-sub{line-height:1.5}
+.janfx-root .janfx-badge{display:inline-block;padding:2px 8px;border:1px solid #191a17;font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:.05em}
+.janfx-root .janfx-reward .janfx-badge{padding:2px 6px;letter-spacing:normal}
+.janfx-badge.janfx-is-on{background:#191a17;color:#fff}
+
+/* ===== JOIN TEAM ===== */
+.janfx-root .janfx-join{padding:20px;text-align:center}
+.janfx-bigstar{display:block;width:208px;max-width:100%;height:128px;margin:0 auto}
+.janfx-root .janfx-bigstar{margin:0 auto}
+.janfx-root .janfx-join-h{margin-top:12px;font-family:Georgia,'Times New Roman',serif;font-size:30px;font-weight:bold;line-height:36px}
+.janfx-root fieldset{min-width:0}
+.janfx-root .janfx-choices{margin-top:20px}
+.janfx-radio{position:absolute;opacity:0;width:1px;height:1px}
+.janfx-root .janfx-choice{position:relative;display:block;padding:16px 8px;border:3px solid #191a17;background:#fff;cursor:pointer;text-align:center}
+.janfx-root .janfx-choice.janfx-is-picked{background:#ebe8df;-webkit-box-shadow:3px 3px 0 #191a17;box-shadow:3px 3px 0 #191a17}
+.janfx-choice-crest,.janfx-choice-name,.janfx-choice-dir{display:block}
+.janfx-root .janfx-choice-name{margin-top:4px;font-family:Georgia,'Times New Roman',serif;font-size:19px;font-weight:bold;line-height:1.25}
+.janfx-root .janfx-choice-dir{margin-top:4px;font-size:14px;font-weight:bold;text-transform:uppercase;letter-spacing:.05em}
+.janfx-choice-check{display:none;position:absolute;top:8px;right:8px}
+.janfx-is-picked .janfx-choice-check{display:block}
+.janfx-root .janfx-join-btn{margin-top:24px}
+.janfx-root .janfx-reveal-crest{margin-top:12px}
+.janfx-reveal-name{font-family:Georgia,'Times New Roman',serif;font-size:36px;font-weight:bold;line-height:40px}
+.janfx-root .janfx-reveal-text{margin-top:8px;font-size:15px;color:#4b4a43}
+.janfx-root .janfx-reveal-link{margin-top:24px}
+
+/* ===== PUZZLES ===== */
+.janfx-root .janfx-levels{margin:0 -4px 24px}
+.janfx-level-col{float:left;width:33.333%}
+.janfx-root .janfx-level-col{padding:0 4px}
+.janfx-root .janfx-level{display:block;min-height:64px;padding:8px;border:3px solid #191a17;background:#fff;text-align:center;cursor:pointer}
+.janfx-root .janfx-level.janfx-is-active{background:#191a17;color:#fff}
+.janfx-level-name{display:block;font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:bold}
+.janfx-level-sub{display:block;font-size:14px}
+.janfx-root .janfx-level-sub{margin-top:2px}
+.janfx-taunt{display:table;width:100%;background:#191a17;color:#fff}
+.janfx-taunt-icon,.janfx-taunt-text{display:table-cell;vertical-align:top}
+.janfx-root .janfx-taunt-icon{width:52px;padding:16px 0 16px 20px}
+.janfx-root .janfx-taunt-text{padding:16px 20px 16px 12px;font-family:Georgia,'Times New Roman',serif;font-size:19px;font-style:italic}
+.janfx-root .janfx-puzzle-body{padding:20px}
+.janfx-root .janfx-question{max-width:650px;margin-top:12px;font-family:Georgia,'Times New Roman',serif;font-size:25px;font-size:clamp(1.55rem,4vw,2.15rem);font-weight:bold;line-height:1.25}
+.janfx-root .janfx-form{margin-top:24px}
+.janfx-field-label{display:block;font-size:14px;font-weight:bold}
+.janfx-root .janfx-field-label{margin-bottom:8px}
+
+/* ===== REWARDS & RANKS ===== */
+.janfx-root .janfx-redeem{margin-bottom:28px;padding:20px}
+.janfx-redeem-h{font-family:Georgia,'Times New Roman',serif;font-size:25px;font-weight:bold}
+.janfx-redeem-h .janfx-ico{margin-right:8px}
+.janfx-root .janfx-redeem .janfx-form{margin-top:12px}
+.janfx-root .janfx-hint{margin-top:8px;font-size:14px;color:#4b4a43}
+.janfx-root .janfx-board-col{margin-top:28px}
+.janfx-root .janfx-board{border:3px solid #191a17;background:#fff}
+.janfx-table{width:100%;table-layout:fixed;text-align:left;font-size:14px}
+.janfx-table thead{background:#191a17;color:#fff}
+.janfx-root .janfx-table th,.janfx-root .janfx-table td{padding:8px 4px;text-align:left;word-wrap:break-word}
+.janfx-root .janfx-table tbody tr{border-top:1px solid #afafae;border-top-color:rgba(25,26,23,.35)}
+.janfx-root .janfx-table .janfx-rank{width:36px;padding-left:8px;padding-right:8px}
+.janfx-root .janfx-table .janfx-score{width:48px;padding-left:0;padding-right:8px;text-align:right}
+.janfx-table td.janfx-score{font-weight:bold}
+.janfx-table tr.janfx-is-you{background:#ebe8df;font-weight:bold}
+
+/* ===== COUNTDOWN ===== */
+.janfx-root .janfx-count{position:relative;overflow:hidden;border:3px solid #191a17;background:#191a17;color:#fff;text-align:center;-webkit-box-shadow:5px 5px 0 #191a17;box-shadow:5px 5px 0 #191a17}
+.janfx-count-bg{position:absolute;top:0;left:0;width:100%;height:100%}
+.janfx-count-table{position:relative;z-index:1;display:table;width:100%;height:420px;height:68vh;height:min(690px,68vh)}
+.janfx-count-cell{display:table-cell;vertical-align:middle}
+.janfx-root .janfx-count-cell{padding:48px 12px}
+.janfx-count-h{display:inline-block;background:#191a17;letter-spacing:.24em}
+.janfx-root .janfx-count-h{margin-top:20px;padding:0 12px}
+.janfx-count-row{display:inline-table;max-width:100%;background:#191a17}
+.janfx-root .janfx-count-row{margin-top:32px}
+.janfx-count-unit,.janfx-count-colon{display:table-cell;vertical-align:top}
+.janfx-root .janfx-count-unit:first-child{padding-left:4px}
+.janfx-root .janfx-count-unit:last-child{padding-right:4px}
+.janfx-count-num{display:block;font-family:Georgia,'Times New Roman',serif;font-size:40px;font-size:clamp(2.5rem,10vw,7.5rem);line-height:.85;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.janfx-count-name{display:block;letter-spacing:normal}
+.janfx-root .janfx-count-name{margin-top:12px}
+.janfx-count-colon{font-family:Georgia,'Times New Roman',serif;font-size:32px;font-size:clamp(2rem,8vw,6rem);line-height:.95}
+.janfx-root .janfx-count-colon{padding:0 2px}
+.janfx-root .janfx-count-end{display:table;margin:48px auto 0;padding:0 12px;background:#191a17;font-family:Georgia,'Times New Roman',serif;font-size:18px;font-style:italic}
+
+/* ===== sm: 640px ===== */
+@media (min-width:640px){
+ .janfx-header-in{padding:0 40px}
+ .janfx-hide-sm{display:inline}
+ .janfx-root .janfx-nav{display:table;table-layout:fixed;width:100%;border-collapse:separate;border-spacing:8px 0;padding:8px 32px}
+ .janfx-root .janfx-nav-link{display:table-cell;vertical-align:middle;height:44px;margin:0;padding:2px 8px}
+ .janfx-root .janfx-main{padding:32px 40px}
+ .janfx-root .janfx-footer{padding:0 40px 20px}
+ .janfx-hero-art{width:77%}
+ .janfx-root .janfx-hero-copy{margin-left:28px;padding:8px}
+ .janfx-hero-title{font-size:56px;font-size:clamp(2.9rem,7.5vw,4.75rem)}
+ .janfx-root .janfx-split{margin:0 -10px}
+ .janfx-root .janfx-split-a,.janfx-root .janfx-split-b{float:left;padding:0 10px}
+ .janfx-split-a{width:62.264%}
+ .janfx-split-b{width:37.736%}
+ .janfx-root .janfx-stars{margin-top:0}
+ .janfx-col-v{width:50%}
+ .janfx-col-v:nth-child(2n+1){clear:left}
+ .janfx-root .janfx-join{padding:28px}
+ .janfx-col-c{width:25%}
+ .janfx-col-c:nth-child(2n+1){clear:none}
+ .janfx-root .janfx-levels{margin:0 -8px 24px}
+ .janfx-root .janfx-level-col{padding:0 8px}
+ .janfx-root .janfx-taunt-icon{width:60px;padding-left:28px}
+ .janfx-root .janfx-taunt-text{padding-right:28px}
+ .janfx-root .janfx-puzzle-body{padding:28px}
+ .janfx-question{font-size:28px}
+ .janfx-form-row{display:table;width:100%}
+ .janfx-form-input,.janfx-form-action{display:table-cell;vertical-align:top}
+ .janfx-root .janfx-form-action{width:1%;margin:0;padding-left:12px;white-space:nowrap}
+ .janfx-root .janfx-form-action .janfx-btn{height:48px}
+ .janfx-root .janfx-count-cell{padding:48px 32px}
+ .janfx-root .janfx-count-row .janfx-count-unit:first-child{padding-left:16px}
+ .janfx-root .janfx-count-row .janfx-count-unit:last-child{padding-right:16px}
+ .janfx-root .janfx-count-colon{padding:0 12px}
+ .janfx-count-name{letter-spacing:.14em}
+ .janfx-count-num{font-size:72px;font-size:clamp(2.5rem,10vw,7.5rem)}
+ .janfx-count-colon{font-size:58px;font-size:clamp(2rem,8vw,6rem)}
+}
+/* ===== fallback step for clamp ===== */
+@media (min-width:860px){.janfx-question{font-size:34px;font-size:clamp(1.55rem,4vw,2.15rem)}}
+/* ===== lg: 1024px ===== */
+@media (min-width:1024px){
+ .janfx-intro-title{font-size:72px;font-size:clamp(2.5rem,7vw,4.5rem)}
+ .janfx-hero-title{font-size:76px;font-size:clamp(2.9rem,7.5vw,4.75rem)}
+ .janfx-count-num{font-size:102px;font-size:clamp(2.5rem,10vw,7.5rem)}
+ .janfx-count-colon{font-size:82px;font-size:clamp(2rem,8vw,6rem)}
+ .janfx-col-4{width:25%}
+ .janfx-col-4:nth-child(2n+1){clear:none}
+ .janfx-root .janfx-ranks{margin:0 -14px}
+ .janfx-root .janfx-ranks-a,.janfx-root .janfx-board-col{float:left;margin-top:0;padding:0 14px}
+ .janfx-ranks-a{width:45%}
+ .janfx-board-col{width:55%}
+}
+
+/* janfx adaptation layer: fit Claude conversion into Readium shell/ids */
+#jan-screen.janfx-root,#countdown-screen.janfx-root{min-height:0;padding:16px 12px 24px}
+#jan-msg{margin:14px 0 0;border-left:3px solid #191a17;padding-left:12px;font-size:14px;font-weight:bold}
+#jan-msg:empty{border-left:0;padding-left:0;margin:0}
+#jan-banner-img{display:block;width:100%;height:auto}
+.janfx-root .janfx-body-text{margin-top:12px;font-size:14px;line-height:1.625;color:#4b4a43}
+.janfx-root .janfx-back{margin-top:20px;margin-right:8px}
+#jan-team-stage{min-height:150px;padding:10px 0;text-align:center}
+#jan-status{margin-top:0}
+.janfx-root button.janfx-level{width:100%;font-family:inherit}
+
+
+/* ===== janfx2: full Figma frame escape from app shell ===== */
+body.jan-frame-on{max-width:none !important;padding:0 !important;margin:0 auto !important;background:#f8f6ee !important;color:#191a17 !important;font-family:Arial,Helvetica,sans-serif !important;font-size:16px !important;line-height:1.5 !important}
+body.jan-frame-on #side-nav{display:none !important}
+body.jan-frame-on #jan-screen,body.jan-frame-on #countdown-screen{max-width:none !important;width:100% !important;margin:0 !important;padding:0 !important;background:#f8f6ee}
+#jan-screen.janfx-root,#countdown-screen.janfx-root{min-height:100vh}
+.janfx-root .janfx-nav-link{font-family:inherit;background:#fff;cursor:pointer}
+.janfx-root .janfx-nav-link.janfx-is-active{background:#191a17}
+.janfx-village-art{position:absolute;top:0;bottom:0;right:0;width:100%;height:100%}
+@media (min-width:640px){.janfx-village-art{width:77%}}
+.janfx-root .janfx-hero{min-height:315px}
+.janfx-root .janfx-form-row{display:table;width:100%}
+.janfx-root .janfx-form-input,.janfx-root .janfx-form-action{display:table-cell;vertical-align:top}
+.janfx-root .janfx-form-action{width:1%;margin:0;padding-left:12px;white-space:nowrap}
+.janfx-root .janfx-form-action .janfx-btn{height:48px;width:auto}
+.janfx-root .janfx-guardian{padding:16px 8px;border:3px solid #191a17;background:#fff;text-align:center}
+.janfx-root .janfx-guardian img{display:block;margin:0 auto 4px}
+.janfx-count-main{padding-top:28px}
+.janfx-count-home{margin-top:20px;text-align:center}
+.janfx-root .janfx-footer-r .janfx-btn2{margin-left:8px}
+@media (min-width:700px){
+ .janfx-root .janfx-ranks{margin:28px -14px 0}
+ .janfx-root .janfx-ranks-a,.janfx-root .janfx-board-col{float:left;margin-top:0;padding:0 14px}
+ .janfx-ranks-a{width:45%}.janfx-board-col{width:55%}
+}
+@media (min-width:900px){
+ .janfx-col-4{width:25%}
+ .janfx-col-4:nth-child(2n+1){clear:none}
+}
+
+
+/* ===== janfx3 fixes ===== */
+#jan-screen button,#countdown-screen button{width:auto;margin:0}
+.janfx-root .janfx-nav{display:table;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:4px 0;padding:8px 12px}
+.janfx-root .janfx-nav-link{display:table-cell;width:20%;vertical-align:middle;height:44px;margin:0;padding:2px 4px;background:#fff;color:#191a17;font-size:13px}
+.janfx-root .janfx-nav-link.janfx-is-active{background:#191a17;color:#fff;border-color:#191a17}
+@media (min-width:640px){.janfx-root .janfx-nav{border-spacing:8px 0;padding:8px 32px}.janfx-root .janfx-nav-link{font-size:14px;padding:2px 8px}}
+@media (max-width:639px){.janfx-nav-link .janfx-ico{display:none}}
+.janfx-root .janfx-level{width:100%;background:#fff;color:#191a17}
+.janfx-root .janfx-level.janfx-is-active{background:#191a17;color:#fff}
+.janfx-root .janfx-chip{display:inline-block;padding:2px 8px;border:1px solid #191a17;background:#fff;color:#191a17;font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:.05em}
+.janfx-root .janfx-chip.janfx-is-on{background:#191a17;color:#fff}
+.janfx-root .janfx-col-v{float:left;width:50%}
+.janfx-root .janfx-col-v:nth-child(2n+1){clear:left}
+.janfx-root #jan-map .janfx-item{padding:4px 8px}
+.janfx-root #jan-map .janfx-item-name{font-size:15px}
+.janfx-root #jan-map .janfx-item-sub{font-size:12px}
+.janfx-root .janfx-team-crest{background:#191a17;border-radius:50%;width:44px;height:44px;text-align:center;line-height:44px}
+.janfx-root .janfx-team-crest img{vertical-align:middle}
+.janfx-root .janfx-small{min-height:32px;padding:4px 10px;font-size:12px;line-height:18px}
+.janfx-root .janfx-footer-note{display:block;font-size:13px;margin-bottom:6px}
+.janfx-root #jan-test-spot{margin-top:16px;padding:8px;border:2px dashed #4b4a43;font-size:12px}
+.janfx-root #jan-test-spot .janfx-redeem-h{font-size:14px}
+.janfx-root #jan-test-spot .janfx-body-text{font-size:12px}
+.janfx-root .janfx-story-action{margin-top:12px}
+.janfx-root #jan-hint{margin-top:10px;font-size:14px;color:#4b4a43}
+
+
+/* ===== jan de-ai surface (Mia handmade) ===== */
+.janfx-root .janfx-ico{display:none}
+.janfx-root .janfx-label{text-transform:none;letter-spacing:0;font-size:14px}
+.janfx-root .janfx-header{background:#f8f6ee;color:#191a17;border-bottom:2px solid #191a17}
+.janfx-root .janfx-header-in{min-height:56px}
+.janfx-root .janfx-wordmark{font-size:24px;letter-spacing:0}
+.janfx-root .janfx-logo-box{display:none}
+.janfx-root .janfx-header-r{text-transform:none;letter-spacing:0;font-size:14px;font-weight:normal;color:#4b4a43}
+.janfx-root .janfx-navbar{border-bottom:2px solid #191a17}
+.janfx-root .janfx-nav-link{border:2px solid transparent;border-radius:6px;font-weight:normal}
+.janfx-root .janfx-nav-link.janfx-is-active{background:#191a17;color:#fff;border-color:#191a17}
+.janfx-root .janfx-hero{background:#fff;color:#191a17;border:2px solid #191a17;border-radius:8px;box-shadow:2px 2px 0 #191a17;overflow:hidden;min-height:0}
+.janfx-root .jan-deai-banner{display:block;width:100%;height:auto}
+.janfx-root .janfx-hero-table{height:auto}
+.janfx-root .janfx-hero-copy{display:block;max-width:none;margin:0;padding:14px 18px 16px;background:#fff}
+.janfx-root .janfx-hero-kicker{display:none}
+.janfx-root .janfx-hero-title{font-size:34px;line-height:1.1;letter-spacing:0}
+.janfx-root .janfx-hero-text{max-width:none;margin-top:6px;font-size:15px}
+.janfx-root .janfx-panel,.janfx-root .janfx-item,.janfx-root .janfx-team,.janfx-root .janfx-choice,.janfx-root .janfx-level,.janfx-root .janfx-board{border-width:2px;border-radius:8px;box-shadow:2px 2px 0 #191a17}
+.janfx-root .janfx-btn,.janfx-root .janfx-btn2{border-width:2px;border-radius:6px;box-shadow:2px 2px 0 #191a17}
+.janfx-root .janfx-input{border-width:2px;border-radius:6px}
+.janfx-root .janfx-section-title{border-bottom:2px solid #191a17}
+.janfx-root .janfx-section-h{font-size:22px}
+.janfx-root .janfx-section-aside{letter-spacing:0;font-weight:normal;color:#4b4a43}
+.janfx-root .janfx-intro{border-bottom:2px solid #191a17;margin-bottom:20px;padding-bottom:12px}
+.janfx-root .janfx-intro-kicker{display:none}
+.janfx-root .janfx-intro-title{font-size:34px;line-height:1.1;letter-spacing:0}
+.janfx-root .janfx-chip{text-transform:none;letter-spacing:0;border-radius:6px;font-weight:normal}
+.janfx-root .janfx-taunt{border-radius:8px 8px 0 0}
+.janfx-root .janfx-team-crest{width:56px;height:56px;line-height:56px}
+.janfx-root .janfx-team-crest img{width:48px!important;height:48px!important}
+.janfx-root .jan-deai-star{display:block;width:110px;height:110px;margin:6px auto}
+.janfx-root .janfx-count{background:#222;border:2px solid #191a17;border-radius:8px;box-shadow:2px 2px 0 #191a17}
+.janfx-root .janfx-count-bg{display:none}
+.janfx-root .janfx-count-h{letter-spacing:0;font-size:22px;font-family:Georgia,'Times New Roman',serif}
+.janfx-root .janfx-count-name{letter-spacing:0;font-weight:normal}
+.janfx-root .janfx-count-end{font-style:normal}
+.janfx-root .jan-deai-count-star{display:block;width:64px;height:64px;margin:0 auto 8px}
+.janfx-root .janfx-footer-in{border-top:2px solid #191a17}
+.janfx-root .jan-deai-hero-main{padding-bottom:14px}
+.janfx-root .jan-deai-hero-top{margin:0}
+
+
+/* ===== jan first-open story feed (plain + intuitive) ===== */
+#jan-story-feed{display:none}
+#jan-screen.jan-story-on > .janfx-main,#jan-screen.jan-story-on > .janfx-navbar,#jan-screen.jan-story-on > .janfx-footer{display:none}
+#jan-screen.jan-story-on #jan-story-feed{display:block}
+.jan-story-wrap{max-width:720px;margin:0 auto;padding:18px 16px 28px}
+.jan-story-card{background:#fff;border:2px solid #191a17;border-radius:8px;box-shadow:2px 2px 0 #191a17;padding:22px 20px 20px;text-align:center}
+.jan-story-art{display:block;width:100%;height:auto;border-radius:6px;margin-bottom:16px}
+.jan-story-star{display:block;width:130px;height:130px;margin:4px auto 12px}
+.jan-story-symbols{font-size:56px;line-height:1.2;letter-spacing:14px;margin:10px 0 14px;color:#191a17}
+.jan-story-logos{margin:6px 0 14px}
+.jan-story-logos img{width:64px;height:64px;margin:0 6px;vertical-align:middle}
+.jan-feed-title{font-family:Georgia,'Times New Roman',serif;font-size:32px;line-height:1.15;margin:0 0 12px;color:#191a17}
+.jan-story-text{font-size:19px;line-height:1.6;color:#191a17;margin:0 auto 8px;max-width:560px}
+.jan-story-steps{text-align:left;font-size:19px;line-height:1.55;margin:14px auto 6px;max-width:480px;padding-left:30px;color:#191a17}
+.jan-story-steps li{margin-bottom:10px}
+.jan-story-progress{font-size:15px;color:#4b4a43;margin:18px 0 4px;letter-spacing:3px}
+.jan-feed-count{font-size:14px;color:#4b4a43;margin:0 0 14px}
+.jan-story-btns{margin-top:8px}
+.jan-feed-next{display:inline-block;min-width:190px;min-height:54px;padding:12px 26px;border:2px solid #191a17;border-radius:6px;background:#191a17;color:#fff;font-size:19px;font-weight:bold;cursor:pointer;box-shadow:2px 2px 0 #191a17}
+.jan-feed-back{display:inline-block;min-height:54px;padding:12px 18px;margin-right:10px;border:2px solid #191a17;border-radius:6px;background:#fff;color:#191a17;font-size:17px;cursor:pointer}
+.jan-feed-skip{display:block;margin:16px auto 0;padding:8px;border:0;background:none;color:#4b4a43;font-size:15px;text-decoration:underline;cursor:pointer}
+.jan-story-replay{margin:0 0 14px;text-align:right}
+.jan-story-replay button{border:0;background:none;color:#4b4a43;font-size:14px;text-decoration:underline;cursor:pointer;padding:6px}
+
+
+/* ===== jan navfix: floated 20% tabs, no table-cell buttons ===== */
+#jan-screen .janfx-navbar{display:block !important;width:100% !important;max-width:1072px !important;margin:0 auto !important;padding:0 !important;background:#fff !important;box-sizing:border-box !important}
+#jan-screen .janfx-nav{display:block !important;width:100% !important;max-width:1072px !important;margin:0 auto !important;padding:8px 12px !important;box-sizing:border-box !important;overflow:hidden !important;font-size:0 !important}
+#jan-screen .janfx-nav:after{content:"";display:block;clear:both}
+#jan-screen .janfx-nav button.janfx-nav-link{display:block !important;float:left !important;width:20% !important;max-width:20% !important;min-width:0 !important;height:48px !important;min-height:48px !important;margin:0 !important;padding:4px 2px !important;box-sizing:border-box !important;vertical-align:top !important;text-align:center !important;font-size:13px !important;line-height:1.2 !important;white-space:normal !important;word-wrap:break-word !important;background:#fff !important;color:#191a17 !important;border:2px solid transparent !important;border-radius:6px !important;box-shadow:none !important;cursor:pointer !important}
+#jan-screen .janfx-nav button.janfx-nav-link.janfx-is-active{background:#191a17 !important;color:#fff !important;border-color:#191a17 !important}
+#jan-screen .janfx-nav .janfx-ico{display:none !important}
+@media (min-width:640px){
+ #jan-screen .janfx-nav{padding:8px 32px !important}
+ #jan-screen .janfx-nav button.janfx-nav-link{font-size:14px !important;padding:4px 8px !important}
+}
+@media (max-width:639px){
+ #jan-screen .janfx-nav{padding:6px 4px !important}
+ #jan-screen .janfx-nav button.janfx-nav-link{font-size:11px !important;height:52px !important;min-height:52px !important;padding:4px 1px !important}
+}
+/* countdown gate: panel fills container */
+#countdown-screen .janfx-count-main{max-width:1072px !important;margin:0 auto !important;padding:20px 12px 28px !important;box-sizing:border-box !important}
+#countdown-screen .janfx-count{display:block !important;width:100% !important;max-width:1072px !important;margin:0 auto !important;box-sizing:border-box !important}
+#jan-screen #jan-tab-countdown .janfx-count{display:block !important;width:100% !important;box-sizing:border-box !important}
+/* rewards: no fixed-height clipping of wrapped titles */
+#jan-screen #jan-rewards .janfx-item{height:auto !important;overflow:visible !important;box-sizing:border-box !important}
+#jan-screen #jan-rewards .janfx-item-in{height:auto !important;min-height:44px !important}
+#jan-screen #jan-rewards .janfx-item-name{height:auto !important;overflow:visible !important;white-space:normal !important;word-wrap:break-word !important;line-height:1.3 !important}
+#jan-screen #jan-rewards .janfx-item-body{min-width:0 !important}
+
+
+/* figma-kindle exact: 536x650, paper #f8f6ee ink #191a17 seal #9a3e32 line #b5aa94 */
+body.jan-frame-on{background:#e7e2d6 !important}
+#jan-screen.janfx-root,#countdown-screen.janfx-root{max-width:536px !important;width:100% !important;margin:0 auto !important;background:#f8f6ee !important;min-height:0 !important;padding:0 0 10px !important;box-sizing:border-box;overflow:hidden}
+#jan-screen .janfx-main,#countdown-screen .janfx-main{max-width:536px !important;margin:0 auto !important;padding:8px 14px !important;box-sizing:border-box}
+#jan-screen .janfx-navbar{display:none !important}
+#jan-screen .jan-deai-hero-main{padding:0 !important}
+#jan-screen .jan-deai-hero-top{margin:0 !important;border:0 !important;box-shadow:none !important;background:#1b1c18}
+#jan-screen .jan-deai-banner{display:block;width:100%;height:118px;object-fit:cover}
+#jan-screen .janfx-hero-table,#jan-screen .janfx-hero-cell{display:block;height:auto}
+#jan-screen .janfx-hero-copy{padding:6px 14px 2px;text-align:center;background:#f8f6ee}
+#jan-screen .janfx-hero-title{font-family:Georgia,serif;font-size:38px;line-height:1;letter-spacing:-.045em;margin:2px 0}
+#jan-screen .janfx-hero-text{font-size:13px;margin:2px 0 4px}
+#jan-screen .janfx-panel{border:2px solid #191a17 !important;border-radius:8px !important;box-shadow:2px 2px 0 #191a17 !important;padding:10px 12px !important;margin:8px 0 !important;background:#fff}
+#jan-screen button,#countdown-screen button{width:auto;margin:0}
+#jan-screen .janfx-btn,#jan-screen .janfx-btn2,#countdown-screen .janfx-btn2{display:inline-block;min-height:48px;padding:10px 14px;border:2px solid #191a17 !important;border-radius:8px !important;background:#191a17 !important;color:#fff !important;font:700 15px Arial,Helvetica,sans-serif !important;box-shadow:2px 2px 0 #191a17;cursor:pointer;box-sizing:border-box}
+#jan-screen .janfx-btn2,#countdown-screen .janfx-btn2{background:#fff !important;color:#191a17 !important}
+#jan-screen .janfx-input{display:block;width:100%;min-height:48px;padding:10px 12px;border:2px solid #191a17 !important;border-radius:8px !important;background:#fff;font-size:15px;box-sizing:border-box}
+#jan-screen .janfx-form-row{display:table;width:100%;border-spacing:0}
+#jan-screen .janfx-form-input{display:table-cell;width:auto;padding-right:8px;vertical-align:top}
+#jan-screen .janfx-form-action{display:table-cell;width:110px;vertical-align:top}
+#jan-screen .janfx-form-action .janfx-btn{width:110px}
+.jan-home-grid{overflow:hidden;margin:8px -4px 0}
+.jan-home-grid button{display:block;float:left;width:48%;margin:0 1% 8px !important;min-height:52px;text-align:left}
+.jan-back-row{overflow:hidden;margin:2px 0 6px}
+.jan-back-row .janfx-btn2{min-height:44px;padding:8px 14px}
+#jan-screen .janfx-intro{margin:0 0 6px;padding:0;border:0;text-align:center}
+#jan-screen .janfx-intro-title{font-family:Georgia,serif;font-size:32px;line-height:1.08;letter-spacing:-.035em;margin:2px 0}
+#jan-screen .janfx-intro-text{font-size:13px;line-height:1.35;margin:4px 0}
+#jan-screen .janfx-section-h{font-family:Georgia,serif;font-size:17px}
+#jan-screen .janfx-stack{margin-top:8px}
+#jan-screen .janfx-split-a,#jan-screen .janfx-split-b,#jan-screen .janfx-ranks-a,#jan-screen .janfx-board-col{float:none;width:100%;padding:0}
+#jan-screen #jan-status{padding:8px 12px !important;text-align:center}
+#jan-screen .janfx-star-num{font-size:40px}
+#jan-screen #jan-teams{overflow:hidden}
+#jan-screen .janfx-body-text{font-size:13px;line-height:1.4;margin:6px 0}
+#jan-screen .janfx-redeem-h{font-family:Georgia,serif;font-size:22px;margin:2px 0}
+#jan-screen .janfx-levels{overflow:hidden;margin:6px -4px}
+#jan-screen .janfx-level-col{float:left;width:33.33%;padding:0 4px;box-sizing:border-box}
+#jan-screen .janfx-level{display:block;width:100%;min-height:52px;border:2px solid #191a17;border-radius:8px;background:#fff;color:#191a17;font:700 15px Arial,sans-serif;cursor:pointer}
+#jan-screen .janfx-level.janfx-is-active{background:#191a17;color:#fff}
+#jan-screen .janfx-question{font-family:Georgia,serif;font-size:21px;line-height:1.25}
+#jan-screen .janfx-taunt{padding:8px 12px;border-radius:8px 8px 0 0}
+#jan-screen .janfx-item{padding:5px 10px !important;margin:5px 0 !important;border:2px solid #191a17 !important;border-radius:8px}
+#jan-screen .janfx-table{font-size:13px}
+#jan-screen .janfx-table td,#jan-screen .janfx-table th{padding:4px 6px}
+#jan-screen .janfx-count{border-radius:8px;padding:18px 10px;text-align:center}
+#jan-screen .janfx-count-num{font-size:56px}
+#jan-screen .janfx-footer{max-width:536px;margin:0 auto;padding:4px 14px;font-size:12px}
+#jan-screen .jan-story-replay button{border:0;background:none;text-decoration:underline;font-size:13px;cursor:pointer;padding:4px}
+#jan-story-feed .jan-story-wrap{max-width:536px;margin:0 auto;padding:14px;box-sizing:border-box}
+#countdown-screen .janfx-count{border-radius:8px;padding:22px 10px;text-align:center}
+#countdown-screen .janfx-count-num{font-size:60px}
+
+
+/* 1. home grid exactly 2 columns at all widths */
+#jan-screen .jan-home-grid{overflow:hidden;margin:6px -4px 0}
+#jan-screen .jan-home-grid button{display:block !important;float:left !important;width:50% !important;max-width:50% !important;margin:0 !important;padding:4px !important;box-sizing:border-box !important;background:none !important;border:0 !important;box-shadow:none !important;min-height:0}
+#jan-screen .jan-home-grid button .jan-grid-in{display:block;min-height:44px;padding:10px 12px;border:2px solid #191a17;border-radius:8px;background:#fff;color:#191a17;font:700 15px Arial,Helvetica,sans-serif;box-shadow:2px 2px 0 #191a17;box-sizing:border-box;text-align:left}
+#jan-screen .jan-home-grid button.janfx-btn .jan-grid-in{background:#191a17;color:#fff}
+/* 4. home fits ~650 */
+#jan-screen .jan-deai-banner{height:92px !important}
+#jan-screen .janfx-hero-title{font-size:30px !important;margin:0 !important}
+#jan-screen .janfx-hero-copy{padding:4px 14px 0 !important}
+#jan-screen .janfx-hero-text{font-size:12px !important;margin:1px 0 2px !important}
+#jan-screen .janfx-main{padding:4px 14px !important}
+#jan-screen .jan-story-replay{margin:0 !important;text-align:right}
+#jan-screen .jan-story-replay button{padding:2px !important;font-size:12px !important}
+#jan-screen #jan-status{padding:6px 12px !important;margin:4px 0 !important}
+#jan-screen .janfx-star-num{font-size:30px !important}
+#jan-screen .janfx-panel{margin:6px 0 !important;padding:8px 12px !important}
+#jan-screen .janfx-stack{margin-top:6px !important}
+#jan-screen .janfx-section-h{font-size:16px !important;margin:2px 0 !important}
+#jan-screen .janfx-team{padding:6px 4px !important}
+#jan-screen .janfx-footer{padding:2px 14px 6px !important;font-size:11px !important}
+#jan-screen .janfx-footer-in{padding-top:6px !important}
+/* 5. compact sub-screens */
+#jan-screen .janfx-intro-title{font-size:28px !important}
+#jan-screen .janfx-intro-text{font-size:12px !important;margin:2px 0 !important}
+#jan-screen .janfx-item{padding:4px 10px !important;margin:4px 0 !important}
+#jan-screen .janfx-table td,#jan-screen .janfx-table th{padding:3px 6px !important}
+#jan-screen .janfx-body-text{font-size:12px !important;margin:4px 0 !important}
+#jan-screen .jan-back-row{margin:0 0 4px !important}
+#jan-screen .jan-back-row .janfx-btn2{min-height:40px !important;padding:6px 14px !important}

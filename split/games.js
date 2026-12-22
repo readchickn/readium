@@ -1,0 +1,3573 @@
+/* split/games.js - games, lazy-loaded on enterGames */
+/* ---------- games ---------- */
+  var gameMode = null; // 'bot' | 'net'
+  var lobbyId = null;
+  var lobbyRef = null;
+  var myMark = null;
+  var botBoard = null;
+  var botThinking = false;
+  var botThinkTimer = null;
+  var gameOver = false;
+  var WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+  function emptyBoard() { return [null,null,null,null,null,null,null,null,null]; }
+  function checkWin(b) {
+    for (var i = 0; i < WINS.length; i++) {
+      var w = WINS[i];
+      if (b[w[0]] && b[w[0]] === b[w[1]] && b[w[0]] === b[w[2]]) { return b[w[0]]; }
+    }
+    for (var j = 0; j < 9; j++) { if (!b[j]) { return null; } }
+    return "draw";
+  }
+
+  function lobbyLeaveCleanup(lref, u) {
+    if (!lref || !u) { return; }
+    lref.once("value", function (snap) {
+      var L = snap.val();
+      if (!L) { return; }
+      if (L.status === "waiting" && L.host && L.host.uid === u.uid) { lref.remove(); }
+      else if (L.status === "playing") {
+        var other = (L.host && L.host.uid === u.uid) ? L.guest : L.host;
+        if (other) { lref.update({ status: "done", winner: other.uid, winnerName: other.name, leftUid: u.uid, updatedAt: Date.now() }); }
+        else { lref.remove(); }
+      }
+    });
+  }
+  function leaveActiveLobby() {
+    if (!lobbyRef) { return; }
+    var lref = lobbyRef;
+    var u = auth.currentUser;
+    lobbyRef.off(); lobbyRef = null;
+    lobbyId = null;
+    if (u) { lobbyLeaveCleanup(lref, u); }
+  }
+  function enterGames() {
+    leaveActiveLobby();
+    if (picTimerInt) { clearInterval(picTimerInt); picTimerInt = null; }
+    if (picAdvanceTimer) { clearTimeout(picAdvanceTimer); picAdvanceTimer = null; }
+    if (typeof botThinkTimer !== "undefined" && botThinkTimer) { clearTimeout(botThinkTimer); botThinkTimer = null; }
+    if (typeof c4ThinkTimer !== "undefined" && c4ThinkTimer) { clearTimeout(c4ThinkTimer); c4ThinkTimer = null; }
+    if (typeof chessThinkTimer !== "undefined" && chessThinkTimer) { clearTimeout(chessThinkTimer); chessThinkTimer = null; }
+    wantGames = false;
+    gameMode = null;
+    showScreen("games-screen");
+    stopOpenGames();
+    openGamesRef = db.ref("gameLobbies");
+    openGamesRef.on("value", function (snap) { renderOpenGames(snap.val()); });
+  }
+  function stopOpenGames() {
+    if (openGamesRef) { openGamesRef.off(); openGamesRef = null; }
+  }
+  function renderOpenGames(data) {
+    var box = document.getElementById("open-games");
+    box.innerHTML = "";
+    var now = Date.now();
+    var me = myUid();
+    var ids = data ? Object.keys(data) : [];
+    var shown = 0;
+    for (var i = 0; i < ids.length; i++) {
+      (function (id) {
+        var L = data[id];
+        if (!L || L.status !== "waiting") { return; }
+        if (L.host && L.host.uid === me) { return; }
+        if (L.createdAt && now - L.createdAt > 3 * 3600 * 1000) { return; }
+        shown++;
+        var gname = (L.game === "connect4") ? "connect 4" : (L.game === "chess") ? "chess" : (L.game === "pictionary") ? "pictionary" : "tic tac toe";
+        var b = document.createElement("button");
+        b.className = "room-btn secondary";
+        b.textContent = "join " + ((L.host && L.host.name) || "someone") + "'s " + gname + " game";
+        b.onclick = function () { joinLobby(id); };
+        box.appendChild(b);
+      })(ids[i]);
+    }
+    if (!shown) { box.innerHTML = "<p>No open games right now — host one!</p>"; }
+  }
+
+  function drawBoard(board, clickable, onCell) {
+    var bd = document.getElementById("ttt-board");
+    bd.innerHTML = "";
+    for (var r = 0; r < 3; r++) {
+      var row = document.createElement("div");
+      for (var ci = 0; ci < 3; ci++) {
+        (function (i) {
+          var c = document.createElement("button");
+          var col = i % 3;
+          var rw = Math.floor(i / 3);
+          c.className = "cell" + (col < 2 ? " br" : "") + (rw < 2 ? " bb" : "");
+          c.textContent = board[i] || "";
+          c.disabled = !clickable || !!board[i];
+          c.onclick = function () { if (onCell) { onCell(i); } };
+          row.appendChild(c);
+        })(r * 3 + ci);
+      }
+      bd.appendChild(row);
+    }
+  }
+
+  /* bot game */
+  function startBotGame() {
+  gameXpGiven = false;
+    gameMode = "bot";
+    botBoard = emptyBoard();
+    botThinking = false;
+    gameOver = false;
+    document.getElementById("ttt-title").textContent = "tic tac toe vs bot";
+    document.getElementById("ttt-rematch-btn").className = "hidden";
+    document.getElementById("ttt-leave-btn").textContent = "quit";
+    showScreen("ttt-screen");
+    renderBot();
+  }
+  function botPick(b) {
+    var i, k;
+    for (i = 0; i < 9; i++) { if (!b[i]) { b[i] = "O"; if (checkWin(b) === "O") { b[i] = null; return i; } b[i] = null; } }
+    for (i = 0; i < 9; i++) { if (!b[i]) { b[i] = "X"; if (checkWin(b) === "X") { b[i] = null; return i; } b[i] = null; } }
+    if (!b[4]) { return 4; }
+    if (Math.random() < 0.25) {
+      var empt = [];
+      for (i = 0; i < 9; i++) { if (!b[i]) { empt.push(i); } }
+      return empt[Math.floor(Math.random() * empt.length)];
+    }
+    var pref = [0, 2, 6, 8, 1, 3, 5, 7];
+    for (k = 0; k < pref.length; k++) { if (!b[pref[k]]) { return pref[k]; } }
+    return -1;
+  }
+  function renderBot() {
+    var w = checkWin(botBoard);
+    var st = document.getElementById("ttt-status");
+    if (w === "X") { st.textContent = "you win! +10 xp"; gameOver = true; xpWinOnce("ttt"); }
+    else if (w === "O") { st.textContent = "bot wins!"; gameOver = true; }
+    else if (w === "draw") { st.textContent = "draw!"; gameOver = true; }
+    else if (botThinking) { st.textContent = "bot is thinking..."; }
+    else { st.textContent = "your turn (X)"; }
+    document.getElementById("ttt-rematch-btn").className = gameOver ? "" : "hidden";
+    drawBoard(botBoard, !gameOver && !botThinking, botCell);
+  }
+  function botCell(i) {
+    if (gameOver || botThinking || botBoard[i]) { return; }
+    botBoard[i] = "X";
+    renderBot();
+    if (checkWin(botBoard)) { return; }
+    botThinking = true;
+    renderBot();
+    botThinkTimer = setTimeout(function () {
+      var b = botPick(botBoard);
+      if (b >= 0) { botBoard[b] = "O"; }
+      botThinking = false;
+      renderBot();
+    }, 800);
+  }
+  /* game menu: tiles open this, then pick bot or online */
+  var gmGame = null;
+  /* ---------- 2048 ---------- */
+  var g48Board = [];
+  var g48Score = 0;
+  var g48Over = false;
+  var g48WinXp = false;
+  var G48_COLORS = { 2: "#eee4da", 4: "#ede0c8", 8: "#f2b179", 16: "#f59563", 32: "#f67c5f", 64: "#f65e3b", 128: "#edcf72", 256: "#edcc61", 512: "#edc850", 1024: "#edc53f", 2048: "#edc22e" };
+  function g48New() {
+    g48Board = [];
+    for (var i = 0; i < 16; i++) { g48Board.push(0); }
+    g48Score = 0; g48Over = false; g48WinXp = false;
+    g48Spawn(); g48Spawn(); g48Render();
+    document.getElementById("2048-msg").textContent = "";
+  }
+  function g48Spawn() {
+    var empty = [];
+    for (var i = 0; i < 16; i++) { if (g48Board[i] === 0) { empty.push(i); } }
+    if (!empty.length) { return; }
+    g48Board[empty[Math.floor(Math.random() * empty.length)]] = (Math.random() < 0.9) ? 2 : 4;
+  }
+  function g48Render() {
+    var html = "", r, c, v, bg, fg;
+    for (r = 0; r < 4; r++) {
+      html += '<div style="display:flex;justify-content:center;">';
+      for (c = 0; c < 4; c++) {
+        v = g48Board[r * 4 + c];
+        bg = G48_COLORS[v] || (v ? "#3c3a32" : "#cdc1b4");
+        fg = (v > 4) ? "#f9f6f2" : "#776e65";
+        html += '<div style="width:56px;height:56px;margin:3px;background:' + bg + ';color:' + fg + ';font-size:' + (v >= 1024 ? 17 : 24) + 'px;font-weight:bold;display:flex;align-items:center;justify-content:center;border-radius:6px;">' + (v || "") + "</div>";
+      }
+      html += "</div>";
+    }
+    document.getElementById("2048-grid").innerHTML = html;
+    document.getElementById("2048-score").textContent = "score: " + g48Score;
+  }
+  function g48Line(vals) {
+    var out = [], i;
+    for (i = 0; i < vals.length; i++) { if (vals[i]) { out.push(vals[i]); } }
+    for (i = 0; i < out.length - 1; i++) {
+      if (out[i] === out[i + 1]) {
+        out[i] *= 2; g48Score += out[i];
+        if (out[i] === 2048 && !g48WinXp) {
+          g48WinXp = true;
+          grantXp(2, "gamewin", 30000);
+          document.getElementById("2048-msg").textContent = "you made 2048! +2 xp! keep going!";
+        }
+        out.splice(i + 1, 1);
+      }
+    }
+    while (out.length < 4) { out.push(0); }
+    return out;
+  }
+  function g48Move(dir) {
+    if (g48Over) { return; }
+    var moved = false, i, j, r, c, line, res, idx;
+    for (i = 0; i < 4; i++) {
+      if (dir === "left" || dir === "right") {
+        r = i;
+        line = [g48Board[r * 4], g48Board[r * 4 + 1], g48Board[r * 4 + 2], g48Board[r * 4 + 3]];
+      } else {
+        c = i;
+        line = [g48Board[c], g48Board[c + 4], g48Board[c + 8], g48Board[c + 12]];
+      }
+      if (dir === "right" || dir === "down") { line = line.reverse(); }
+      res = g48Line(line);
+      if (dir === "right" || dir === "down") { res = res.reverse(); }
+      for (j = 0; j < 4; j++) {
+        idx = (dir === "left" || dir === "right") ? (r * 4 + j) : (j * 4 + c);
+        if (g48Board[idx] !== res[j]) { moved = true; }
+        g48Board[idx] = res[j];
+      }
+    }
+    if (moved) {
+      g48Spawn();
+      g48Render();
+      if (!g48CanMove()) {
+        g48Over = true;
+        document.getElementById("2048-msg").textContent = "game over! score: " + g48Score;
+      }
+    }
+  }
+  function g48CanMove() {
+    var r, c;
+    for (var i = 0; i < 16; i++) { if (g48Board[i] === 0) { return true; } }
+    for (r = 0; r < 4; r++) {
+      for (c = 0; c < 3; c++) {
+        if (g48Board[r * 4 + c] === g48Board[r * 4 + c + 1]) { return true; }
+      }
+    }
+    for (c = 0; c < 4; c++) {
+      for (r = 0; r < 3; r++) {
+        if (g48Board[r * 4 + c] === g48Board[(r + 1) * 4 + c]) { return true; }
+      }
+    }
+    return false;
+  }
+  function enterGame2048() {
+    stopOpenGames();
+    g48New();
+    showScreen("2048-screen");
+  }
+
+/* ---------- fishing game ----------
+   Cast, wait for a bite, tap REEL IN in time, then reel the fish in
+   without letting the tension snap the line. Bait is free — after each
+   cast resolves there is a short cooldown before you can cast again.
+   Spots unlock by total catches (pond free, river 10, ocean 25).
+   Caught fish go into your inventory — list them at the market, set
+   your own price, and customers buy them while the market is open.
+   Ads bring more customers. Coins buy rod upgrades (popup).
+   Saves per account via lsGet/lsSet (namespaced by uid); a beta save under readium_fishing is migrated on first load. */
+var FISH_SAVE_KEY = "readium_fishing";
+var FISH_COOLDOWN_S = 5;
+var SPOTS = {
+  pond: {
+    name: "pond", biteMin: 3, biteMax: 9, biteWindow: 2000,
+    dist: 60, tensionPerReel: 7, decayPerSec: 6, fightMin: 5, fightMax: 12,
+    common: [
+      { name: "bluegill", min: 8, max: 20 }, { name: "minnow", min: 5, max: 10 },
+      { name: "perch", min: 10, max: 25 }, { name: "catfish", min: 20, max: 60 }
+    ],
+    uncommon: [
+      { name: "bass", min: 25, max: 50 }, { name: "trout", min: 20, max: 45 },
+      { name: "crappie", min: 15, max: 30 }
+    ],
+    rare: [
+      { name: "koi", min: 30, max: 60 }, { name: "golden carp", min: 25, max: 50 },
+      { name: "sturgeon", min: 60, max: 150 }
+    ],
+    legendary: [
+      { name: "the old boot", min: 30, max: 40 }, { name: "golden koi", min: 40, max: 70 }
+    ]
+  },
+  river: {
+    name: "river", biteMin: 2, biteMax: 7, biteWindow: 1500,
+    dist: 80, tensionPerReel: 9, decayPerSec: 5, fightMin: 7, fightMax: 15,
+    common: [
+      { name: "dace", min: 8, max: 15 }, { name: "chub", min: 10, max: 25 },
+      { name: "grayling", min: 15, max: 30 }
+    ],
+    uncommon: [
+      { name: "rainbow trout", min: 25, max: 55 }, { name: "brown trout", min: 25, max: 50 }
+    ],
+    rare: [
+      { name: "salmon", min: 50, max: 90 }, { name: "steelhead", min: 50, max: 85 }
+    ],
+    legendary: [
+      { name: "golden koi", min: 40, max: 70 }, { name: "the old boot", min: 30, max: 40 }
+    ]
+  },
+  ocean: {
+    name: "ocean", biteMin: 4, biteMax: 10, biteWindow: 2000,
+    dist: 120, tensionPerReel: 8, decayPerSec: 6, fightMin: 6, fightMax: 12,
+    common: [
+      { name: "sardine", min: 10, max: 20 }, { name: "mackerel", min: 20, max: 40 },
+      { name: "herring", min: 15, max: 30 }
+    ],
+    uncommon: [
+      { name: "tuna", min: 60, max: 120 }, { name: "cod", min: 40, max: 90 }
+    ],
+    rare: [
+      { name: "marlin", min: 150, max: 250 }, { name: "swordfish", min: 150, max: 300 }
+    ],
+    legendary: [
+      { name: "giant squid", min: 200, max: 400 }, { name: "the old boot", min: 30, max: 40 }
+    ]
+  }
+};
+var RARITY_POINTS = { common: 5, uncommon: 10, rare: 25, legendary: 100 };
+/* base sale value in coins, by rarity. A fish's value is this plus 1 coin
+   per 10cm of size (so bigger fish are worth more). */
+var FISH_VALUE = { common: 10, uncommon: 25, rare: 60, legendary: 150 };
+var SPOT_UNLOCK = { pond: 0, river: 10, ocean: 25 };
+/* upgrades now cost coins (was: free at catch counts). */
+var UPGRADES = [
+  { id: "line", name: "stronger line", price: 100, desc: "tension rises slower when you reel (fewer snaps)." },
+  { id: "finder", name: "fish finder", price: 150, desc: "shows a hint about what is biting while you wait." },
+  { id: "reel", name: "faster reel", price: 200, desc: "each tap pulls the fish in further." },
+  { id: "gloves", name: "fishing gloves", price: 150, desc: "when a fish fights back, the tension spike is half as big." },
+  { id: "arms", name: "stronger arms", price: 250, desc: "every reel tap pulls the fish in even further. stacks with the faster reel." }
+];
+/* ads: one active at a time, lasts 60 seconds, brings extra customers
+   per market tick (1 customer per tick with no ad). */
+var ADS = {
+  small: { name: "small ad", cost: 20, extra: 1 },
+  big: { name: "big ad", cost: 50, extra: 3 }
+};
+var AD_SECS = 60;
+var MARKET_TICK_MS = 4000;
+var fishSave = { total: 0, points: 0, coll: {}, spot: "pond", coins: 0, inv: [], listings: [], upg: {}, adLevel: "", adUntil: 0, nextId: 1, log: [] };
+var fishState = "idle"; // idle | waiting | bite | reeling | cooldown
+var fishCurrent = null; // {name, rarity, size}
+var fishTension = 0;
+var fishDist = 0;
+var fishTimers = [];
+var fishMarketTimer = null;
+
+function fishClearTimers() {
+  for (var i = 0; i < fishTimers.length; i++) {
+    var t = fishTimers[i];
+    clearTimeout(t);
+    clearInterval(t);
+  }
+  fishTimers = [];
+}
+function fishLoad() {
+  try {
+    var raw = lsGet(FISH_SAVE_KEY);
+    if (raw) {
+      var d = JSON.parse(raw);
+      if (d && typeof d === "object") {
+        if (typeof d.total === "number") { fishSave.total = d.total; }
+        if (typeof d.points === "number") { fishSave.points = d.points; }
+        if (d.coll && typeof d.coll === "object") { fishSave.coll = d.coll; }
+        if (d.spot && SPOTS[d.spot]) { fishSave.spot = d.spot; }
+        if (typeof d.coins === "number") { fishSave.coins = d.coins; }
+        if (d.inv && d.inv instanceof Array) { fishSave.inv = d.inv; }
+        if (d.listings && d.listings instanceof Array) { fishSave.listings = d.listings; }
+        if (typeof d.nextId === "number" && d.nextId > 0) { fishSave.nextId = d.nextId; }
+        if (d.log && d.log instanceof Array) { fishSave.log = d.log; }
+        if (d.upg && typeof d.upg === "object") {
+          fishSave.upg = d.upg;
+        } else {
+          /* old save: upgrades were free at catch counts — keep what
+             the player had already earned. */
+          if (fishSave.total >= 10) { fishSave.upg.line = true; }
+          if (fishSave.total >= 25) { fishSave.upg.reel = true; }
+          if (fishSave.total >= 50) { fishSave.upg.finder = true; }
+        }
+        if (typeof d.adLevel === "string") { fishSave.adLevel = d.adLevel; }
+        if (typeof d.adUntil === "number") { fishSave.adUntil = d.adUntil; }
+      }
+    }
+  } catch (e) { /* fresh save */ }
+  /* locked spots from an old save: fall back to the pond. */
+  if (!fishSpotUnlocked(fishSave.spot)) { fishSave.spot = "pond"; }
+  /* an ad saved from a past session has expired by now. */
+  if (fishSave.adUntil && fishSave.adUntil < Date.now()) { fishSave.adLevel = ""; fishSave.adUntil = 0; }
+}
+function fishSaveGame() {
+  try { lsSet(FISH_SAVE_KEY, JSON.stringify(fishSave)); } catch (e) { /* storage full/blocked */ }
+}
+function fishSpotUnlocked(key) { return fishSave.total >= SPOT_UNLOCK[key]; }
+function fishHasUpgrade(id) { return !!fishSave.upg[id]; }
+function fishBaseValue(f) { return FISH_VALUE[f.rarity] + Math.floor(f.size / 10); }
+/* sale chance per market tick for one listed fish, by asking price vs base value. */
+function fishSaleChance(ratio) {
+  if (ratio <= 1) { return 0.90; }
+  if (ratio <= 1.5) { return 0.60; }
+  if (ratio <= 2) { return 0.30; }
+  if (ratio <= 3) { return 0.15; }
+  return 0.05;
+}
+function fishSaleHint(ratio) {
+  if (ratio <= 1) { return "sells fast"; }
+  if (ratio <= 1.5) { return "sells okay"; }
+  if (ratio <= 2) { return "slow seller"; }
+  if (ratio <= 3) { return "very slow"; }
+  return "rarely sells";
+}
+function fishBar(pct) {
+  var filled = Math.round(pct / 10);
+  var s = "";
+  for (var i = 0; i < 10; i++) { s += (i < filled) ? "\u2588" : "\u2591"; }
+  return s;
+}
+function fishEl(id) { return document.getElementById(id); }
+function fishShow() {
+  fishEl("fish-total").textContent = fishSave.total;
+  fishEl("fish-points").textContent = fishSave.points;
+  fishEl("fish-coins").textContent = fishSave.coins;
+  var spotBtns = { pond: "spot-pond", river: "spot-river", ocean: "spot-ocean" };
+  for (var k in spotBtns) {
+    var b = fishEl(spotBtns[k]);
+    var unlocked = fishSpotUnlocked(k);
+    if (!unlocked) {
+      b.className = "mini locked";
+      b.disabled = true;
+      b.textContent = k + " (" + SPOT_UNLOCK[k] + " catches)";
+    } else {
+      b.disabled = false;
+      b.textContent = k;
+      b.className = (k === fishSave.spot) ? "mini sel" : "mini secondary";
+    }
+  }
+  var note = "";
+  if (!fishSpotUnlocked("river")) {
+    note = "catch " + (SPOT_UNLOCK.river - fishSave.total) + " more fish to unlock the river.";
+  } else if (!fishSpotUnlocked("ocean")) {
+    note = "river open! catch " + (SPOT_UNLOCK.ocean - fishSave.total) + " more fish to unlock the ocean.";
+  } else {
+    note = "all spots open!";
+  }
+  fishEl("spot-note").textContent = note;
+  fishEl("fish-cast").className = (fishState === "idle") ? "" : "hidden";
+  fishEl("fish-reelin").className = (fishState === "bite") ? "" : "hidden";
+  fishEl("fish-reel").className = (fishState === "reeling") ? "" : "hidden";
+  fishEl("fish-giveup").className = (fishState === "waiting" || fishState === "reeling") ? "secondary" : "secondary hidden";
+  if (fishState === "reeling") {
+    fishEl("water-tension").className = "";
+    fishEl("water-dist").className = "";
+    fishEl("water-tension").innerHTML = "tension: <span class=\"bar\">" + fishBar(fishTension) + "</span> " + Math.round(fishTension) + "%";
+    fishEl("water-dist").innerHTML = "distance: <span class=\"bar\">" + fishBar(100 * fishDist / fishCurrent.dist) + "</span> " + fishDist + "m";
+  } else {
+    fishEl("water-tension").className = "hidden";
+    fishEl("water-dist").className = "hidden";
+  }
+  fishRenderBoard();
+}
+function fishSetState(state, text) {
+  fishState = state;
+  fishEl("water-state").textContent = text;
+  fishShow();
+}
+function fishRoll() {
+  var spot = SPOTS[fishSave.spot];
+  var r = Math.random();
+  var rarity = (r < 0.60) ? "common" : (r < 0.90) ? "uncommon" : (r < 0.99) ? "rare" : "legendary";
+  var list = spot[rarity];
+  var f = list[Math.floor(Math.random() * list.length)];
+  var size = f.min + Math.floor(Math.random() * (f.max - f.min + 1));
+  return { name: f.name, rarity: rarity, size: size, dist: spot.dist };
+}
+function fishHint() {
+  if (!fishHasUpgrade("finder") || !fishCurrent) { return ""; }
+  if (fishCurrent.rarity === "rare" || fishCurrent.rarity === "legendary") { return " (fish finder: something shiny...)"; }
+  if (fishCurrent.size >= 60) { return " (fish finder: something BIG is down there...)"; }
+  if (fishCurrent.size < 20) { return " (fish finder: something small...)"; }
+  return " (fish finder: something is nibbling...)";
+}
+function fishCast() {
+  if (fishState !== "idle") { return; }
+  fishClearTimers();
+  fishCurrent = fishRoll();
+  var spot = SPOTS[fishSave.spot];
+  var waitMs = (spot.biteMin + Math.random() * (spot.biteMax - spot.biteMin)) * 1000;
+  fishSetState("waiting", "waiting for a bite..." + fishHint());
+  fishEl("fish-msg").textContent = "";
+  fishTimers.push(setTimeout(function () {
+    if (fishState !== "waiting") { return; }
+    fishSetState("bite", "!!! FISH ON !!! tap REEL IN!");
+    fishTimers.push(setTimeout(function () {
+      if (fishState !== "bite") { return; }
+      fishClearTimers();
+      fishEl("fish-msg").textContent = "too slow — the fish got away.";
+      fishCooldown();
+    }, spot.biteWindow));
+  }, waitMs));
+}
+function fishReelIn() {
+  if (fishState !== "bite") { return; }
+  fishClearTimers();
+  var spot = SPOTS[fishSave.spot];
+  fishTension = 20;
+  fishDist = fishCurrent.dist;
+  fishSetState("reeling", "reel it in — keep the tension down!");
+  fishTimers.push(setInterval(function () {
+    if (fishState !== "reeling") { return; }
+    fishTension = Math.max(0, fishTension - spot.decayPerSec * 0.1);
+    fishShow();
+  }, 100));
+  (function scheduleFight() {
+    if (fishState !== "reeling") { return; }
+    fishTimers.push(setTimeout(function () {
+      if (fishState !== "reeling") { return; }
+      fishTension += (spot.fightMin + Math.random() * (spot.fightMax - spot.fightMin)) * (fishHasUpgrade("gloves") ? 0.5 : 1);
+      if (fishTension >= 100) { fishSnap(); return; }
+      fishShow();
+      scheduleFight();
+    }, 900 + Math.random() * 700));
+  })();
+}
+function fishReel() {
+  if (fishState !== "reeling") { return; }
+  var spot = SPOTS[fishSave.spot];
+  fishDist -= (fishHasUpgrade("reel") ? 12 : 8) + (fishHasUpgrade("arms") ? 4 : 0);
+  fishTension += fishHasUpgrade("line") ? 5 : spot.tensionPerReel;
+  if (fishTension >= 100) { fishSnap(); return; }
+  if (fishDist <= 0) { fishCaught(); return; }
+  fishShow();
+}
+function fishSnap() {
+  fishClearTimers();
+  fishEl("fish-msg").textContent = "the line snapped! the " + fishCurrent.name + " got away.";
+  fishCurrent = null;
+  fishCooldown();
+}
+var fishBoardOn = false;
+function fishSyncBoard() {
+  try {
+    var uid = myUid();
+    if (!uid) { return; }
+    var species = 0;
+    for (var k in fishSave.coll) { if (fishSave.coll[k] && fishSave.coll[k].count > 0) { species += 1; } }
+    db.ref("fishBoard/" + uid).set({ name: displayName(), total: fishSave.total, points: fishSave.points, species: species, at: Date.now() });
+  } catch (e) {}
+}
+function fishRenderBoard() {
+  var box = fishEl("fish-board");
+  var meEl = fishEl("fish-board-me");
+  if (meEl) { meEl.textContent = "you: " + fishSave.total + " fish \u00b7 " + fishSave.points + " pts"; }
+  if (!box) { return; }
+  if (fishBoardOn) { return; }
+  fishBoardOn = true;
+  try {
+    db.ref("fishBoard").orderByChild("total").limitToLast(10).on("value", function (snap) {
+      var rows = [];
+      snap.forEach(function (c) { rows.push({ uid: c.key, v: c.val() }); });
+      rows.reverse();
+      var html = "";
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i].v || {};
+        var me = (rows[i].uid === myUid()) ? " me" : "";
+        html += "<div class=\"fish-board-row" + me + "\">" + (i + 1) + ". " + escapeHtml(r.name || "Reader") + " \u2014 " + (r.total || 0) + " fish \u00b7 " + (r.points || 0) + " pts \u00b7 " + (r.species || 0) + " species</div>";
+      }
+      box.innerHTML = html || "<p class=\"center\">no catches yet \u2014 be the first!</p>";
+    }, function () { box.innerHTML = "<p class=\"center\">the board isn't live yet \u2014 check back soon!</p>"; });
+  } catch (e) { box.innerHTML = "<p class=\"center\">the board isn't live yet \u2014 check back soon!</p>"; }
+}
+function fishCaught() {
+  fishClearTimers();
+  var f = fishCurrent;
+  var prev = fishSave.coll[f.name] || { count: 0, biggest: 0 };
+  var first = prev.count === 0;
+  prev.count += 1;
+  if (f.size > prev.biggest) { prev.biggest = f.size; }
+  fishSave.coll[f.name] = prev;
+  fishSave.total += 1;
+  fishSave.inv.push({ id: fishSave.nextId++, name: f.name, rarity: f.rarity, size: f.size });
+  var pts = RARITY_POINTS[f.rarity] + (first ? 10 : 0);
+  fishSave.points += pts;
+  fishSaveGame();
+  fishSyncBoard();
+  /* real XP, like Outbreak: +2 per catch, +10 for the first of a species. */
+  try { grantXp(2, "fishcatch", 0); } catch (e) {}
+  if (first) { try { grantXp(10, "fishfirst-" + f.name, 86400000); } catch (e) {} }
+  var msg = "caught a " + f.name + "! " + f.size + "cm (" + f.rarity + ") +" + pts + " points +2 XP" + (first ? " +10 XP (first of its kind!)" : "") + ". it is in your inventory — sell it at the market!";
+  if (first) { msg += " first one — new species!"; }
+  if (f.name === "the old boot") { msg += " it is a boot. a boot."; }
+  if (fishSave.total === SPOT_UNLOCK.river) { msg += " the river is open now!"; }
+  if (fishSave.total === SPOT_UNLOCK.ocean) { msg += " the ocean is open now!"; }
+  fishEl("fish-msg").textContent = msg;
+  fishShow(); /* before clearing fishCurrent: fishShow's reeling branch reads fishCurrent.dist */
+  fishCurrent = null;
+  fishCooldown();
+}
+function fishCooldown() {
+  fishSetState("cooldown", "bait is resting...");
+  var left = FISH_COOLDOWN_S;
+  fishEl("fish-cast").className = "hidden";
+  fishEl("fish-cast").disabled = true;
+  fishEl("fish-cast").textContent = "cast line (" + left + "s)";
+  fishTimers.push(setInterval(function () {
+    left -= 1;
+    if (left <= 0) {
+      fishClearTimers();
+      fishEl("fish-cast").disabled = false;
+      fishEl("fish-cast").textContent = "cast line";
+      fishSetState("idle", "cast your line!");
+      return;
+    }
+    fishEl("fish-cast").textContent = "cast line (" + left + "s)";
+  }, 1000));
+}
+function fishGiveUp() {
+  if (fishState !== "waiting" && fishState !== "reeling") { return; }
+  fishClearTimers();
+  fishEl("fish-msg").textContent = (fishState === "waiting") ? "you scared it away. cast again." : "you let it go.";
+  fishCurrent = null;
+  fishCooldown();
+}
+function fishReset() {
+  fishClearTimers();
+  fishCurrent = null;
+  fishTension = 0;
+  fishDist = 0;
+  fishState = "idle";
+  var cast = fishEl("fish-cast");
+  if (cast) { cast.disabled = false; cast.textContent = "cast line"; }
+  var ws = fishEl("water-state");
+  if (ws) { ws.textContent = "cast your line!"; }
+  var msg = fishEl("fish-msg");
+  if (msg) { msg.textContent = ""; }
+}
+function fishAllSpecies() {
+  var seen = {};
+  var out = [];
+  var order = ["pond", "river", "ocean"];
+  for (var i = 0; i < order.length; i++) {
+    var spot = SPOTS[order[i]];
+    var rarities = ["common", "uncommon", "rare", "legendary"];
+    for (var j = 0; j < rarities.length; j++) {
+      var list = spot[rarities[j]];
+      for (var k = 0; k < list.length; k++) {
+        var name = list[k].name;
+        if (!seen[name]) { seen[name] = true; out.push({ name: name, rarity: rarities[j], spot: order[i] }); }
+      }
+    }
+  }
+  return out;
+}
+function fishRenderCollection() {
+  var box = fishEl("fish-coll");
+  var all = fishAllSpecies();
+  var caught = 0;
+  var html = "<h2>collection</h2>";
+  for (var i = 0; i < all.length; i++) {
+    var sp = all[i];
+    var c = fishSave.coll[sp.name];
+    if (c) {
+      caught += 1;
+      html += "<div class=\"coll-row\"><b>" + sp.name + "</b> " + sp.rarity + " &middot; " + sp.spot + " &middot; caught " + c.count + " &middot; biggest " + c.biggest + "cm</div>";
+    } else {
+      html += "<div class=\"coll-row\"><b>???</b> " + sp.rarity + " &middot; " + sp.spot + " &middot; not caught yet</div>";
+    }
+  }
+  html += "<p style=\"font-size:15px;\">" + caught + " of " + all.length + " species caught." + (caught === all.length ? " whole collection done — nice!" : "") + "</p>";
+  box.innerHTML = html;
+}
+
+/* ---------- market ----------
+   Inventory fish are listed with an asking price (default = base value).
+   While the market is open, customers arrive every few seconds: 1 per
+   tick, plus extra from an active ad. Each customer picks a random
+   listed fish and buys it with a chance that depends on the price. */
+function fishAdExtra() {
+  if (!fishSave.adLevel || !fishSave.adUntil || fishSave.adUntil < Date.now()) { return 0; }
+  return ADS[fishSave.adLevel].extra;
+}
+function fishAdSecsLeft() {
+  if (!fishSave.adLevel || !fishSave.adUntil) { return 0; }
+  return Math.max(0, Math.ceil((fishSave.adUntil - Date.now()) / 1000));
+}
+function fishLog(msg) {
+  fishSave.log.unshift(msg);
+  if (fishSave.log.length > 8) { fishSave.log.length = 8; }
+}
+function fishListFish(id) {
+  for (var i = 0; i < fishSave.inv.length; i++) {
+    if (fishSave.inv[i].id === id) {
+      var f = fishSave.inv.splice(i, 1)[0];
+      var base = fishBaseValue(f);
+      fishSave.listings.push({ id: f.id, name: f.name, rarity: f.rarity, size: f.size, base: base, price: base });
+      fishSaveGame();
+      fishRenderMarket();
+      return;
+    }
+  }
+}
+function fishDelist(id) {
+  for (var i = 0; i < fishSave.listings.length; i++) {
+    if (fishSave.listings[i].id === id) {
+      var f = fishSave.listings.splice(i, 1)[0];
+      fishSave.inv.push({ id: f.id, name: f.name, rarity: f.rarity, size: f.size });
+      fishSaveGame();
+      fishRenderMarket();
+      return;
+    }
+  }
+}
+function fishAdjustPrice(id, delta) {
+  for (var i = 0; i < fishSave.listings.length; i++) {
+    if (fishSave.listings[i].id === id) {
+      var l = fishSave.listings[i];
+      l.price = Math.max(1, l.price + delta);
+      fishSaveGame();
+      fishRenderMarket();
+      return;
+    }
+  }
+}
+function fishBuyAd(kind) {
+  var ad = ADS[kind];
+  if (!ad) { return; }
+  if (fishSave.coins < ad.cost) { return; }
+  fishSave.coins -= ad.cost;
+  fishSave.adLevel = kind;
+  fishSave.adUntil = Date.now() + AD_SECS * 1000;
+  fishLog("bought a " + ad.name + " for " + ad.cost + " coins.");
+  fishSaveGame();
+  fishShow();
+  fishRenderMarket();
+}
+function fishRenderMarket() {
+  var box = fishEl("fish-mkt");
+  var html = "<h2>market <img src=\"split/art-67eaee5057.png\" alt=\"fish\" style=\"width:32px;height:32px;vertical-align:-6px;\"></h2>";
+  html += "<p>coins: <b>" + fishSave.coins + "</b> &middot; customers come every few seconds while the market is open. Cheaper fish sell fast, pricey fish sell slow.</p>";
+  var adLeft = fishAdSecsLeft();
+  if (adLeft > 0) {
+    html += "<p>" + ADS[fishSave.adLevel].name + " running — +" + ADS[fishSave.adLevel].extra + " customers per visit, " + adLeft + "s left.</p>";
+  }
+  html += "<h2>advertise</h2>";
+  html += "<p style=\"text-align:center;\"><button id=\"fish-ad-small\" class=\"mini\" " + (fishSave.coins < ADS.small.cost ? "disabled" : "") + ">small ad — 20 coins (+1 customer)</button> ";
+  html += "<button id=\"fish-ad-big\" class=\"mini\" " + (fishSave.coins < ADS.big.cost ? "disabled" : "") + ">big ad — 50 coins (+3 customers)</button></p>";
+  html += "<p style=\"font-size:15px;text-align:center;\">ads last 60 seconds. Spend coins to bring more buyers — but only if your fish are priced to sell!</p>";
+  html += "<h2>your fish (" + fishSave.inv.length + ")</h2>";
+  if (!fishSave.inv.length) {
+    html += "<p style=\"font-size:15px;\">no fish in your inventory yet — go catch some!</p>";
+  }
+  for (var i = 0; i < fishSave.inv.length; i++) {
+    var f = fishSave.inv[i];
+    html += "<div class=\"mkt-row\"><h3>" + f.name + " — " + f.size + "cm (" + f.rarity + ")</h3><p>worth about " + fishBaseValue(f) + " coins</p><p><button class=\"mini\" data-list=\"" + f.id + "\">list for sale</button></p></div>";
+  }
+  html += "<h2>for sale (" + fishSave.listings.length + ")</h2>";
+  if (!fishSave.listings.length) {
+    html += "<p style=\"font-size:15px;\">nothing listed yet. List a fish above and set your price!</p>";
+  }
+  for (var j = 0; j < fishSave.listings.length; j++) {
+    var l = fishSave.listings[j];
+    var ratio = l.price / l.base;
+    html += "<div class=\"mkt-row\"><h3>" + l.name + " — " + l.size + "cm (" + l.rarity + ")</h3>";
+    html += "<p>asking <span class=\"price\">" + l.price + " coins</span> &middot; base value " + l.base + " &middot; " + fishSaleHint(ratio) + "</p>";
+    html += "<p><button class=\"mini\" data-dec5=\"" + l.id + "\">-5</button><button class=\"mini\" data-dec1=\"" + l.id + "\">-1</button><button class=\"mini\" data-inc1=\"" + l.id + "\">+1</button><button class=\"mini\" data-inc5=\"" + l.id + "\">+5</button> <button class=\"mini secondary\" data-delist=\"" + l.id + "\">take down</button></p></div>";
+  }
+  html += "<h2>sales log</h2><div id=\"fish-log\">";
+  if (!fishSave.log.length) { html += "<p style=\"font-size:15px;\">no sales yet.</p>"; }
+  for (var k = 0; k < fishSave.log.length; k++) { html += "<p>" + fishSave.log[k] + "</p>"; }
+  html += "</div>";
+  box.innerHTML = html;
+  var adS = fishEl("fish-ad-small");
+  if (adS) { adS.onclick = function () { fishBuyAd("small"); }; }
+  var adB = fishEl("fish-ad-big");
+  if (adB) { adB.onclick = function () { fishBuyAd("big"); }; }
+  var btns = box.getElementsByTagName("button");
+  for (var b = 0; b < btns.length; b++) {
+    (function (btn) {
+      var listId = btn.getAttribute("data-list");
+      if (listId !== null) { btn.onclick = function () { fishListFish(parseInt(listId, 10)); }; return; }
+      var delId = btn.getAttribute("data-delist");
+      if (delId !== null) { btn.onclick = function () { fishDelist(parseInt(delId, 10)); }; return; }
+      var d5 = btn.getAttribute("data-dec5");
+      if (d5 !== null) { btn.onclick = function () { fishAdjustPrice(parseInt(d5, 10), -5); }; return; }
+      var d1 = btn.getAttribute("data-dec1");
+      if (d1 !== null) { btn.onclick = function () { fishAdjustPrice(parseInt(d1, 10), -1); }; return; }
+      var i1 = btn.getAttribute("data-inc1");
+      if (i1 !== null) { btn.onclick = function () { fishAdjustPrice(parseInt(i1, 10), 1); }; return; }
+      var i5 = btn.getAttribute("data-inc5");
+      if (i5 !== null) { btn.onclick = function () { fishAdjustPrice(parseInt(i5, 10), 5); }; return; }
+    })(btns[b]);
+  }
+}
+function fishMarketTick() {
+  var box = fishEl("fish-mkt");
+  if (!box || box.className === "hidden") { return; }
+  if (fishSave.adUntil && fishSave.adUntil < Date.now()) {
+    fishSave.adLevel = "";
+    fishSave.adUntil = 0;
+    fishLog("your ad ran out.");
+    fishSaveGame();
+  }
+  var customers = 1 + fishAdExtra();
+  var soldAny = false;
+  for (var c = 0; c < customers; c++) {
+    if (!fishSave.listings.length) { break; }
+    var idx = Math.floor(Math.random() * fishSave.listings.length);
+    var l = fishSave.listings[idx];
+    var chance = fishSaleChance(l.price / l.base);
+    if (Math.random() < chance) {
+      fishSave.listings.splice(idx, 1);
+      fishSave.coins += l.price;
+      fishLog("sold a " + l.size + "cm " + l.name + " for " + l.price + " coins!");
+      soldAny = true;
+    }
+  }
+  if (soldAny) { fishSaveGame(); }
+  fishShow();
+  fishRenderMarket();
+}
+function fishStartMarket() {
+  if (fishMarketTimer) { return; }
+  fishMarketTimer = setInterval(fishMarketTick, MARKET_TICK_MS);
+}
+function fishStopMarket() {
+  if (fishMarketTimer) { clearInterval(fishMarketTimer); fishMarketTimer = null; }
+}
+
+/* ---------- upgrades popup ----------
+   Same shape as the profile/bio popup: centered card, dimmed backdrop,
+   close button, backdrop click closes, Escape closes. */
+function fishRenderUpgrades() {
+  var box = fishEl("fish-upg-list");
+  var html = "";
+  for (var i = 0; i < UPGRADES.length; i++) {
+    var u = UPGRADES[i];
+    var owned = fishHasUpgrade(u.id);
+    var afford = fishSave.coins >= u.price;
+    html += "<div class=\"upg-row\"><h3>" + u.name + (owned ? " — owned!" : "") + "</h3><p>" + u.desc + "</p>";
+    if (owned) {
+      html += "<p>you have it.</p>";
+    } else {
+      html += "<p><button class=\"mini\" data-buy-upg=\"" + u.id + "\" " + (afford ? "" : "disabled") + ">buy — " + u.price + " coins</button>" + (afford ? "" : " (you have " + fishSave.coins + " coins)") + "</p>";
+    }
+    html += "</div>";
+  }
+  box.innerHTML = html;
+  var btns = box.getElementsByTagName("button");
+  for (var b = 0; b < btns.length; b++) {
+    (function (btn) {
+      var id = btn.getAttribute("data-buy-upg");
+      if (id !== null) { btn.onclick = function () { fishBuyUpgrade(id); }; }
+    })(btns[b]);
+  }
+}
+function fishBuyUpgrade(id) {
+  for (var i = 0; i < UPGRADES.length; i++) {
+    if (UPGRADES[i].id === id) {
+      var u = UPGRADES[i];
+      if (fishHasUpgrade(id) || fishSave.coins < u.price) { return; }
+      fishSave.coins -= u.price;
+      fishSave.upg[id] = true;
+      fishSaveGame();
+      fishShow();
+      fishRenderUpgrades();
+      return;
+    }
+  }
+}
+function fishOpenUpgrades() {
+  fishRenderUpgrades();
+  fishEl("fish-upg-pop").className = "";
+}
+function fishCloseUpgrades() {
+  var pop = fishEl("fish-upg-pop");
+  if (pop) { pop.className = "hidden"; }
+}
+fishEl("fish-upg-close").onclick = fishCloseUpgrades;
+fishEl("fish-upg-backdrop").onclick = fishCloseUpgrades;
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") { fishCloseUpgrades(); }
+});
+
+fishEl("fish-cast").onclick = fishCast;
+fishEl("fish-reelin").onclick = fishReelIn;
+fishEl("fish-reel").onclick = fishReel;
+fishEl("fish-giveup").onclick = fishGiveUp;
+function fishPickSpot(key) {
+  if (!fishSpotUnlocked(key)) {
+    var need = SPOT_UNLOCK[key] - fishSave.total;
+    fishEl("fish-msg").textContent = "the " + key + " is locked — catch " + need + " more fish to unlock it.";
+    return;
+  }
+  if (fishState === "idle" || fishState === "cooldown") { fishSave.spot = key; fishSaveGame(); fishShow(); }
+}
+fishEl("spot-pond").onclick = function () { fishPickSpot("pond"); };
+fishEl("spot-river").onclick = function () { fishPickSpot("river"); };
+fishEl("spot-ocean").onclick = function () { fishPickSpot("ocean"); };
+fishEl("fish-coll-btn").onclick = function () {
+  var box = fishEl("fish-coll");
+  if (box.className === "hidden") { fishRenderCollection(); box.className = ""; fishEl("fish-mkt").className = "hidden"; fishStopMarket(); }
+  else { box.className = "hidden"; }
+};
+fishEl("fish-mkt-btn").onclick = function () {
+  var box = fishEl("fish-mkt");
+  if (box.className === "hidden") { fishRenderMarket(); box.className = ""; fishEl("fish-coll").className = "hidden"; fishStartMarket(); }
+  else { box.className = "hidden"; fishStopMarket(); }
+};
+fishEl("fish-upg-btn").onclick = fishOpenUpgrades;
+
+function enterFishing() {
+  fishLoad();
+  fishReset();
+  fishStopMarket();
+  fishCloseUpgrades();
+  fishEl("fish-coll").className = "hidden";
+  fishEl("fish-mkt").className = "hidden";
+  fishShow();
+  showScreen("fishing-screen");
+}
+fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgrades(); enterGames(); };
+
+  /* ---------- game title screens ---------- */
+  var GAME_INFO = {
+    ttt: { title: "tic tac toe", desc: "Get three in a row before your opponent! Play against the bot or challenge someone online.",
+      settings: [{ id: "mode", label: "mode", opts: ["vs bot", "online"] }, { id: "diff", label: "bot difficulty", opts: ["easy", "hard"] }] },
+    c4: { title: "connect four", desc: "Drop discs and connect four in a row! Play against the bot or challenge someone online.",
+      settings: [{ id: "mode", label: "mode", opts: ["vs bot", "online"] }, { id: "diff", label: "bot difficulty", opts: ["easy", "hard"] }] },
+    chess: { title: "chess", desc: "The classic game of strategy. Play against the bot or challenge someone online.",
+      settings: [{ id: "mode", label: "mode", opts: ["vs bot", "online"] }, { id: "diff", label: "bot difficulty", opts: ["easy", "hard"] }] },
+    pic: { title: "pictionary", desc: "Draw the word and have your partner guess it! Online multiplayer only.",
+      settings: [] },
+    life: { title: "life sim", desc: "Live a whole life! Go to school, get a job, find love, have kids, and see how it all turns out.",
+      settings: [] },
+    trail: { title: "oregon trail", desc: "Lead a wagon party 2,000 miles from Independence to Oregon City in 1848. Buy supplies, pick your pace, ford rivers, hunt for food, and try not to die of dysentery.",
+      settings: [] },
+    gol: { title: "Zaya's game of life", desc: "Watch cells live and die by simple rules. Draw patterns and see what happens!",
+      settings: [{ id: "speed", label: "speed", opts: ["slow", "fast"] }] },
+    sol: { title: "solitaire", desc: "Classic Klondike solitaire. Stack cards and clear all four suits to win!",
+      settings: [{ id: "draw", label: "draw", opts: ["1", "3"] }] },
+    critter: { title: "critter catch", desc: "Catch wild critters, battle them, and build your collection! 12 original critters to find.",
+      settings: [] },
+    alc: { title: "alchemy", desc: "Mix elements to discover new ones! Start with 4 basics and find all 60+.",
+      settings: [] },
+    gamble: { title: "play your luck", desc: "Bet your XP on coin flips, dice rolls, and slots! Wins pay small XP bonuses, losses take your whole bet. Bets cap at 10 XP with a 60-second pause between rounds. The biggest losers board tracks who lost the most.",
+      settings: [] },
+    snake: { title: "snake", desc: "Classic snake! Eat food, grow long, don't hit yourself. Walls wrap around!",
+      settings: [],
+      help: "eat the red food to grow! walls wrap around so only hitting yourself kills you. 1 xp per food!" },
+    cookie: { title: "cookie clicker", desc: "Click the cookie! Most clicks wins a spot on the leaderboard.",
+      settings: [] },
+    starfall: { title: "starfall", desc: "A tiny RPG! Explore three areas, dodge enemy attacks, and choose: fight or spare?",
+      settings: [] },
+    "2048": { title: "2048", desc: "slide and merge tiles to reach 2048! tap the arrows to move.", settings: [] },
+    wyr: { title: "would you rather", desc: "Pick one, then see what everyone else picked! 200 questions, and founders can add their own.", settings: [] },
+    outbreak: { title: "outbreak", desc: "You are a virus! Infect the whole world before the cure is finished. Pick a virus type, name it, pick a starting region, then tap next day to spread and spend DNA on upgrades.", settings: [] },
+    fishing: { title: "fishing", desc: "Cast a line, wait for a bite, reel it in without snapping the line. Sell your catch at the market to earn coins, spend coins on ads and rod upgrades. New spots unlock as you catch more fish.", settings: [] },
+  };
+  var gtGame = null, gtSettings = {};
+  function showGameTitle(g) {
+    var info = GAME_INFO[g];
+    if (!info) { return; }
+    gtGame = g;
+    gtSettings = {};
+    document.getElementById("gt-title").textContent = info.title;
+    document.getElementById("gt-desc").textContent = info.desc;
+    var box = document.getElementById("gt-settings");
+    box.innerHTML = "";
+    info.settings.forEach(function (s) {
+      gtSettings[s.id] = s.opts[0];
+      var row = document.createElement("div");
+      row.className = "setting-row";
+      var lab = document.createElement("p");
+      lab.textContent = s.label + ":";
+      row.appendChild(lab);
+      s.opts.forEach(function (o) {
+        (function (opt) {
+          var b = document.createElement("button");
+          b.textContent = opt;
+          if (opt === s.opts[0]) { b.className = "sel"; }
+          b.onclick = function () {
+            gtSettings[s.id] = opt;
+            var btns = row.getElementsByTagName("button");
+            for (var i = 0; i < btns.length; i++) { btns[i].className = ""; }
+            b.className = "sel";
+          };
+          row.appendChild(b);
+        })(o);
+      });
+      box.appendChild(row);
+    });
+    showScreen("gametitle-screen");
+  }
+
+  /* ---------- would you rather (2026-12-06) ----------
+     200 built-in questions. Votes are site-wide: wyrVotes/<qid>/<uid> is
+     "a" or "b" (one vote per user per question, changeable). After voting,
+     both options show % bars + total votes + how you compared. A question
+     you already voted on shows results at once. Founders can add custom
+     questions (wyrCustom) and delete a custom question they are viewing.
+     Deleting a custom question leaves its orphan votes behind (they are
+     never read again) because the vote rules are per-uid owner-only. */
+  var WYR_QS = [["fly", "be invisible"], ["read minds", "see the future"], ["time travel to the past", "time travel to the future"], ["be super strong", "be super fast"], ["talk to animals", "speak every language"], ["teleport anywhere", "run at light speed"], ["walk through walls", "turn into mist"], ["control fire", "control water"], ["stop time", "rewind time"], ["have super hearing", "have x-ray vision"], ["breathe underwater", "survive in space"], ["heal anyone with a touch", "never get sick yourself"], ["shape-shift into any animal", "turn into any person"], ["control the weather", "control plants"], ["be the smartest person alive", "be the strongest person alive"], ["only eat pizza forever", "only eat tacos forever"], ["never eat chocolate again", "never eat chips again"], ["eat the same meal every day", "never eat your favorite food again"], ["have free ice cream forever", "have free pizza forever"], ["cook like a chef", "bake like a pro"], ["eat a whole lemon", "eat a raw onion"], ["drink only water forever", "drink only soda forever"], ["give up breakfast", "give up dinner"], ["eat with chopsticks forever", "eat with your hands forever"], ["have a personal chef", "have a restaurant named after you"], ["eat a spoonful of hot sauce", "eat a whole raw chili"], ["only eat food that is blue", "only eat food that is spicy"], ["never taste sweet again", "never taste salty again"], ["have unlimited snacks", "have unlimited drinks"], ["eat a giant burger in one bite", "drink a gallon of milk in one go"], ["only eat cold food", "only eat super hot food"], ["have ketchup on everything", "have mustard on everything"], ["eat cereal with water", "eat cereal with orange juice"], ["give up candy", "give up fast food"], ["be able to eat anything without getting full", "never need to eat at all"], ["have a third eye", "have a tail"], ["sneeze glitter", "burp bubbles"], ["sweat maple syrup", "cry hot sauce"], ["always smell like cheese", "always smell like fish"], ["have a voice like a robot", "have a voice like a baby"], ["hiccup every 5 minutes", "sneeze every 5 minutes"], ["have hair that changes color daily", "have hair that grows 1 inch a day"], ["talk in rhymes forever", "sing everything you say"], ["have a permanent bad hair day", "have a permanent stain on your shirt"], ["always have wet socks", "always have sand in your shoes"], ["laugh every time someone says your name", "cry every time someone says hello"], ["have a clown nose forever", "have elf ears forever"], ["own a pet dragon", "own a pet unicorn"], ["be able to fly like a bird", "swim like a dolphin"], ["have a pet tiger", "have a pet penguin"], ["turn into a cat", "turn into a dog"], ["talk to dogs", "talk to cats"], ["live with 100 cats", "live with 100 dogs"], ["be chased by a goose every day", "be followed by a duck every day"], ["have a pet snake", "have a pet spider"], ["ride a horse to school", "ride an elephant to school"], ["be a lion for a day", "be an eagle for a day"], ["have wings", "have gills"], ["have a monkey as a best friend", "have a parrot as a best friend"], ["never do homework again", "never take a test again"], ["have a 4-day weekend every week", "have summer break all year but school on weekends"], ["be the best student", "be the most popular student"], ["have every teacher love you", "have every student love you"], ["skip a grade", "stay with your friends"], ["never have to wake up early", "never have to stay up late"], ["do all your homework in 5 minutes", "never have homework but school is 2 hours longer"], ["be able to ace every test", "be able to play any sport perfectly"], ["have a locker that never runs out of snacks", "have a backpack that carries everything"], ["sit next to your best friend in every class", "sit next to your crush in every class"], ["have school start at noon", "have school end at noon"], ["get $100 every school day", "get no school ever again but no money"], ["be famous", "be rich"], ["win the lottery", "find a treasure chest"], ["have $1 million now", "have $10,000 every month forever"], ["be a famous singer", "be a famous actor"], ["have a million followers", "have a million dollars"], ["be the richest person alive", "be the most loved person alive"], ["find $100 on the ground every day", "find a $20 bill in every pocket"], ["get paid to sleep", "get paid to eat"], ["own a private island", "own a private jet"], ["be famous for something good", "be rich but nobody knows you"], ["live in a treehouse", "live in a castle"], ["live at the beach", "live in the mountains"], ["travel the whole world", "live in your dream house"], ["visit space", "visit the bottom of the ocean"], ["live in New York", "live in Hawaii"], ["be able to teleport to school", "be able to teleport anywhere once a day"], ["live in the past", "live in the future"], ["have a house made of candy", "have a house made of Lego"], ["live on a boat", "live in an RV"], ["vacation in the snow", "vacation in the desert"], ["never use a phone again", "never use the internet again"], ["have the fastest wifi ever", "have unlimited data forever"], ["be able to hack anything", "be able to fix anything"], ["have a robot butler", "have a self-driving car"], ["play video games all day", "watch movies all day"], ["have every game ever made", "have every movie ever made"], ["be a famous YouTuber", "be a famous streamer"], ["have a phone that never dies", "have a phone that never breaks"], ["never sleep again", "never eat again"], ["always be warm", "always be cold"], ["have perfect eyesight", "have perfect hearing"], ["never feel pain", "never feel tired"], ["be 10 feet tall", "be 2 feet tall"], ["run as fast as a cheetah", "jump as high as a kangaroo"], ["always have clean hands", "always have fresh breath"], ["never need to blink", "never need to sneeze"], ["have eyes in the back of your head", "have a third arm"], ["taste everything as chocolate", "taste everything as pizza"], ["live forever but never age", "live 200 years then die happy"], ["relive one day forever", "skip to your 30th birthday now"], ["know the date you will die", "know how you will die"], ["go back to age 5 with what you know now", "jump to age 25 right now"], ["have a time machine that only goes back 1 day", "have a time machine that only goes forward 1 day"], ["stop time for 1 hour a day", "rewind 10 seconds whenever you want"], ["always be 10 minutes early", "always be 10 minutes late"], ["have a pause button for life", "have a skip button for boring parts"], ["fight one horse-sized duck", "fight 100 duck-sized horses"], ["wear a chicken suit every day", "wear a dinosaur suit every day"], ["only whisper", "only shout"], ["have a personal theme song play everywhere you go", "have a laugh track follow you"], ["be able to talk to plants", "be able to talk to furniture"], ["have your thoughts show above your head", "have your dreams play on TV"], ["always know when someone is lying", "always know when someone likes you"], ["have a magic carpet", "have a flying broomstick"], ["be a wizard", "be a superhero"], ["find a genie with 3 wishes", "find a wallet with $10,000"], ["have a lightsaber", "have a wand"], ["be able to become a ghost", "be able to become a shadow"], ["have a twin", "be an only child"], ["be able to speak to ghosts", "be able to speak to aliens"], ["always have a song stuck in your head", "always have a movie playing in your head"], ["spend a night in a haunted house", "spend a night in a dark forest"], ["meet a ghost", "meet an alien"], ["be chased by a zombie", "be chased by a vampire"], ["watch a scary movie alone", "walk alone at midnight"], ["have nightmares every night", "never dream at all"], ["be stuck in an elevator", "be stuck in a cave"], ["fight a zombie", "fight a werewolf"], ["live in a haunted house", "live next to a graveyard"], ["win a gold medal", "win a video game tournament"], ["be the best at soccer", "be the best at basketball"], ["play in the World Cup", "play in the NBA finals"], ["have unlimited Robux", "have unlimited V-Bucks"], ["beat any video game instantly", "never lose at any board game"], ["be a pro gamer", "be a pro athlete"], ["play only Minecraft forever", "play only Fortnite forever"], ["win every race you run", "win every game you play"], ["listen to only one song forever", "listen to only one artist forever"], ["be able to play any instrument", "be able to sing perfectly"], ["have your favorite show never end", "have your favorite movie get a sequel"], ["be in a famous band", "be a solo superstar"], ["dance like a pro", "draw like a pro"], ["watch only cartoons", "watch only movies"], ["have a theme song", "have a catchphrase"], ["meet your favorite celebrity", "meet your favorite YouTuber"], ["always tell the truth", "always lie"], ["know what everyone thinks of you", "never know what anyone thinks of you"], ["have a rewind button for conversations", "have a mute button for people"], ["swap lives with your best friend for a day", "swap lives with a celebrity for a day"], ["be stuck on an island alone", "be stuck in a city with no money"], ["have no internet for a year", "have no friends for a year"], ["give up your phone for a month", "give up dessert for a year"], ["be able to read books instantly", "be able to learn any skill instantly"], ["have a photographic memory", "have a perfect sense of direction"], ["never get bored", "never get embarrassed"], ["always know the right thing to say", "always know the right thing to do"], ["be the funniest person alive", "be the kindest person alive"], ["have unlimited energy", "have unlimited patience"], ["be able to stop aging at 18", "be able to choose your age"], ["have a superpower but nobody believes you", "have no powers but everyone thinks you do"], ["eat ice cream with a fork", "eat soup with a fork"], ["wear the same outfit every day", "change outfits 5 times a day"], ["have a pet that talks", "have a car that talks"], ["be able to shrink to the size of an ant", "be able to grow to the size of a house"], ["have fingers that light up", "have hair that glows in the dark"], ["always have to hop everywhere", "always have to skip everywhere"], ["talk to animals but they insult you", "talk to plants but they never shut up"], ["have a nose that grows when you lie", "have ears that wiggle when you are nervous"], ["be able to taste colors", "be able to hear smells"], ["have a built-in GPS in your head", "have a built-in calculator in your head"], ["never wait in line again", "never get stuck in traffic again"], ["have a snow day every Friday", "have a half day every day"], ["be able to make anyone laugh", "be able to make anyone calm down"], ["have a library of every book", "have a theater of every movie"], ["live without music", "live without movies"], ["be able to cook anything perfectly", "be able to build anything perfectly"], ["have a million dollars but you can only spend it on food", "have $10,000 but you can spend it on anything"], ["be the best dancer", "be the best comedian"], ["know every language", "play every sport"], ["have a time machine", "have a money machine"], ["be able to teleport but only to places you have been", "be able to fly but only 10 feet high"], ["have a friend who is a robot", "have a friend who is a ghost"], ["always have good luck", "always have good weather"], ["be able to control dreams", "be able to remember every dream"], ["have a personal chef who only makes desserts", "have a personal driver who only drives to fun places"], ["win a lifetime supply of candy", "win a lifetime supply of video games"], ["be able to talk to your future self", "be able to talk to your past self"], ["have a house with a secret room", "have a house with a slide instead of stairs"], ["never have to clean your room", "never have to do the dishes"]];
+  var wyrDeck = [], wyrIdx = 0, wyrCustom = {}, wyrCurrent = null;
+  function wyrShuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function wyrBuildDeck() {
+    var deck = [];
+    for (var i = 0; i < WYR_QS.length; i++) {
+      deck.push({ id: "q" + i, a: WYR_QS[i][0], b: WYR_QS[i][1] });
+    }
+    Object.keys(wyrCustom).forEach(function (k) {
+      var c = wyrCustom[k];
+      if (c && c.a && c.b) { deck.push({ id: k, a: c.a, b: c.b, custom: true }); }
+    });
+    wyrDeck = wyrShuffle(deck);
+    wyrIdx = 0;
+  }
+  function enterWyr() {
+    showScreen("wyr-screen");
+    var f = document.getElementById("wyr-add-box");
+    if (f) { f.className = isFounderUid(myUid()) ? "" : "hidden"; }
+    document.getElementById("wyr-add-msg").textContent = "";
+    try {
+      db.ref("wyrCustom").once("value", function (snap) {
+        wyrCustom = snap.val() || {};
+        wyrBuildDeck();
+        wyrShow();
+      }, function () {
+        wyrBuildDeck();
+        wyrShow();
+      });
+    } catch (e) {
+      wyrBuildDeck();
+      wyrShow();
+    }
+  }
+  function wyrShow() {
+    if (!wyrDeck.length) { wyrBuildDeck(); }
+    if (wyrIdx >= wyrDeck.length) { wyrBuildDeck(); }
+    var q = wyrDeck[wyrIdx];
+    wyrCurrent = q;
+    document.getElementById("wyr-q-num").textContent = "question " + (wyrIdx + 1) + " of " + wyrDeck.length;
+    document.getElementById("wyr-opt-a").textContent = q.a;
+    document.getElementById("wyr-opt-b").textContent = q.b;
+    document.getElementById("wyr-results").className = "hidden";
+    document.getElementById("wyr-msg").textContent = "";
+    var del = document.getElementById("wyr-del-btn");
+    if (del) { del.className = (q.custom && isFounderUid(myUid())) ? "mini secondary" : "mini secondary hidden"; }
+    var u = myUid();
+    if (!u) { return; }
+    try {
+      db.ref("wyrVotes/" + q.id + "/" + u).once("value", function (snap) {
+        var v = snap.val();
+        if ((v === "a" || v === "b") && wyrCurrent && wyrCurrent.id === q.id) { wyrShowResults(v); }
+      });
+    } catch (e) {}
+  }
+  function wyrVote(which) {
+    var u = myUid();
+    var q = wyrCurrent;
+    var msg = document.getElementById("wyr-msg");
+    if (!u) { msg.textContent = "sign in to vote!"; return; }
+    if (!q) { return; }
+    msg.textContent = "";
+    try {
+      db.ref("wyrVotes/" + q.id + "/" + u).set(which).then(function () {
+        if (wyrCurrent && wyrCurrent.id === q.id) { wyrShowResults(which); }
+      }).catch(function () {
+        msg.textContent = "couldn't save your vote just now. try again.";
+      });
+    } catch (e) {
+      msg.textContent = "couldn't save your vote just now. try again.";
+    }
+  }
+  function wyrShowResults(myPick) {
+    var q = wyrCurrent;
+    if (!q) { return; }
+    try {
+      db.ref("wyrVotes/" + q.id).once("value", function (snap) {
+        var v = snap.val() || {};
+        var a = 0, b = 0;
+        Object.keys(v).forEach(function (k) { if (v[k] === "a") { a++; } else if (v[k] === "b") { b++; } });
+        var total = a + b;
+        var pa = total ? Math.round(a / total * 100) : 0;
+        var pb = total ? 100 - pa : 0;
+        document.getElementById("wyr-res-a").textContent = q.a + " — " + pa + "%" + (myPick === "a" ? "  (you picked this)" : "");
+        document.getElementById("wyr-res-b").textContent = q.b + " — " + pb + "%" + (myPick === "b" ? "  (you picked this)" : "");
+        document.getElementById("wyr-fill-a").style.width = pa + "%";
+        document.getElementById("wyr-fill-b").style.width = pb + "%";
+        var mine = myPick === "a" ? pa : pb;
+        var cmp = "you picked " + (myPick === "a" ? q.a : q.b) + " — " + mine + "% of players agreed with you";
+        if (total > 1 && mine < 50) { cmp += " (you are in the minority!)"; }
+        if (total > 1 && mine > 50) { cmp += " (you are with the majority!)"; }
+        document.getElementById("wyr-compare").textContent = cmp;
+        document.getElementById("wyr-total").textContent = total + (total === 1 ? " vote total" : " votes total");
+        document.getElementById("wyr-results").className = "";
+      });
+    } catch (e) {}
+  }
+  document.getElementById("wyr-opt-a").onclick = function () { wyrVote("a"); };
+  document.getElementById("wyr-opt-b").onclick = function () { wyrVote("b"); };
+  document.getElementById("wyr-next-btn").onclick = function () { wyrIdx++; wyrShow(); };
+  document.getElementById("wyr-skip-btn").onclick = function () { wyrIdx++; wyrShow(); };
+  document.getElementById("wyr-back-btn").onclick = function () { enterGames(); };
+  document.getElementById("wyr-del-btn").onclick = function () {
+    var q = wyrCurrent;
+    if (!q || !q.custom) { return; }
+    askConfirm("Delete this question?", function () {
+      try { db.ref("wyrCustom/" + q.id).remove(); } catch (e) {}
+      try { delete wyrCustom[q.id]; } catch (e2) {}
+      wyrDeck.splice(wyrIdx, 1);
+      wyrShow();
+    });
+  };
+  document.getElementById("wyr-add-btn").onclick = function () {
+    var a = (document.getElementById("wyr-add-a").value || "").trim();
+    var b = (document.getElementById("wyr-add-b").value || "").trim();
+    var msg = document.getElementById("wyr-add-msg");
+    if (!a || !b) { msg.textContent = "type both options first."; return; }
+    if (a.length > 120 || b.length > 120) { msg.textContent = "keep each option under 120 characters."; return; }
+    msg.textContent = "adding...";
+    try {
+      db.ref("wyrCustom").push({ a: a, b: b, by: myUid(), at: Date.now() }).then(function (ref) {
+        try { wyrCustom[ref.key] = { a: a, b: b, by: myUid(), at: Date.now() }; } catch (e) {}
+        wyrDeck.push({ id: ref.key, a: a, b: b, custom: true });
+        document.getElementById("wyr-add-a").value = "";
+        document.getElementById("wyr-add-b").value = "";
+        msg.textContent = "added! it will show up in the mix.";
+      }).catch(function () {
+        msg.textContent = "couldn't add it just now. try again.";
+      });
+    } catch (e) {
+      msg.textContent = "couldn't add it just now. try again.";
+    }
+  };
+
+  function gtStart() {
+    var g = gtGame;
+    if (!g) { return; }
+    if (g === "ttt" || g === "c4" || g === "chess" || g === "pic") {
+      // use existing game menu flow but with settings
+      if (gtSettings.mode === "online") { openGameMenu(g); document.getElementById("gm-host-btn").onclick(); }
+      else { openGameMenu(g); document.getElementById("gm-bot-btn").onclick(); }
+    }
+    else if (g === "life") { enterLife(); }
+    else if (g === "trail") { enterTrail(); }
+    else if (g === "gol") { enterGol(); }
+    else if (g === "sol") { enterSol(); }
+    else if (g === "critter") { enterCritter(); }
+    else if (g === "alc") { enterAlc(); }
+    else if (g === "gamble") { enterGamble(); }
+    else if (g === "cookie") { enterCookie(); }
+    else if (g === "starfall") { enterStarfall(); }
+    else if (g === "snake") { enterSnake(); }
+    else if (g === "2048") { enterGame2048(); }
+    else if (g === "outbreak") { enterOutbreak(); }
+    else if (g === "fishing") { enterFishing(); }
+    else if (g === "wyr") { enterWyr(); }
+  }
+
+  function openGameMenu(g) {
+    gmGame = g;
+    document.getElementById("gm-title").textContent = g === "ttt" ? "tic tac toe" : g === "c4" ? "connect four" : g === "chess" ? "chess" : "pictionary";
+    document.getElementById("gm-bot-btn").className = (g === "pic") ? "hidden" : "";
+    document.getElementById("gm-puzzle-btn").className = (g === "chess") ? "secondary" : "secondary hidden";
+    showScreen("gamemenu-screen");
+  }
+  document.getElementById("g-tile-ttt").onclick = function () { showGameTitle("ttt"); };
+  document.getElementById("g-tile-c4").onclick = function () { showGameTitle("c4"); };
+  document.getElementById("g-tile-chess").onclick = function () { showGameTitle("chess"); };
+  document.getElementById("g-tile-pic").onclick = function () { showGameTitle("pic"); };
+  document.getElementById("g-tile-life").onclick = function () { showGameTitle("life"); };
+  document.getElementById("g-tile-trail").onclick = function () { showGameTitle("trail"); };
+  document.getElementById("g-tile-gol").onclick = function () { showGameTitle("gol"); };
+  document.getElementById("g-tile-sol").onclick = function () { showGameTitle("sol"); };
+  document.getElementById("g-tile-critter").onclick = function () { showGameTitle("critter"); };
+  document.getElementById("g-tile-alc").onclick = function () { showGameTitle("alc"); };
+  document.getElementById("g-tile-gamble").onclick = function () { showGameTitle("gamble"); };
+  document.getElementById("g-tile-cookie").onclick = function () { showGameTitle("cookie"); };
+  document.getElementById("gt-start-btn").onclick = function () { gtStart(); };
+  document.getElementById("gt-back-btn").onclick = function () { enterGames(); };
+  document.getElementById("alc-mix-btn").onclick = function () { alcMix(); };
+  document.getElementById("alc-recipes-btn").onclick = function () {
+    alcRecipeBookOpen = !alcRecipeBookOpen;
+    var box = document.getElementById("alc-recipes");
+    if (alcRecipeBookOpen) { alcRenderRecipes(); box.className = ""; document.getElementById("alc-recipes-btn").textContent = "hide recipes"; }
+    else { box.className = "hidden"; document.getElementById("alc-recipes-btn").textContent = "recipe book"; }
+  };
+  document.getElementById("alc-clear-btn").onclick = function () { alcSel = []; document.getElementById("alc-msg").textContent = ""; document.getElementById("alc-box-result").textContent = "?"; alcRender(); };
+  document.getElementById("alc-home-btn").onclick = function () { enterGames(); };
+
+  /* ---------- cookie clicker ---------- */
+  var cookieClicks = 0;
+  var cookieCookies = 0;
+  var cookieBest = 0; // most cookies ever held (2026-11-25, suggestion #74): this is what the leaderboard ranks, so spending cookies or opening the game on a fresh device can no longer wipe your progress
+  var cookieBestLoaded = false; // server best known yet — the sync waits for it
+  var cookieUps = { f1: 0, f2: 0, f3: 0, f4: 0, f5: 0, f6: 0, baker: 0, bakery: 0, factory: 0, mine: 0, portal: 0, m1: 0, m2: 0, lucky: 0 };
+  var cookieLastSync = 0;
+  var cookieTickTimer = null;
+  var cookieGoldenTimer = null;
+  var cookieGoldenInner = null;
+  var COOKIE_UPS = [
+    { id: "f1", name: "stronger finger", desc: "+1 per click", once: true, base: 100 },
+    { id: "f2", name: "power finger", desc: "+2 per click", once: true, base: 500 },
+    { id: "f3", name: "turbo finger", desc: "+5 per click", once: true, base: 2000 },
+    { id: "f4", name: "mega finger", desc: "+10 per click", once: true, base: 10000 },
+    { id: "f5", name: "diamond finger", desc: "+25 per click", once: true, base: 50000 },
+    { id: "f6", name: "plasma finger", desc: "+60 per click", once: true, base: 250000 },
+    { id: "baker", name: "auto baker", desc: "+1 cookie/sec", base: 50 },
+    { id: "bakery", name: "bakery", desc: "+5 cookies/sec", base: 400 },
+    { id: "factory", name: "cookie factory", desc: "+25 cookies/sec", base: 3000 },
+    { id: "mine", name: "cookie mine", desc: "+100 cookies/sec", base: 15000 },
+    { id: "portal", name: "cookie portal", desc: "+500 cookies/sec", base: 100000 },
+    { id: "lucky", name: "lucky charm", desc: "golden cookies appear twice as often and pay double", once: true, base: 5000 },
+    { id: "m1", name: "butter recipe", desc: "ALL production x2 (clicks and per-sec)", once: true, base: 25000 },
+    { id: "m2", name: "secret recipe", desc: "ALL production x2 again", once: true, base: 500000 }
+  ];
+  function cookieUpCost(u) {
+    if (u.once) { return u.base; }
+    return Math.round(u.base * Math.pow(1.7, cookieUps[u.id] || 0));
+  }
+  function cookieMult() {
+    return (cookieUps.m1 ? 2 : 1) * (cookieUps.m2 ? 2 : 1);
+  }
+  function cookiePerClick() {
+    var base = 1 + (cookieUps.f1 ? 1 : 0) + (cookieUps.f2 ? 2 : 0) + (cookieUps.f3 ? 5 : 0) + (cookieUps.f4 ? 10 : 0) + (cookieUps.f5 ? 25 : 0) + (cookieUps.f6 ? 60 : 0);
+    return base * cookieMult();
+  }
+  function cookiePerSec() {
+    var base = (cookieUps.baker || 0) * 1 + (cookieUps.bakery || 0) * 5 + (cookieUps.factory || 0) * 25 + (cookieUps.mine || 0) * 100 + (cookieUps.portal || 0) * 500;
+    return base * cookieMult();
+  }
+  function cookieLoad() {
+    try { cookieClicks = parseInt(lsGet("readium_cookie_clicks") || "0", 10) || 0; } catch (e) { cookieClicks = 0; }
+    try { cookieCookies = parseInt(lsGet("readium_cookie_cookies") || "0", 10) || 0; } catch (e) { cookieCookies = 0; }
+    try { cookieBest = parseInt(lsGet("readium_cookie_best") || "0", 10) || 0; } catch (e) { cookieBest = 0; }
+    try {
+      var u = JSON.parse(lsGet("readium_cookie_ups") || "{}");
+      for (var k in cookieUps) { if (typeof u[k] === "number") { cookieUps[k] = u[k]; } }
+    } catch (e) {}
+  }
+  function cookieSave() {
+    try {
+      lsSet("readium_cookie_clicks", String(cookieClicks));
+      lsSet("readium_cookie_cookies", String(cookieCookies));
+      lsSet("readium_cookie_best", String(cookieBest));
+      lsSet("readium_cookie_ups", JSON.stringify(cookieUps));
+    } catch (e) {}
+  }
+  function cookieRender() {
+    document.getElementById("cookie-count").textContent = cookieCookies + (cookieCookies === 1 ? " cookie" : " cookies");
+    var rate = document.getElementById("cookie-rate");
+    if (rate) { rate.textContent = cookiePerClick() + " per click | " + cookiePerSec() + "/sec"; }
+    cookieRenderShop();
+  }
+  function cookieRenderShop() {
+    var box = document.getElementById("cookie-shop");
+    if (!box) { return; }
+    box.innerHTML = "";
+    COOKIE_UPS.forEach(function (u) {
+      var owned = cookieUps[u.id] || 0;
+      if (u.once && owned) { return; }
+      var cost = cookieUpCost(u);
+      var row = document.createElement("div");
+      row.style.cssText = "margin:6px 0;";
+      var b = document.createElement("button");
+      b.className = "mini secondary";
+      b.style.width = "100%";
+      b.style.textAlign = "left";
+      b.textContent = u.name + " (" + u.desc + ") — " + cost + " cookies" + (owned ? " x" + owned : "");
+      if (cookieCookies < cost) { b.disabled = true; }
+      else {
+        (function (up, c) {
+          b.onclick = function () {
+            if (cookieCookies < c) { return; }
+            cookieCookies -= c;
+            cookieUps[up.id] = (cookieUps[up.id] || 0) + 1;
+            cookieSave();
+            cookieRender();
+            flashNotice("bought " + up.name + "!");
+          };
+        })(u, cost);
+      }
+      row.appendChild(b);
+      box.appendChild(row);
+    });
+  }
+  function cookieSync(force) {
+    var uid = myUid();
+    if (!uid) { return; }
+    if (!cookieBestLoaded) { return; } // don't sync until the server best is known — a fresh 0 must never overwrite a big saved score
+    var now = Date.now();
+    if (!force && now - cookieLastSync < 5000) { return; }
+    cookieLastSync = now;
+    try { db.ref("cookieScores/" + uid).set({ name: displayName(), clicks: cookieClicks, cookies: cookieCookies, best: cookieBest, at: now }); } catch (e) {}
+  }
+  function cookieDoClick() {
+    var gain = cookiePerClick();
+    cookieClicks++;
+    cookieCookies += gain;
+    if (cookieCookies > cookieBest) { cookieBest = cookieCookies; }
+    cookieSave();
+    cookieRender();
+    cookieSync(false);
+    var b = document.getElementById("cookie-btn");
+    b.style.transform = "scale(0.92)";
+    setTimeout(function () { b.style.transform = "scale(1)"; }, 80);
+  }
+  function cookieStopTimers() {
+    if (cookieTickTimer) { clearInterval(cookieTickTimer); cookieTickTimer = null; }
+    if (cookieGoldenTimer) { clearTimeout(cookieGoldenTimer); cookieGoldenTimer = null; }
+    if (cookieGoldenInner) { clearTimeout(cookieGoldenInner); cookieGoldenInner = null; }
+    var gb = document.getElementById("golden-cookie");
+    if (gb) { gb.className = "hidden"; }
+  }
+  function cookieScheduleGolden() {
+    if (cookieGoldenTimer) { clearTimeout(cookieGoldenTimer); }
+    // every 90-150 seconds (45-75 with the lucky charm)
+    var delay = cookieUps.lucky ? (45000 + Math.random() * 30000) : (90000 + Math.random() * 60000);
+    cookieGoldenTimer = setTimeout(function () {
+      var gb = document.getElementById("golden-cookie");
+      if (!gb) { return; }
+      gb.className = "";
+      cookieGoldenInner = setTimeout(function () {
+        gb.className = "hidden";
+        cookieScheduleGolden();
+      }, 10000);
+    }, delay);
+  }
+  function cookieLoadBoard() {
+    var box = document.getElementById("cookie-board");
+    if (!box) { return; }
+    box.innerHTML = "";
+    var b = document.createElement("button");
+    b.className = "mini secondary";
+    b.textContent = "";
+    b.appendChild(emojiImgEl("1f3c6", 18));
+    b.appendChild(document.createTextNode(" most cookies"));
+    b.onclick = function () { openCookieBoardPopup(); };
+    box.appendChild(b);
+  }
+  function openCookieBoardPopup() {
+    boardPopupKind = "cookie";
+    openBoardPopup("most cookies");
+    var list = document.getElementById("board-popup-list");
+    list.innerHTML = "<p>loading...</p>";
+    db.ref("cookieScores").once("value", function (snap) {
+      var v = snap.val() || {};
+      var rows = [];
+      for (var uid in v) {
+        var r = v[uid] || {};
+        var score = (typeof r.best === "number" && r.best > 0) ? r.best : ((typeof r.cookies === "number") ? r.cookies : (r.clicks || 0));
+        if (score > 0) { rows.push({ uid: uid, name: r.name || "someone", score: score }); }
+      }
+      rows.sort(function (a, b) { return b.score - a.score; });
+      rows = rows.slice(0, 10);
+      list.innerHTML = "";
+      if (!rows.length) { list.innerHTML = "<p>nobody yet — be the first!</p>"; return; }
+      var me = myUid();
+      for (var i = 0; i < rows.length; i++) {
+        var p = document.createElement("p");
+        p.textContent = (i + 1) + ". " + rows[i].name + " \u2014 " + rows[i].score + " cookies";
+        if (rows[i].uid === me) { p.style.fontWeight = "bold"; }
+        list.appendChild(p);
+      }
+    }, function (err) { list.innerHTML = "<p>could not load.</p>"; });
+  }
+  function enterCookie() {
+    stopOpenGames();
+    cookieLoad();
+    cookieRender();
+    showScreen("cookie-screen");
+    cookieLoadBoard();
+    // (2026-11-25, suggestion #74) learn the server best before any
+    // sync happens: the old code wrote the local total straight over
+    // the server score, so opening the game on a fresh device (0
+    // cookies) wiped a big saved score. The balance itself is never
+    // raised from the server (spending cookies is a real drop) — only
+    // the best and the click count are merged up.
+    if (!cookieBestLoaded) {
+      var _cu = myUid();
+      if (!_cu) { cookieBestLoaded = true; }
+      else {
+        try {
+          db.ref("cookieScores/" + _cu).once("value", function (snap) {
+            var r = snap.val() || {};
+            var sb = (typeof r.best === "number") ? r.best : ((typeof r.cookies === "number") ? r.cookies : 0);
+            if (sb > cookieBest) { cookieBest = sb; }
+            if ((typeof r.clicks === "number") && r.clicks > cookieClicks) { cookieClicks = r.clicks; }
+            cookieBestLoaded = true;
+            cookieSave();
+            cookieRender();
+          }, function () { cookieBestLoaded = true; });
+        } catch (e) { cookieBestLoaded = true; }
+      }
+    }
+    cookieStopTimers();
+    // auto-bakers tick while the game is open
+    cookieTickTimer = setInterval(function () {
+      var gain = cookiePerSec();
+      if (gain > 0) {
+        cookieCookies += gain;
+        if (cookieCookies > cookieBest) { cookieBest = cookieCookies; }
+        cookieSave();
+        cookieRender();
+        cookieSync(false);
+      }
+    }, 1000);
+    cookieScheduleGolden();
+  }
+  document.getElementById("cookie-btn").onclick = function () { cookieDoClick(); };
+  document.getElementById("golden-cookie").onclick = function () {
+    var bonus = (cookieUps.lucky ? 100 : 50) * cookiePerClick();
+    cookieCookies += bonus;
+    if (cookieCookies > cookieBest) { cookieBest = cookieCookies; }
+    cookieSave();
+    cookieRender();
+    flashNotice("golden cookie! +" + bonus + "!");
+    document.getElementById("golden-cookie").className = "hidden";
+  };
+  document.getElementById("cookie-home-btn").onclick = function () { cookieStopTimers(); cookieSync(true); enterGames(); };
+  document.getElementById("gamble-heads").onclick = function () { gambleCoin("heads"); };
+  document.getElementById("gamble-tails").onclick = function () { gambleCoin("tails"); };
+  document.getElementById("gamble-spin").onclick = function () { gambleSlots(); };
+  document.getElementById("gamble-back-btn").onclick = function () { enterGames(); };
+  document.getElementById("alc-search").oninput = function () { alcSearchQ = this.value; alcRender(); };
+  function showHelp(t) {
+    document.getElementById("help-text").textContent = t;
+    var hp = document.getElementById("help-popup");
+    hp.className = "";
+    hp.style.display = "flex";
+  }
+  document.getElementById("help-close-top").onclick = function () {
+    document.getElementById("help-close-btn").click();
+  };
+  document.getElementById("help-close-btn").onclick = function () {
+    var hp = document.getElementById("help-popup");
+    hp.className = "hidden";
+    hp.style.display = "none";
+  };
+  (function () {
+    var btns = document.getElementsByClassName("game-help-btn");
+    for (var i = 0; i < btns.length; i++) {
+      (function (b) {
+        b.onclick = function (ev) { if (ev) { ev.stopPropagation(); } showHelp(b.getAttribute("data-help")); };
+      })(btns[i]);
+    }
+  })();
+  document.getElementById("log-back-btn").onclick = goHome;
+  document.getElementById("log-back-btn-top").onclick = goHome;
+  document.getElementById("gm-bot-btn").onclick = function () { if (gmGame === "ttt") { startBotGame(); } else if (gmGame === "c4") { startC4Bot(); } else if (gmGame === "chess") { startChessBot(); } };
+  document.getElementById("gm-host-btn").onclick = function () { if (gmGame === "ttt") { hostGame(); } else if (gmGame === "c4") { hostC4Game(); } else if (gmGame === "chess") { hostChessGame(); } else if (gmGame === "pic") { hostPicGame(); } };
+  document.getElementById("gm-back-btn").onclick = enterGames;
+
+  /* ---------- conway's game of life ---------- */
+  var golCols = 28, golRows = 18, golCell = 16;
+  var golGrid = null, golGen = 0, golTimer = null, golStamp = null;
+  var GOL_PATTERNS = {
+    glider: [[1,0],[2,1],[0,2],[1,2],[2,2]],
+    blinker: [[0,0],[1,0],[2,0]],
+    toad: [[1,0],[2,0],[3,0],[0,1],[1,1],[2,1]],
+    beacon: [[0,0],[1,0],[0,1],[3,2],[2,3],[3,3]],
+    pulsar: [[2,0],[3,0],[4,0],[8,0],[9,0],[10,0],[2,12],[3,12],[4,12],[8,12],[9,12],[10,12],
+             [0,2],[5,2],[7,2],[12,2],[0,3],[5,3],[7,3],[12,3],[0,4],[5,4],[7,4],[12,4],
+             [2,5],[3,5],[4,5],[8,5],[9,5],[10,5],[2,7],[3,7],[4,7],[8,7],[9,7],[10,7],
+             [0,8],[5,8],[7,8],[12,8],[0,9],[5,9],[7,9],[12,9],[0,10],[5,10],[7,10],[12,10]]
+  };
+  function golNewGrid() {
+    var g = [];
+    for (var y = 0; y < golRows; y++) { var r = []; for (var x = 0; x < golCols; x++) { r.push(0); } g.push(r); }
+    return g;
+  }
+  function golPop() {
+    var n = 0;
+    for (var y = 0; y < golRows; y++) { for (var x = 0; x < golCols; x++) { if (golGrid[y][x]) { n++; } } }
+    return n;
+  }
+  function golRender() {
+    var cv = document.getElementById("gol-canvas");
+    if (!cv || !cv.getContext) { return; }
+    var ctx = cv.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = "#000000";
+    for (var y = 0; y < golRows; y++) {
+      for (var x = 0; x < golCols; x++) {
+        if (golGrid[y][x]) { ctx.fillRect(x * golCell, y * golCell, golCell, golCell); }
+      }
+    }
+    ctx.strokeStyle = "#dddddd";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (var gx = 0; gx <= golCols; gx++) { ctx.moveTo(gx * golCell + 0.5, 0); ctx.lineTo(gx * golCell + 0.5, cv.height); }
+    for (var gy = 0; gy <= golRows; gy++) { ctx.moveTo(0, gy * golCell + 0.5); ctx.lineTo(cv.width, gy * golCell + 0.5); }
+    ctx.stroke();
+    document.getElementById("gol-stats").textContent = "gen " + golGen + " \u00b7 " + golPop() + " alive";
+  }
+  function golStep() {
+    var next = golNewGrid();
+    for (var y = 0; y < golRows; y++) {
+      for (var x = 0; x < golCols; x++) {
+        var n = 0;
+        for (var dy = -1; dy <= 1; dy++) {
+          for (var dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) { continue; }
+            var nx = x + dx, ny = y + dy;
+            if (nx >= 0 && ny >= 0 && nx < golCols && ny < golRows && golGrid[ny][nx]) { n++; }
+          }
+        }
+        if (golGrid[y][x]) { next[y][x] = (n === 2 || n === 3) ? 1 : 0; }
+        else { next[y][x] = (n === 3) ? 1 : 0; }
+      }
+    }
+    golGrid = next;
+    golGen++;
+    golRender();
+  }
+  function golPause() {
+    if (golTimer) { clearInterval(golTimer); golTimer = null; }
+    var b = document.getElementById("gol-play-btn");
+    if (b) { b.textContent = "play"; }
+  }
+  function golTogglePlay() {
+    if (golTimer) { golPause(); return; }
+    golTimer = setInterval(golStep, 600);
+    document.getElementById("gol-play-btn").textContent = "pause";
+  }
+  function golStampAt(cx, cy, name) {
+    var pat = GOL_PATTERNS[name] || [];
+    var mw = 0, mh = 0, i;
+    for (i = 0; i < pat.length; i++) { if (pat[i][0] > mw) { mw = pat[i][0]; } if (pat[i][1] > mh) { mh = pat[i][1]; } }
+    var ox = cx - Math.floor(mw / 2), oy = cy - Math.floor(mh / 2);
+    for (i = 0; i < pat.length; i++) {
+      var px = ox + pat[i][0], py = oy + pat[i][1];
+      if (px >= 0 && py >= 0 && px < golCols && py < golRows) { golGrid[py][px] = 1; }
+    }
+    golRender();
+  }
+  function enterGol() {
+    stopOpenGames();
+    golPause();
+    golStamp = null;
+    if (!golGrid) { golGrid = golNewGrid(); }
+    showScreen("gol-screen");
+    golRender();
+  }
+  document.getElementById("gol-play-btn").onclick = golTogglePlay;
+  document.getElementById("gol-step-btn").onclick = function () { golPause(); golStep(); };
+  document.getElementById("gol-clear-btn").onclick = function () { golPause(); golGrid = golNewGrid(); golGen = 0; golRender(); };
+  document.getElementById("gol-random-btn").onclick = function () {
+    golPause();
+    golGrid = golNewGrid();
+    for (var y = 0; y < golRows; y++) { for (var x = 0; x < golCols; x++) { golGrid[y][x] = Math.random() < 0.25 ? 1 : 0; } }
+    golGen = 0;
+    golRender();
+  };
+  document.getElementById("gol-back-btn").onclick = function () { golPause(); enterGames(); };
+  document.getElementById("gol-canvas").onclick = function (e) {
+    var r = this.getBoundingClientRect();
+    var x = Math.floor(((e.clientX || 0) - r.left) / golCell);
+    var y = Math.floor(((e.clientY || 0) - r.top) / golCell);
+    if (x < 0 || y < 0 || x >= golCols || y >= golRows) { return; }
+    if (golStamp) { golStampAt(x, y, golStamp); golStamp = null; }
+    else { golGrid[y][x] = golGrid[y][x] ? 0 : 1; golRender(); }
+  };
+  (function () {
+    var btns = document.getElementsByClassName("gol-stamp");
+    for (var i = 0; i < btns.length; i++) {
+      (function (b) {
+        b.onclick = function () {
+          golStamp = b.getAttribute("data-p");
+          flashNotice("tap the grid to place the " + golStamp);
+        };
+      })(btns[i]);
+    }
+  })();
+
+  /* ---------- solitaire (klondike, draw 1/3) ---------- */
+  var solStock = [], solWaste = [], solFound = null, solTab = null, solSel = null, solMoved = false;
+  function solRank(r) { return r === 1 ? "A" : r === 11 ? "J" : r === 12 ? "Q" : r === 13 ? "K" : String(r); }
+  function solRed(card) { return card.s === 1 || card.s === 2; }
+  function solNewGame() {
+    var deck = [];
+    for (var s = 0; s < 4; s++) { for (var r = 1; r <= 13; r++) { deck.push({ r: r, s: s, up: false }); } }
+    for (var i = deck.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+    }
+    solWaste = []; solFound = [[], [], [], []]; solTab = [[], [], [], [], [], [], []];
+    var k = 0, p, c;
+    for (p = 0; p < 7; p++) {
+      for (c = 0; c <= p; c++) {
+        var card = deck[k++];
+        card.up = (c === p);
+        solTab[p].push(card);
+      }
+    }
+    solStock = deck.slice(k);
+    solSel = null;
+    solMoved = false;
+    gameXpGiven = false;
+    document.getElementById("sol-msg").textContent = "";
+    solRender();
+  }
+  var SOL_SUITS = ["\u2660", "\u2665", "\u2666", "\u2663"]; // spade heart diamond club
+  function solCardDiv(card, selected, pileKind, pileIdx, cardIdx) {
+    var d = document.createElement("div");
+    var red = solRed(card);
+    // light bg for red suits, dark bg for black suits
+    var bg = card.up ? (red ? "#fffdf5" : "#2b2b2b") : "#5577aa";
+    var fg = card.up ? (red ? "#cc0000" : "#f5f5f5") : "#fff";
+    d.style.cssText = "width:52px;height:70px;border:2px solid #111;border-radius:8px;background:" + bg +
+      ";color:" + fg + ";font-weight:bold;position:relative;" +
+      (selected ? "outline:3px solid #ff8800;" : "") + "cursor:pointer;flex:none;" +
+      "box-shadow:1px 1px 2px rgba(0,0,0,0.3);overflow:hidden;";
+    if (card.up) {
+      var rank = solRank(card.r);
+      var suit = SOL_SUITS[card.s];
+      // top-left corner
+      var tl = document.createElement("div");
+      tl.style.cssText = "position:absolute;top:2px;left:4px;font-size:13px;line-height:1.1;text-align:center;";
+      tl.innerHTML = rank + "<br>" + suit;
+      d.appendChild(tl);
+      // center pip
+      var cp = document.createElement("div");
+      cp.style.cssText = "position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:26px;";
+      cp.textContent = suit;
+      d.appendChild(cp);
+      // bottom-right corner (rotated)
+      var br = document.createElement("div");
+      br.style.cssText = "position:absolute;bottom:2px;right:4px;font-size:13px;line-height:1.1;text-align:center;transform:rotate(180deg);";
+      br.innerHTML = rank + "<br>" + suit;
+      d.appendChild(br);
+    } else {
+      // card back pattern
+      d.style.background = "repeating-linear-gradient(45deg,#5577aa,#5577aa 6px,#446688 6px,#446688 12px)";
+    }
+    d.onclick = (function (pk, pi, ci) {
+      return function () { solTap(pk, pi, ci); };
+    })(pileKind, pileIdx, cardIdx);
+    d.ondblclick = (function (pk, pi, ci) {
+      return function () { solAutoFound(pk, pi, ci); };
+    })(pileKind, pileIdx, cardIdx);
+    return d;
+  }
+  function solRender() {
+    var top = document.getElementById("sol-top");
+    top.innerHTML = "";
+    // stock
+    var st = document.createElement("div");
+    st.style.cssText = "width:52px;height:70px;border:2px dashed #555;text-align:center;line-height:70px;font-size:16px;cursor:pointer;flex:none;";
+    st.textContent = solStock.length ? ("" + solStock.length) : "↻";
+    st.style.background = solStock.length ? "#5577aa" : "#eee";
+    st.style.color = solStock.length ? "#fff" : "#111";
+    st.onclick = function () { solFlipStock(); };
+    top.appendChild(st);
+    // waste
+    var w = document.createElement("div");
+    w.style.cssText = "width:52px;height:70px;flex:none;";
+    if (solWaste.length) {
+      var wc = solWaste[solWaste.length - 1];
+      w.appendChild(solCardDiv(wc, solSel && solSel.pk === "w", "w", 0, solWaste.length - 1));
+    } else {
+      w.style.border = "2px dashed #555";
+    }
+    top.appendChild(w);
+    var sp = document.createElement("div");
+    sp.style.cssText = "width:20px;flex:none;";
+    top.appendChild(sp);
+    // foundations
+    for (var f = 0; f < 4; f++) {
+      (function (fi) {
+        var fd = document.createElement("div");
+        fd.style.cssText = "width:52px;height:70px;flex:none;";
+        if (solFound[fi].length) {
+          var fc = solFound[fi][solFound[fi].length - 1];
+          fd.appendChild(solCardDiv(fc, solSel && solSel.pk === "f" && solSel.pi === fi, "f", fi, solFound[fi].length - 1));
+        } else {
+          fd.style.border = "2px dashed #555";
+          fd.style.textAlign = "center"; fd.style.lineHeight = "70px"; fd.style.fontSize = "20px";
+          fd.textContent = "A";
+          fd.style.cursor = "pointer";
+          fd.onclick = function () { solTap("f", fi, -1); };
+        }
+        top.appendChild(fd);
+      })(f);
+    }
+    // tableau
+    var tab = document.getElementById("sol-tab");
+    tab.innerHTML = "";
+    for (var p = 0; p < 7; p++) {
+      (function (pi) {
+        var col = document.createElement("div");
+        col.style.cssText = "flex:none;width:56px;min-height:70px;";
+        var pile = solTab[pi];
+        if (!pile.length) {
+          var emp = document.createElement("div");
+          emp.style.cssText = "width:52px;height:70px;border:2px dashed #555;cursor:pointer;";
+          emp.onclick = function () { solTap("t", pi, -1); };
+          col.appendChild(emp);
+        }
+        for (var ci = 0; ci < pile.length; ci++) {
+          (function (cj) {
+            var cd = solCardDiv(pile[cj], solSel && solSel.pk === "t" && solSel.pi === pi && solSel.ci <= cj, "t", pi, cj);
+            if (cj > 0) { cd.style.marginTop = pile[cj - 1].up ? "-48px" : "-58px"; }
+            col.appendChild(cd);
+          })(ci);
+        }
+        tab.appendChild(col);
+      })(p);
+    }
+  }
+  function solMovingCards() {
+    if (!solSel) { return []; }
+    if (solSel.pk === "w") { return solWaste.length ? [solWaste[solWaste.length - 1]] : []; }
+    if (solSel.pk === "f") { var f = solFound[solSel.pi]; return f.length ? [f[f.length - 1]] : []; }
+    if (solSel.pk === "t") { return solTab[solSel.pi].slice(solSel.ci); }
+    return [];
+  }
+  function solCanTab(cards, pi) {
+    if (!cards.length) { return false; }
+    var pile = solTab[pi];
+    var first = cards[0];
+    if (!pile.length) { return first.r === 13; }
+    var top = pile[pile.length - 1];
+    return top.up && solRed(top) !== solRed(first) && top.r === first.r + 1;
+  }
+  function solCanFound(card, fi) {
+    var pile = solFound[fi];
+    if (!pile.length) { return card.r === 1; }
+    var top = pile[pile.length - 1];
+    return top.s === card.s && card.r === top.r + 1;
+  }
+  function solCardName(card) { return solRank(card.r) + SOL_SUITS[card.s]; }
+  function solHasAnyMove() {
+    // flipping the stock is always a move
+    if (solStock.length) { return true; }
+    // waste top to a foundation or a tableau column
+    if (solWaste.length) {
+      var w = solWaste[solWaste.length - 1];
+      for (var f = 0; f < 4; f++) { if (solCanFound(w, f)) { return true; } }
+      for (var p = 0; p < 7; p++) { if (solCanTab([w], p)) { return true; } }
+    }
+    // tableau: top card to a foundation, any face-up run to another column
+    for (var p2 = 0; p2 < 7; p2++) {
+      var pile = solTab[p2];
+      for (var c = 0; c < pile.length; c++) {
+        if (!pile[c].up) { continue; }
+        var run = pile.slice(c);
+        if (c === pile.length - 1) { for (var f2 = 0; f2 < 4; f2++) { if (solCanFound(pile[c], f2)) { return true; } } }
+        for (var q = 0; q < 7; q++) { if (q !== p2 && solCanTab(run, q)) { return true; } }
+      }
+    }
+    // foundation top back to a tableau column
+    for (var f3 = 0; f3 < 4; f3++) {
+      if (solFound[f3].length) {
+        var fc = solFound[f3][solFound[f3].length - 1];
+        for (var q2 = 0; q2 < 7; q2++) { if (solCanTab([fc], q2)) { return true; } }
+      }
+    }
+    return false;
+  }
+  function solStuckCheck() {
+    var won = true;
+    for (var f = 0; f < 4; f++) { if (solFound[f].length !== 13) { won = false; } }
+    if (won) { return; }
+    if (solHasAnyMove()) { return; }
+    // with draw 3, recycling the waste can expose different cards, so the
+    // game may not be stuck yet even with no moves showing right now
+    var drawN = parseInt(gtSettings.draw, 10);
+    if (!drawN || drawN < 1) { drawN = 1; }
+    if (!solStock.length && solWaste.length && drawN > 1) { return; }
+    var msg = document.getElementById("sol-msg");
+    msg.textContent = "no moves left — this game can't be won. start a new game to try again!";
+    msg.style.fontWeight = "bold";
+    msg.style.fontSize = "18px";
+  }
+  function solHint() {
+    var msg = document.getElementById("sol-msg");
+    msg.style.fontWeight = "";
+    msg.style.fontSize = "";
+    // waste top to a foundation
+    if (solWaste.length) {
+      var w = solWaste[solWaste.length - 1];
+      for (var f = 0; f < 4; f++) {
+        if (solCanFound(w, f)) {
+          solSel = { pk: "w", pi: 0, ci: solWaste.length - 1 };
+          msg.textContent = "hint: move " + solCardName(w) + " to the top (foundation)";
+          solRender(); return;
+        }
+      }
+    }
+    // tableau top to a foundation
+    for (var p = 0; p < 7; p++) {
+      var pile = solTab[p];
+      if (pile.length) {
+        var top = pile[pile.length - 1];
+        for (var f2 = 0; f2 < 4; f2++) {
+          if (solCanFound(top, f2)) {
+            solSel = { pk: "t", pi: p, ci: pile.length - 1 };
+            msg.textContent = "hint: move " + solCardName(top) + " to the top (foundation)";
+            solRender(); return;
+          }
+        }
+      }
+    }
+    // waste top to a tableau column
+    if (solWaste.length) {
+      var w2 = solWaste[solWaste.length - 1];
+      for (var p2 = 0; p2 < 7; p2++) {
+        if (solCanTab([w2], p2)) {
+          solSel = { pk: "w", pi: 0, ci: solWaste.length - 1 };
+          msg.textContent = "hint: move " + solCardName(w2) + " onto column " + (p2 + 1);
+          solRender(); return;
+        }
+      }
+    }
+    // tableau run to another column
+    for (var p3 = 0; p3 < 7; p3++) {
+      var pile3 = solTab[p3];
+      for (var c = 0; c < pile3.length; c++) {
+        if (!pile3[c].up) { continue; }
+        var run = pile3.slice(c);
+        for (var q = 0; q < 7; q++) {
+          if (q !== p3 && solCanTab(run, q)) {
+            solSel = { pk: "t", pi: p3, ci: c };
+            msg.textContent = "hint: move " + solCardName(run[0]) + " onto column " + (q + 1) + (run.length > 1 ? " (with " + (run.length - 1) + " card" + (run.length > 2 ? "s" : "") + " under it)" : "");
+            solRender(); return;
+          }
+        }
+      }
+    }
+    // foundation top back to a tableau column
+    for (var f3 = 0; f3 < 4; f3++) {
+      if (solFound[f3].length) {
+        var fc = solFound[f3][solFound[f3].length - 1];
+        for (var q2 = 0; q2 < 7; q2++) {
+          if (solCanTab([fc], q2)) {
+            solSel = { pk: "f", pi: f3, ci: solFound[f3].length - 1 };
+            msg.textContent = "hint: move " + solCardName(fc) + " back onto column " + (q2 + 1);
+            solRender(); return;
+          }
+        }
+      }
+    }
+    if (solStock.length) { msg.textContent = "hint: flip the stock (tap the blue deck)."; solRender(); return; }
+    if (solWaste.length) { msg.textContent = "hint: tap the stock to shuffle the waste back through."; solRender(); return; }
+    msg.textContent = "no moves left — this game can't be won. start a new game to try again!";
+    msg.style.fontWeight = "bold";
+    msg.style.fontSize = "18px";
+    solRender();
+  }
+  function solRemoveSel() {
+    var cards = solMovingCards();
+    if (solSel.pk === "w") { solWaste.pop(); }
+    else if (solSel.pk === "f") { solFound[solSel.pi].pop(); }
+    else if (solSel.pk === "t") { solTab[solSel.pi] = solTab[solSel.pi].slice(0, solSel.ci); }
+    // flip exposed tableau card
+    if (solSel.pk === "t") {
+      var pile = solTab[solSel.pi];
+      if (pile.length && !pile[pile.length - 1].up) { pile[pile.length - 1].up = true; }
+    }
+    return cards;
+  }
+  function solTap(pk, pi, ci) {
+    if (solSel && solSel.pk === pk && solSel.pi === pi && solSel.ci === ci) { solSel = null; solRender(); return; }
+    // if something is selected, try this tap as a move destination
+    if (solSel && (pk === "f" || pk === "t")) {
+      var cards = solMovingCards();
+      var ok = false;
+      if (pk === "f" && cards.length === 1 && solCanFound(cards[0], pi)) {
+        solRemoveSel(); solFound[pi].push(cards[0]); ok = true;
+      } else if (pk === "t" && !(solSel.pk === "t" && solSel.pi === pi) && solCanTab(cards, pi)) {
+        solRemoveSel();
+        for (var i = 0; i < cards.length; i++) { solTab[pi].push(cards[i]); }
+        ok = true;
+      }
+      if (ok) { solSel = null; solAfterMove(); return; }
+      // move failed: fall through and select the tapped card instead
+    }
+    // selection taps
+    if (pk === "w" && solWaste.length) { solSel = { pk: "w", pi: 0, ci: solWaste.length - 1 }; }
+    else if (pk === "f" && solFound[pi].length) { solSel = { pk: "f", pi: pi, ci: solFound[pi].length - 1 }; }
+    else if (pk === "t" && ci >= 0 && solTab[pi][ci].up) { solSel = { pk: "t", pi: pi, ci: ci }; }
+    else { solSel = null; }
+    solRender();
+  }
+  function solAutoFound(pk, pi, ci) {
+    var card = null;
+    if (pk === "w" && solWaste.length) { card = solWaste[solWaste.length - 1]; }
+    else if (pk === "t" && ci >= 0 && solTab[pi][ci].up) {
+      var pile = solTab[pi];
+      if (ci === pile.length - 1) { card = pile[ci]; }
+    }
+    if (!card) { return; }
+    for (var f = 0; f < 4; f++) {
+      if (solCanFound(card, f)) {
+        if (pk === "w") { solWaste.pop(); }
+        else { solTab[pi].pop(); var pl = solTab[pi]; if (pl.length && !pl[pl.length - 1].up) { pl[pl.length - 1].up = true; } }
+        solFound[f].push(card);
+        solSel = null;
+        solAfterMove();
+        return;
+      }
+    }
+  }
+  function solFlipStock() {
+    if (solStock.length) {
+      var drawN = parseInt(gtSettings.draw, 10);
+      if (!drawN || drawN < 1) { drawN = 1; }
+      for (var di = 0; di < drawN && solStock.length; di++) {
+        var c = solStock.pop();
+        c.up = true;
+        solWaste.push(c);
+      }
+    } else {
+      // recycle waste back to stock
+      while (solWaste.length) {
+        var w = solWaste.pop();
+        w.up = false;
+        solStock.push(w);
+      }
+    }
+    solSel = null;
+    solRender();
+    solStuckCheck();
+  }
+  function solAutoComplete() {
+    // if the stock and waste are empty and every tableau card is face up,
+    // the game is effectively won: sweep everything to the foundations
+    if (solStock.length || solWaste.length) { return false; }
+    for (var p = 0; p < 7; p++) {
+      var pile = solTab[p];
+      for (var c = 0; c < pile.length; c++) { if (!pile[c].up) { return false; } }
+    }
+    var moved = true;
+    while (moved) {
+      moved = false;
+      for (var p2 = 0; p2 < 7; p2++) {
+        var pl = solTab[p2];
+        if (!pl.length) { continue; }
+        var card = pl[pl.length - 1];
+        for (var f = 0; f < 4; f++) {
+          if (solCanFound(card, f)) { pl.pop(); solFound[f].push(card); moved = true; break; }
+        }
+      }
+    }
+    return true;
+  }
+  function solAfterMove() {
+    solMoved = true;
+    solAutoComplete();
+    var won = true;
+    for (var f = 0; f < 4; f++) { if (solFound[f].length !== 13) { won = false; } }
+    if (won) {
+      var msg = document.getElementById("sol-msg");
+      msg.textContent = "you win! +10 xp";
+      msg.style.fontWeight = "bold";
+      msg.style.fontSize = "20px";
+      xpWinOnce("sol");
+    } else {
+      solStuckCheck();
+    }
+    solRender();
+  }
+  function enterSol() {
+    stopOpenGames();
+    if (!solMoved) { solNewGame(); } else { solRender(); solStuckCheck(); }
+    showScreen("sol-screen");
+  }
+  document.getElementById("sol-new-btn").onclick = function () {
+    if (solMoved && !gameXpGiven) {
+      askConfirm("start a new game? your current game will be lost.", function () { solNewGame(); });
+    } else { solNewGame(); }
+  };
+  document.getElementById("sol-hint-btn").onclick = function () { solHint(); };
+  document.getElementById("sol-back-btn").onclick = enterGames;
+
+  /* online game */
+  function hostGame() {
+    var u = auth.currentUser;
+    if (!u) { return; }
+    var now = Date.now();
+    var ref = db.ref("gameLobbies").push();
+    lobbyId = ref.key;
+    try { ref.onDisconnect().remove(); } catch (e) {}
+    ref.set({
+      game: "tictactoe",
+      status: "waiting",
+      host: { uid: u.uid, name: displayName() },
+      guest: null,
+      state: { board: emptyBoard() },
+      turnUid: u.uid,
+      winner: null,
+      winnerName: null,
+      createdAt: now,
+      updatedAt: now
+    });
+    enterNetGame();
+  }
+
+
+  function joinLobby(id) {
+    var u = auth.currentUser;
+    if (!u) { return; }
+    db.ref("gameLobbies/" + id).transaction(function (cur) {
+      if (cur && cur.status === "waiting" && !cur.guest && cur.host && cur.host.uid !== u.uid) {
+        cur.guest = { uid: u.uid, name: displayName() };
+        cur.status = "playing";
+        cur.turnUid = cur.host.uid;
+        cur.updatedAt = Date.now();
+        return cur;
+      }
+      return;
+    }, function (err, committed) {
+      if (!err && committed) {
+        lobbyId = id;
+        db.ref("gameLobbies/" + id).once("value", function (snap) {
+          var L = snap.val();
+          if (L && L.game === "connect4") { enterC4Net(); } else if (L && L.game === "chess") { enterChessNet(); } else if (L && L.game === "pictionary") { enterPicNet(); } else { enterNetGame(); }
+        });
+      } else {
+        flashNotice("that game is full or gone - pick another!");
+        db.ref("gameLobbies").once("value", function (snap) { renderOpenGames(snap.val()); });
+      }
+    });
+  }
+
+  function enterNetGame() {
+  gameXpGiven = false;
+    gameMode = "net";
+    gameOver = false;
+    stopOpenGames();
+    document.getElementById("ttt-title").textContent = "tic tac toe online";
+    if (botThinkTimer) { clearTimeout(botThinkTimer); botThinkTimer = null; }
+    document.getElementById("ttt-rematch-btn").className = "hidden";
+    document.getElementById("ttt-leave-btn").textContent = "leave";
+    if (lobbyRef) { lobbyRef.off(); }
+    lobbyRef = db.ref("gameLobbies/" + lobbyId);
+    lobbyRef.on("value", function (snap) { renderNet(snap.val()); });
+    showScreen("ttt-screen");
+  }
+  function netCleanup() {
+    if (lobbyRef) { lobbyRef.off(); lobbyRef = null; }
+    lobbyId = null;
+    gameMode = null;
+  }
+
+  function renderNet(L) {
+    if (!L) { netCleanup(); enterGames(); return; }
+    var me = myUid();
+    myMark = (L.host && L.host.uid === me) ? "X" : "O";
+    if (L.status === "playing" && L.host && L.host.uid === me) { try { lobbyRef.onDisconnect().cancel(); } catch (e) {} }
+    var board = (L.state && L.state.board) ? L.state.board.slice() : emptyBoard();
+    var st = document.getElementById("ttt-status");
+    if (L.status === "waiting") {
+      st.textContent = "waiting for someone to join...";
+      drawBoard(board, false, null);
+      document.getElementById("ttt-rematch-btn").className = "hidden";
+      document.getElementById("ttt-leave-btn").textContent = "cancel";
+    } else if (L.status === "playing") {
+      var mine = (L.turnUid === me);
+      var opp = (myMark === "X") ? (L.guest && L.guest.name) : (L.host && L.host.name);
+      gameOver = false;
+      st.textContent = mine ? ("your turn (" + myMark + ")") : ("waiting for " + (opp || "opponent") + "...");
+      drawBoard(board, mine, netCell);
+      document.getElementById("ttt-rematch-btn").className = "hidden";
+      document.getElementById("ttt-leave-btn").textContent = "leave";
+    } else if (L.status === "done") {
+      gameOver = true;
+      if (!L.winner) { gameXpGiven = false; }
+      if (L.winner === "draw") { st.textContent = "it's a draw!"; }
+      else if (L.winner === me) { st.textContent = "you win! +10 xp"; xpWinOnce("ttt"); }
+      else { st.textContent = (L.winnerName || "opponent") + " wins!"; }
+      drawBoard(board, false, null);
+      document.getElementById("ttt-rematch-btn").className = "";
+      document.getElementById("ttt-leave-btn").textContent = "leave";
+    }
+  }
+
+  function netCell(i) {
+    if (!lobbyRef || gameOver) { return; }
+    var u = auth.currentUser;
+    if (!u) { return; }
+    lobbyRef.once("value", function (snap) {
+      var L = snap.val();
+      if (!L || L.status !== "playing") { return; }
+      if (L.turnUid !== u.uid) { return; }
+      var board = (L.state && L.state.board) ? L.state.board.slice() : emptyBoard();
+      if (board[i]) { return; }
+      var mark = (L.host && L.host.uid === u.uid) ? "X" : "O";
+      board[i] = mark;
+      var w = checkWin(board);
+      var other = (L.turnUid === (L.host && L.host.uid)) ? (L.guest && L.guest.uid) : (L.host && L.host.uid);
+      var upd = {
+        state: { board: board },
+        turnUid: w ? L.turnUid : other,
+        updatedAt: Date.now()
+      };
+      if (w === "draw") { upd.status = "done"; upd.winner = "draw"; }
+      else if (w) { upd.status = "done"; upd.winner = u.uid; upd.winnerName = displayName(); }
+      lobbyRef.update(upd);
+    });
+  }
+
+  document.getElementById("ttt-rematch-btn").onclick = function () {
+    if (gameMode === "bot") { startBotGame(); return; }
+    gameOver = false;
+    if (!lobbyRef) { return; }
+    lobbyRef.once("value", function (snap) {
+      var L = snap.val();
+      if (!L || !L.host) { return; }
+      lobbyRef.update({
+        state: { board: emptyBoard() },
+        status: "playing",
+        turnUid: L.host.uid,
+        winner: null,
+        winnerName: null,
+        updatedAt: Date.now()
+      });
+    });
+  };
+
+  document.getElementById("ttt-leave-btn").onclick = function () {
+    if (gameMode === "net" && lobbyId) {
+      var u = auth.currentUser;
+      var lref = lobbyRef;
+      netCleanup();
+      if (u && lref) {
+        lref.once("value", function (snap) {
+          var L = snap.val();
+          if (!L) { return; }
+          if (L.status === "waiting" && L.host && L.host.uid === u.uid) { lref.remove(); }
+          else if (L.status === "playing") {
+            var other = (L.host && L.host.uid === u.uid) ? L.guest : L.host;
+            if (other) { lref.update({ status: "done", winner: other.uid, winnerName: other.name, leftUid: u.uid, updatedAt: Date.now() }); }
+            else { lref.remove(); }
+          }
+        });
+      }
+    } else {
+      gameMode = null;
+      botThinking = false;
+      if (botThinkTimer) { clearTimeout(botThinkTimer); botThinkTimer = null; }
+    }
+    enterGames();
+  };
+
+  /* ---------- connect four ---------- */
+  function c4Empty() {
+    var b = [];
+    for (var i = 0; i < 42; i++) { b.push(null); }
+    return b;
+  }
+  function c4Drop(b, col, mark) {
+    for (var r = 5; r >= 0; r--) {
+      var i = r * 7 + col;
+      if (!b[i]) { b[i] = mark; return i; }
+    }
+    return -1;
+  }
+  function c4Winner(b) {
+    for (var r = 0; r < 6; r++) {
+      for (var c = 0; c < 7; c++) {
+        var i = r * 7 + c;
+        var v = b[i];
+        if (!v) { continue; }
+        if (c <= 3 && b[i + 1] === v && b[i + 2] === v && b[i + 3] === v) { return v; }
+        if (r <= 2 && b[i + 7] === v && b[i + 14] === v && b[i + 21] === v) { return v; }
+        if (c <= 3 && r <= 2 && b[i + 8] === v && b[i + 16] === v && b[i + 24] === v) { return v; }
+        if (c >= 3 && r <= 2 && b[i + 6] === v && b[i + 12] === v && b[i + 18] === v) { return v; }
+      }
+    }
+    for (var k = 0; k < 42; k++) { if (!b[k]) { return null; } }
+    return "draw";
+  }
+  var c4Board = null;
+  var c4Thinking = false;
+  var c4ThinkTimer = null;
+  var c4Over = false;
+
+  function drawC4(board, clickable, onCol) {
+    var bd = document.getElementById("c4-board");
+    bd.innerHTML = "";
+    for (var r = 0; r < 6; r++) {
+      var row = document.createElement("div");
+      row.className = "c4-row";
+      for (var c = 0; c < 7; c++) {
+        (function (col) {
+          var cell = document.createElement("button");
+          cell.className = "c4-cell";
+          var v = board[r * 7 + col];
+          var dot = document.createElement("span");
+          dot.className = "c4-dot" + (v === "X" ? " x" : (v === "O" ? " o" : ""));
+          cell.appendChild(dot);
+          cell.disabled = !clickable || !!board[col];
+          cell.onclick = function () { if (onCol) { onCol(col); } };
+          row.appendChild(cell);
+        })(c);
+      }
+      bd.appendChild(row);
+    }
+  }
+
+  function startC4Bot() {
+  gameXpGiven = false;
+    gameMode = "c4bot";
+    c4Board = c4Empty();
+    c4Thinking = false;
+    c4Over = false;
+    document.getElementById("c4-title").textContent = "connect four vs bot";
+    document.getElementById("c4-rematch-btn").className = "hidden";
+    document.getElementById("c4-leave-btn").textContent = "quit";
+    showScreen("c4-screen");
+    renderC4Bot();
+  }
+  function c4BotMove(b) {
+    var c, t, i;
+    for (c = 0; c < 7; c++) { t = b.slice(); i = c4Drop(t, c, "O"); if (i >= 0 && c4Winner(t) === "O") { return c; } }
+    for (c = 0; c < 7; c++) { t = b.slice(); i = c4Drop(t, c, "X"); if (i >= 0 && c4Winner(t) === "X") { return c; } }
+    var avail = [];
+    for (c = 0; c < 7; c++) { if (!b[c]) { avail.push(c); } }
+    if (!avail.length) { return -1; }
+    if (Math.random() < 0.3) { return avail[Math.floor(Math.random() * avail.length)]; }
+    var order = [3, 2, 4, 1, 5, 0, 6];
+    for (var o = 0; o < order.length; o++) { if (avail.indexOf(order[o]) !== -1) { return order[o]; } }
+    return avail[0];
+  }
+  function renderC4Bot() {
+    var w = c4Winner(c4Board);
+    var st = document.getElementById("c4-status");
+    if (w === "X") { st.textContent = "you win! +10 xp"; c4Over = true; xpWinOnce("c4"); }
+    else if (w === "O") { st.textContent = "bot wins!"; c4Over = true; }
+    else if (w === "draw") { st.textContent = "draw!"; c4Over = true; }
+    else if (c4Thinking) { st.textContent = "bot is thinking..."; }
+    else { st.textContent = "your turn — tap a column"; }
+    document.getElementById("c4-rematch-btn").className = c4Over ? "" : "hidden";
+    drawC4(c4Board, !c4Over && !c4Thinking, c4BotCol);
+  }
+  function c4BotCol(col) {
+    if (c4Over || c4Thinking) { return; }
+    if (c4Drop(c4Board, col, "X") < 0) { return; }
+    renderC4Bot();
+    if (c4Winner(c4Board)) { return; }
+    c4Thinking = true;
+    renderC4Bot();
+    c4ThinkTimer = setTimeout(function () {
+      var c = c4BotMove(c4Board);
+      if (c >= 0) { c4Drop(c4Board, c, "O"); }
+      c4Thinking = false;
+      renderC4Bot();
+    }, 700);
+  }
+
+
+  function hostC4Game() {
+    var u = auth.currentUser;
+    if (!u) { return; }
+    var now = Date.now();
+    var ref = db.ref("gameLobbies").push();
+    lobbyId = ref.key;
+    try { ref.onDisconnect().remove(); } catch (e) {}
+    ref.set({
+      game: "connect4",
+      status: "waiting",
+      host: { uid: u.uid, name: displayName() },
+      guest: null,
+      state: { board: c4Empty() },
+      turnUid: u.uid,
+      winner: null,
+      winnerName: null,
+      createdAt: now,
+      updatedAt: now
+    });
+    enterC4Net();
+  }
+
+
+  function enterC4Net() {
+  gameXpGiven = false;
+    gameMode = "c4net";
+    c4Over = false;
+    stopOpenGames();
+    document.getElementById("c4-title").textContent = "connect four online";
+    if (c4ThinkTimer) { clearTimeout(c4ThinkTimer); c4ThinkTimer = null; }
+    document.getElementById("c4-rematch-btn").className = "hidden";
+    document.getElementById("c4-leave-btn").textContent = "leave";
+    if (lobbyRef) { lobbyRef.off(); }
+    lobbyRef = db.ref("gameLobbies/" + lobbyId);
+    lobbyRef.on("value", function (snap) { renderC4Net(snap.val()); });
+    showScreen("c4-screen");
+  }
+  function renderC4Net(L) {
+    if (!L) { netCleanup(); enterGames(); return; }
+    var me = myUid();
+    if (L.status === "playing" && L.host && L.host.uid === me) { try { lobbyRef.onDisconnect().cancel(); } catch (e) {} }
+    var myMark = (L.host && L.host.uid === me) ? "X" : "O";
+    var board = (L.state && L.state.board) ? L.state.board.slice() : c4Empty();
+    var st = document.getElementById("c4-status");
+    if (L.status === "waiting") {
+      st.textContent = "waiting for someone to join...";
+      drawC4(board, false, null);
+      document.getElementById("c4-rematch-btn").className = "hidden";
+      document.getElementById("c4-leave-btn").textContent = "cancel";
+    } else if (L.status === "playing") {
+      var mine = (L.turnUid === me);
+      var opp = (myMark === "X") ? (L.guest && L.guest.name) : (L.host && L.host.name);
+      c4Over = false;
+      st.textContent = mine ? "your turn — tap a column" : ("waiting for " + (opp || "opponent") + "...");
+      drawC4(board, mine, c4NetCell);
+      document.getElementById("c4-rematch-btn").className = "hidden";
+      document.getElementById("c4-leave-btn").textContent = "leave";
+    } else if (L.status === "done") {
+      c4Over = true;
+      if (!L.winner) { gameXpGiven = false; }
+      if (L.winner === "draw") { st.textContent = "it's a draw!"; }
+      else if (L.winner === me) { st.textContent = "you win! +10 xp"; xpWinOnce("c4"); }
+      else { st.textContent = (L.winnerName || "opponent") + " wins!"; }
+      drawC4(board, false, null);
+      document.getElementById("c4-rematch-btn").className = "";
+      document.getElementById("c4-leave-btn").textContent = "leave";
+    }
+  }
+  function c4NetCell(col) {
+    if (!lobbyRef || c4Over) { return; }
+    var u = auth.currentUser;
+    if (!u) { return; }
+    lobbyRef.once("value", function (snap) {
+      var L = snap.val();
+      if (!L || L.status !== "playing") { return; }
+      if (L.turnUid !== u.uid) { return; }
+      var board = (L.state && L.state.board) ? L.state.board.slice() : c4Empty();
+      var mark = (L.host && L.host.uid === u.uid) ? "X" : "O";
+      if (c4Drop(board, col, mark) < 0) { return; }
+      var w = c4Winner(board);
+      var other = (L.turnUid === (L.host && L.host.uid)) ? (L.guest && L.guest.uid) : (L.host && L.host.uid);
+      var upd = {
+        state: { board: board },
+        turnUid: w ? L.turnUid : other,
+        updatedAt: Date.now()
+      };
+      if (w === "draw") { upd.status = "done"; upd.winner = "draw"; }
+      else if (w) { upd.status = "done"; upd.winner = u.uid; upd.winnerName = displayName(); }
+      lobbyRef.update(upd);
+    });
+  }
+  document.getElementById("c4-rematch-btn").onclick = function () {
+    if (gameMode === "c4bot") { startC4Bot(); return; }
+    c4Over = false;
+    if (!lobbyRef) { return; }
+    lobbyRef.once("value", function (snap) {
+      var L = snap.val();
+      if (!L || !L.host) { return; }
+      lobbyRef.update({
+        state: { board: c4Empty() },
+        status: "playing",
+        turnUid: L.host.uid,
+        winner: null,
+        winnerName: null,
+        updatedAt: Date.now()
+      });
+    });
+  };
+  document.getElementById("c4-leave-btn").onclick = function () {
+    if (gameMode === "c4net" && lobbyId) {
+      var u = auth.currentUser;
+      var lref = lobbyRef;
+      netCleanup();
+      if (u && lref) {
+        lref.once("value", function (snap) {
+          var L = snap.val();
+          if (!L) { return; }
+          if (L.status === "waiting" && L.host && L.host.uid === u.uid) { lref.remove(); }
+          else if (L.status === "playing") {
+            var other = (L.host && L.host.uid === u.uid) ? L.guest : L.host;
+            if (other) { lref.update({ status: "done", winner: other.uid, winnerName: other.name, leftUid: u.uid, updatedAt: Date.now() }); }
+            else { lref.remove(); }
+          }
+        });
+      }
+    } else {
+      gameMode = null;
+      c4Thinking = false;
+      if (c4ThinkTimer) { clearTimeout(c4ThinkTimer); c4ThinkTimer = null; }
+    }
+    enterGames();
+  };
+  document.getElementById("c4-home-btn").onclick = function () { var lb = document.getElementById("c4-leave-btn"); if (lb && lb.onclick) { lb.onclick(); } goHome(); };
+  document.getElementById("chess-leave-btn").onclick = function () { chessLeave(false); enterGames(); };
+  document.getElementById("chess-home-btn").onclick = function () { chessLeave(false); goHome(); };
+  document.getElementById("pic-guess-btn").onclick = picGuess;
+  document.getElementById("pic-guess-input").onkeydown = function (e) { if (e.keyCode === 13) { picGuess(); } };
+  document.getElementById("pic-clear-btn").onclick = function () {
+    if (lobbyRef && picCanDraw()) { picResetCells(); lobbyRef.child("state/cells").set(""); }
+  };
+  document.getElementById("pic-leave-btn").onclick = function () { picCleanup(); enterGames(); };
+  document.getElementById("pic-rematch-btn").onclick = function () {
+    if (!lobbyRef) { return; }
+    gameXpGiven = false;
+    picCells = picBlankCells();
+    picResetCells();
+    lobbyRef.once("value", function (snap) {
+      var L = snap.val();
+      if (!L || !L.host) { return; }
+      lobbyRef.update({ state: { phase: "lobby", round: 0, drawer: "h", word: "", choices: [], cells: "", scores: { h: 0, g: 0 }, endsAt: 0 }, status: "playing", winner: null, winnerName: null, updatedAt: Date.now() });
+    });
+  };
+  document.getElementById("pic-home-btn").onclick = function () { picCleanup(); goHome(); };
+  document.getElementById("chess-rematch-btn").onclick = function () {
+    gameXpGiven = false;
+    if (chessMode === "bot") { startChessBot(); }
+    else if (lobbyRef) {
+      lobbyRef.once("value", function (snap) {
+        var L = snap.val();
+        if (!L || !L.host) { return; }
+        lobbyRef.update({ state: chessSer(chessNew()), status: "playing", turnUid: L.host.uid, winner: null, winnerName: null, updatedAt: Date.now() });
+      });
+    }
+  };
+  document.getElementById("chess-resign-btn").onclick = function () {
+    if (chessMode !== "net" || !lobbyRef) { return; }
+    var u = auth.currentUser;
+    if (!u) { return; }
+    var lref = lobbyRef;
+    lref.once("value", function (snap) {
+      var L = snap.val();
+      if (!L || L.status !== "playing") { return; }
+      var other = (L.host && L.host.uid === u.uid) ? L.guest : L.host;
+      if (!other) { return; }
+      lref.update({ status: "done", winner: other.uid, winnerName: other.name, updatedAt: Date.now() });
+    });
+  };
+
+/* ---------- chess ---------- */
+// ---- chess engine (pure logic, testable) ----
+function chessOpp(c){ return c==="w" ? "b" : "w"; }
+function chessSer(st){ try { return JSON.stringify(st); } catch (e) { return ""; } }
+function chessDeser(s){ try { return JSON.parse(s); } catch (e) { return chessNew(); } }
+function chessNew(){
+  var back=["r","n","b","q","k","b","n","r"];
+  var b=[];
+  for (var i=0;i<64;i++) b.push(null);
+  for (var f=0;f<8;f++){ b[f]="b"+back[f]; b[8+f]="bp"; b[48+f]="wp"; b[56+f]="w"+back[f]; }
+  return { b:b, turn:"w", cast:{wk:1,wq:1,bk:1,bq:1}, ep:-1 };
+}
+function chessAttacked(b, sq, by){
+  var r=(sq/8)|0, f=sq%8;
+  // pawns
+  var pr = by==="w" ? r+1 : r-1;
+  if (pr>=0&&pr<8){
+    for (var df=-1;df<=1;df+=2){
+      var pf=f+df;
+      if (pf>=0&&pf<8 && b[pr*8+pf]===by+"p") return true;
+    }
+  }
+  // knights
+  var no=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+  for (var k=0;k<no.length;k++){
+    var rr=r+no[k][0], ff=f+no[k][1];
+    if (rr>=0&&rr<8&&ff>=0&&ff<8 && b[rr*8+ff]===by+"n") return true;
+  }
+  // king
+  for (var dr=-1;dr<=1;dr++) for (var df2=-1;df2<=1;df2++){
+    if (!dr&&!df2) continue;
+    var r2=r+dr, f2=f+df2;
+    if (r2>=0&&r2<8&&f2>=0&&f2<8 && b[r2*8+f2]===by+"k") return true;
+  }
+  // sliders
+  var dirs=[[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]];
+  for (var d=0;d<dirs.length;d++){
+    var r3=r+dirs[d][0], f3=f+dirs[d][1];
+    while (r3>=0&&r3<8&&f3>=0&&f3<8){
+      var q=b[r3*8+f3];
+      if (q){
+        if (q[0]===by){
+          var t=q[1], diag=d<4;
+          if (t==="q"||(diag&&t==="b")||(!diag&&t==="r")) return true;
+        }
+        break;
+      }
+      r3+=dirs[d][0]; f3+=dirs[d][1];
+    }
+  }
+  return false;
+}
+function chessPseudo(st, i){
+  var b=st.b, p=b[i], moves=[];
+  if (!p) return moves;
+  var c=p[0], t=p[1], r=(i/8)|0, f=i%8;
+  function add(to,promo){ moves.push({from:i,to:to,promo:promo||null}); }
+  function slide(drs){
+    for (var k=0;k<drs.length;k++){
+      var rr=r+drs[k][0], ff=f+drs[k][1];
+      while (rr>=0&&rr<8&&ff>=0&&ff<8){
+        var j=rr*8+ff, q=b[j];
+        if (!q) add(j);
+        else { if (q[0]!==c) add(j); break; }
+        rr+=drs[k][0]; ff+=drs[k][1];
+      }
+    }
+  }
+  function hop(offs){
+    for (var k=0;k<offs.length;k++){
+      var rr=r+offs[k][0], ff=f+offs[k][1];
+      if (rr<0||rr>7||ff<0||ff>7) continue;
+      var j=rr*8+ff, q=b[j];
+      if (!q||q[0]!==c) add(j);
+    }
+  }
+  if (t==="p"){
+    var dir=c==="w"?-1:1, r1=r+dir;
+    if (r1>=0&&r1<8){
+      if (!b[r1*8+f]){
+        if (r1===0||r1===7) add(r1*8+f,"q"); else {
+          add(r1*8+f);
+          var r2=r+2*dir;
+          if ((c==="w"&&r===6||c==="b"&&r===1)&&!b[r2*8+f]) add(r2*8+f);
+        }
+      }
+      for (var df=-1;df<=1;df+=2){
+        var ff2=f+df;
+        if (ff2<0||ff2>7) continue;
+        var j=r1*8+ff2, q=b[j];
+        if (q&&q[0]!==c){ if (r1===0||r1===7) add(j,"q"); else add(j); }
+        else if (!q&&st.ep===j) add(j);
+      }
+    }
+  }
+  else if (t==="n") hop([[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]);
+  else if (t==="b") slide([[-1,-1],[-1,1],[1,-1],[1,1]]);
+  else if (t==="r") slide([[-1,0],[1,0],[0,-1],[0,1]]);
+  else if (t==="q") slide([[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]);
+  else if (t==="k"){
+    hop([[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]);
+    var home = c==="w"?60:4, enemy = chessOpp(c);
+    if (i===home){
+      var kk = c==="w"?"wk":"bk", qq = c==="w"?"wq":"bq";
+      if (st.cast[kk] && !b[home+1] && !b[home+2] &&
+          !chessAttacked(b,home,enemy) && !chessAttacked(b,home+1,enemy) && !chessAttacked(b,home+2,enemy))
+        add(home+2);
+      if (st.cast[qq] && !b[home-1] && !b[home-2] && !b[home-3] &&
+          !chessAttacked(b,home,enemy) && !chessAttacked(b,home-1,enemy) && !chessAttacked(b,home-2,enemy))
+        add(home-2);
+    }
+  }
+  return moves;
+}
+function chessApply(st, mv){
+  var b=st.b.slice(), p=b[mv.from];
+  b[mv.to]=mv.promo?p[0]+mv.promo:p;
+  b[mv.from]=null;
+  if (p[1]==="p"&&mv.to===st.ep) b[mv.to+(p[0]==="w"?8:-8)]=null;
+  if (p[1]==="k"&&Math.abs(mv.to-mv.from)===2){
+    if (mv.to===62){b[61]=b[63];b[63]=null;}
+    else if (mv.to===58){b[59]=b[56];b[56]=null;}
+    else if (mv.to===6){b[5]=b[7];b[7]=null;}
+    else if (mv.to===2){b[3]=b[0];b[0]=null;}
+  }
+  return b;
+}
+function chessKingSq(b,c){
+  for (var j=0;j<64;j++) if (b[j]===c+"k") return j;
+  return -1;
+}
+function chessLegal(st,i){
+  var out=[], ps=chessPseudo(st,i), c=st.turn, e=chessOpp(c);
+  for (var k=0;k<ps.length;k++){
+    var nb=chessApply(st,ps[k]);
+    if (!chessAttacked(nb,chessKingSq(nb,c),e)) out.push(ps[k]);
+  }
+  return out;
+}
+function chessAllLegal(st,c){
+  var out=[];
+  for (var i=0;i<64;i++){
+    var p=st.b[i];
+    if (p&&p[0]===c){
+      var save=st.turn; st.turn=c;
+      var ms=chessLegal(st,i);
+      st.turn=save;
+      out=out.concat(ms);
+    }
+  }
+  return out;
+}
+function chessNext(st,mv){
+  var nb=chessApply(st,mv);
+  var cast={wk:st.cast.wk,wq:st.cast.wq,bk:st.cast.bk,bq:st.cast.bq};
+  var p=st.b[mv.from];
+  if (p==="wk"){cast.wk=0;cast.wq=0;}
+  if (p==="bk"){cast.bk=0;cast.bq=0;}
+  var rs={63:"wk",56:"wq",7:"bk",0:"bq"};
+  if (rs[mv.from]) cast[rs[mv.from]]=0;
+  if (rs[mv.to]) cast[rs[mv.to]]=0;
+  var ep=-1;
+  if (p[1]==="p"&&Math.abs(mv.to-mv.from)===16) ep=(mv.from+mv.to)/2;
+  return {b:nb,turn:chessOpp(st.turn),cast:cast,ep:ep};
+}
+function chessStatus(st){
+  var nonKing=[];
+  for (var mi=0;mi<64;mi++){ var pp=st.b[mi]; if (pp && pp[1]!=="k") { nonKing.push(pp); } }
+  if (!nonKing.length) return {over:true,result:"draw",check:false};
+  if (nonKing.length===1 && (nonKing[0][1]==="n" || nonKing[0][1]==="b")) return {over:true,result:"draw",check:false};
+  var moves=chessAllLegal(st,st.turn);
+  var chk=chessAttacked(st.b,chessKingSq(st.b,st.turn),chessOpp(st.turn));
+  if (!moves.length) return {over:true,result:chk?chessOpp(st.turn):"draw",check:chk};
+  return {over:false,check:chk};
+}
+
+var chessSprites = {};
+/* ---------- chess bot brain (minimax + alpha-beta + quiescence) ---------- */
+var chessVal = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+var chessPST = {
+p:[0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0],
+n:[-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50],
+b:[-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20],
+r:[0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0],
+q:[-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],
+k:[-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,-30,-40,-40,-50,-50,-40,-40,-30]
+};
+function chessEvalAbs(b) {
+  var s = 0;
+  for (var i = 0; i < 64; i++) {
+    var p = b[i];
+    if (!p) { continue; }
+    var sq = (p[0] === "w") ? i : (i ^ 56);
+    var v = chessVal[p[1]] + chessPST[p[1]][sq];
+    s += (p[0] === "w") ? v : -v;
+  }
+  return s;
+}
+function chessQuiesce(st, alpha, beta, ply) {
+  var stand = ((st.turn === "w") ? 1 : -1) * chessEvalAbs(st.b);
+  if (stand >= beta) { return beta; }
+  if (stand > alpha) { alpha = stand; }
+  if (ply >= 4) { return alpha; }
+  var moves = chessAllLegal(st, st.turn);
+  var caps = [];
+  for (var i = 0; i < moves.length; i++) { if (st.b[moves[i].to]) { caps.push(moves[i]); } }
+  caps.sort(function (a, b) { return chessVal[st.b[b.to][1]] - chessVal[st.b[a.to][1]]; });
+  for (var j = 0; j < caps.length; j++) {
+    var sc = -chessQuiesce(chessNext(st, caps[j]), -beta, -alpha, ply + 1);
+    if (sc >= beta) { return beta; }
+    if (sc > alpha) { alpha = sc; }
+  }
+  return alpha;
+}
+function chessSearch(st, depth, alpha, beta) {
+  var moves = chessAllLegal(st, st.turn);
+  if (!moves.length) {
+    var kc = chessKingSq(st.b, st.turn);
+    var inChk = kc >= 0 && chessAttacked(st.b, kc, chessOpp(st.turn));
+    return inChk ? -100000 - depth : 0;
+  }
+  if (depth <= 0) { return chessQuiesce(st, alpha, beta, 0); }
+  moves.sort(function (a, b) {
+    return ((st.b[b.to] ? chessVal[st.b[b.to][1]] : 0) - (st.b[a.to] ? chessVal[st.b[a.to][1]] : 0));
+  });
+  var best = -Infinity;
+  for (var i = 0; i < moves.length; i++) {
+    var sc = -chessSearch(chessNext(st, moves[i]), depth - 1, -beta, -alpha);
+    if (sc > best) { best = sc; }
+    if (best > alpha) { alpha = best; }
+    if (alpha >= beta) { break; }
+  }
+  return best;
+}
+function chessBotPick(st, color) {
+  var moves = chessAllLegal(st, color);
+  if (!moves.length) { return null; }
+  for (var i = moves.length - 1; i > 0; i--) {
+    var j = (Math.random() * (i + 1)) | 0;
+    var t = moves[i]; moves[i] = moves[j]; moves[j] = t;
+  }
+  var best = moves[0], bestSc = -Infinity, alpha = -Infinity;
+  for (var k = 0; k < moves.length; k++) {
+    var sc = -chessSearch(chessNext(st, moves[k]), 2, -Infinity, -alpha);
+    if (sc > bestSc) { bestSc = sc; best = moves[k]; }
+    if (sc > alpha) { alpha = sc; }
+  }
+  return best;
+}
+/* ---------- chess.com-style board ---------- */
+var chessLastMove = null;
+var chessMode = null, chessState = null, chessMyColor = "w", chessSel = -1, chessTgts = [], chessThinking = false, chessThinkTimer = null;
+function chessCaptured() {
+  var start = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+  var w = { p: 0, n: 0, b: 0, r: 0, q: 0 }, b = { p: 0, n: 0, b: 0, r: 0, q: 0 };
+  for (var i = 0; i < 64; i++) {
+    var p = chessState.b[i];
+    if (!p || p[1] === "k") { continue; }
+    if (p[0] === "w") { w[p[1]]++; } else { b[p[1]]++; }
+  }
+  var cw = [], cb = [];
+  for (var t in start) {
+    for (var k = 0; k < start[t] - b[t]; k++) { cw.push("w" + t); }
+    for (var k2 = 0; k2 < start[t] - w[t]; k2++) { cb.push("b" + t); }
+  }
+  return { byWhite: cw, byBlack: cb };
+}
+function renderChess() {
+  if (!chessSprites.wp) { loadSplit("chess-art.js", function () { renderChess(); }); }
+  var board = document.getElementById("chess-board");
+  board.innerHTML = "";
+  var chessBw = Math.min(window.innerWidth * 0.94, window.innerHeight * 0.60, 512);
+  board.style.width = chessBw + "px";
+  var chessSqPx = ((chessBw - 6) / 8) + "px";
+  var flip = (chessMyColor === "b");
+  var stt = chessStatus(chessState);
+  var chkSq = -1;
+  if (stt.check) { chkSq = chessKingSq(chessState.b, chessState.turn); }
+  for (var d = 0; d < 64; d++) {
+    (function (d) {
+      var i = flip ? 63 - d : d;
+      var r = (i / 8) | 0, f = i % 8;
+      var sq = document.createElement("button");
+      sq.className = "chess-sq " + (((r + f) % 2) ? "dark" : "light");
+      sq.style.width = chessSqPx;
+      sq.style.height = chessSqPx;
+      var coordColor = (((r + f) % 2) ? "#f0dcb4" : "#b58863");
+      if (d >= 56) {
+        var fl = document.createElement("span");
+        fl.className = "chess-coord file";
+        fl.textContent = "abcdefgh".charAt(f);
+        fl.style.color = coordColor;
+        sq.appendChild(fl);
+      }
+      if (d % 8 === 0) {
+        var rk = document.createElement("span");
+        rk.className = "chess-coord rank";
+        rk.textContent = String(8 - r);
+        rk.style.color = coordColor;
+        sq.appendChild(rk);
+      }
+      var p = chessState.b[i];
+      if (p && chessSprites[p]) {
+        var im = document.createElement("img");
+        im.src = chessSprites[p];
+        im.className = "chess-piece";
+        im.alt = p;
+        sq.appendChild(im);
+      }
+      var isTgt = false, isCap = false;
+      for (var k = 0; k < chessTgts.length; k++) {
+        if (chessTgts[k].to === i) { isTgt = true; isCap = !!p; break; }
+      }
+      if (isTgt && !isCap) {
+        var dot = document.createElement("span");
+        dot.className = "chess-dot";
+        dot.textContent = "•";
+        sq.appendChild(dot);
+      }
+      if (isTgt && isCap) { sq.className += " tgtcap"; }
+      if (chessLastMove && (i === chessLastMove.from || i === chessLastMove.to)) { sq.className += " lastmv"; }
+      if (i === chessSel) { sq.className += " sel"; }
+      if (i === chkSq) { sq.className += " incheck"; }
+      sq.onclick = function () { chessTap(i); };
+      board.appendChild(sq);
+    })(d);
+  }
+  var cap = document.getElementById("chess-captured");
+  if (cap) {
+    cap.innerHTML = "";
+    var c = chessCaptured();
+    var line = document.createElement("div");
+    line.style.fontSize = "13px";
+    line.textContent = "captured by you: ";
+    var mine = (chessMyColor === "w") ? c.byWhite : c.byBlack;
+    var theirs = (chessMyColor === "w") ? c.byBlack : c.byWhite;
+    for (var m1 = 0; m1 < mine.length; m1++) {
+      var im1 = document.createElement("img");
+      im1.src = chessSprites[mine[m1]];
+      im1.className = "chess-cap";
+      line.appendChild(im1);
+    }
+    cap.appendChild(line);
+    var line2 = document.createElement("div");
+    line2.style.fontSize = "13px";
+    line2.textContent = "captured by opponent: ";
+    for (var m2 = 0; m2 < theirs.length; m2++) {
+      var im2 = document.createElement("img");
+      im2.src = chessSprites[theirs[m2]];
+      im2.className = "chess-cap";
+      line2.appendChild(im2);
+    }
+    cap.appendChild(line2);
+  }
+}
+function updateChessStatus() {
+  var el = document.getElementById("chess-status");
+  var stt = chessStatus(chessState);
+  if (chessMode === "bot") {
+    if (stt.over) {
+      if (stt.result === "draw") { el.textContent = "draw."; }
+      else if (stt.result === "w") { el.textContent = "you win! +10 xp"; }
+      else { el.textContent = "bot wins."; }
+      document.getElementById("chess-rematch-btn").className = "";
+    } else {
+      el.textContent = (chessState.turn === "w" ? "your move." : "bot is thinking...") + (stt.check ? " check!" : "");
+    }
+  }
+}
+function chessTap(i) {
+  if (chessThinking || !chessState) { return; }
+  var stt = chessStatus(chessState);
+  if (stt.over) { return; }
+  if (chessState.turn !== chessMyColor) { return; }
+  for (var k = 0; k < chessTgts.length; k++) {
+    if (chessTgts[k].to === i) { chessDoMove(chessTgts[k]); return; }
+  }
+  var p = chessState.b[i];
+  if (p && p[0] === chessMyColor) {
+    chessSel = i;
+    chessTgts = chessLegal(chessState, i);
+  } else {
+    chessSel = -1;
+    chessTgts = [];
+  }
+  renderChess();
+}
+function chessDoMove(mv) {
+  if (chessMode === "puzzle") {
+    // mate-in-one: apply locally, then judge the move. A mate solves the
+    // puzzle (+10 xp the first time this puzzle is solved); anything else
+    // resets to the start position so you can try again.
+    chessState = chessNext(chessState, mv);
+    chessLastMove = { from: mv.from, to: mv.to };
+    chessSel = -1; chessTgts = [];
+    renderChess();
+    var pst = chessStatus(chessState);
+    if (pst.over && pst.result === "w") {
+      var solved = [];
+      try { solved = (localStorage.getItem("mate1_solved") || "").split(",").filter(function (x) { return x !== ""; }); } catch (e) {}
+      if (solved.indexOf(String(chessPuzzleIdx)) === -1) {
+        solved.push(String(chessPuzzleIdx));
+        try { localStorage.setItem("mate1_solved", solved.join(",")); } catch (e) {}
+        grantXp(10, "mate1-" + chessPuzzleIdx, 0);
+      }
+      document.getElementById("chess-status").textContent = "checkmate! you solved it! +10 xp - tap next puzzle for another one.";
+    } else {
+      document.getElementById("chess-status").textContent = "not checkmate - try again!";
+      var resetIdx = chessPuzzleIdx;
+      setTimeout(function () {
+        if (chessMode === "puzzle" && chessPuzzleIdx === resetIdx) {
+          chessState = chessPuzzleState(resetIdx);
+          chessSel = -1; chessTgts = []; chessLastMove = null;
+          renderChess();
+          document.getElementById("chess-status").textContent = chessPuzzleStatusText();
+        }
+      }, 900);
+    }
+    return;
+  }
+  if (chessMode === "bot") {
+    chessState = chessNext(chessState, mv);
+    chessLastMove = { from: mv.from, to: mv.to };
+    chessSel = -1; chessTgts = [];
+    renderChess(); updateChessStatus();
+    var stt = chessStatus(chessState);
+    if (stt.over) {
+      if (stt.result === "w") { xpWinOnce("chess"); }
+      return;
+    }
+    chessThinking = true;
+    renderChess(); updateChessStatus();
+    chessThinkTimer = setTimeout(function () {
+      var bm = chessBotPick(chessState, "b");
+      if (bm) {
+        chessState = chessNext(chessState, bm);
+        chessLastMove = { from: bm.from, to: bm.to };
+      }
+      chessThinking = false;
+      chessSel = -1; chessTgts = [];
+      renderChess(); updateChessStatus();
+    }, 450);
+  } else if (chessMode === "net") {
+    var u = auth.currentUser;
+    if (!u || !lobbyRef) { return; }
+    lobbyRef.once("value", function (snap) {
+      var L = snap.val();
+      if (!L || L.status !== "playing" || L.turnUid !== u.uid) { return; }
+      var st = chessDeser(L.state);
+      if (!st.b[mv.from] || st.b[mv.from][0] !== st.turn) { return; }
+      var legal = chessLegal(st, mv.from);
+      var okM = null;
+      for (var k = 0; k < legal.length; k++) { if (legal[k].to === mv.to) { okM = legal[k]; } }
+      if (!okM) { return; }
+      var ns = chessNext(st, okM);
+      var other = (L.turnUid === (L.host && L.host.uid)) ? (L.guest && L.guest.uid) : (L.host && L.host.uid);
+      var stt = chessStatus(ns);
+      var upd = { state: chessSer(ns), turnUid: stt.over ? L.turnUid : other, updatedAt: Date.now(), lastFrom: mv.from, lastTo: mv.to };
+      if (stt.over) {
+        upd.status = "done";
+        upd.winner = (stt.result === "draw") ? "draw" : u.uid;
+        upd.winnerName = (stt.result === "draw") ? "draw" : displayName();
+      }
+      lobbyRef.update(upd);
+    });
+  }
+}
+/* ---------- mate in one puzzles (2026-11-25, suggestion #17) ----------
+   Six positions, white to move, exactly one mating move each. Every
+   position was verified against this file's own chess engine (node:
+   suggestions-build/verify-puzzles.mjs) so there is exactly one solution.
+   Local only: no Firebase game, no opponent. +10 xp the first time each
+   puzzle is solved (grantXp key "mate1-<idx>"). */
+var CHESS_PUZZLES = [
+  { name: "back-rank rook", pieces: { g1: "wk", e1: "wr", g8: "bk", f7: "bp", g7: "bp", h7: "bp" } },
+  { name: "queen + bishop", pieces: { g1: "wk", d5: "wq", c4: "wb", e8: "bk", d8: "bq", f7: "bp", g7: "bp", h7: "bp", f8: "bb" } },
+  { name: "double rook", pieces: { g1: "wk", a1: "wr", h1: "wr", g8: "bk", f7: "bp", g7: "bp", h7: "bp" } },
+  { name: "knight mate", pieces: { g1: "wk", g4: "wn", d6: "wp", d4: "wb", c7: "wb", e8: "bk", f7: "bp", f8: "bb" } },
+  { name: "smothered mate", pieces: { g1: "wk", e5: "wn", h8: "bk", g7: "bp", h7: "bp", g8: "br" } },
+  { name: "queen back-rank", pieces: { g1: "wk", d1: "wq", g6: "wp", h6: "wb", g8: "bk", f7: "bp", h7: "bp" } }
+];
+var chessPuzzleIdx = 0;
+function chessPuzzleState(idx) {
+  var pieces = CHESS_PUZZLES[idx].pieces;
+  var b = [];
+  for (var i = 0; i < 64; i++) { b.push(null); }
+  for (var sq in pieces) {
+    var f = sq.charCodeAt(0) - 97;
+    var r = parseInt(sq[1], 10);
+    b[(8 - r) * 8 + f] = pieces[sq];
+  }
+  return { b: b, turn: "w", cast: { wk: false, wq: false, bk: false, bq: false }, ep: -1 };
+}
+function chessPuzzleStatusText() {
+  return "puzzle " + (chessPuzzleIdx + 1) + " of " + CHESS_PUZZLES.length + " (" + CHESS_PUZZLES[chessPuzzleIdx].name + ") - white to move, find the mate in one!";
+}
+function startMatePuzzle(idx) {
+  gameMode = "bot";
+  chessMode = "puzzle";
+  chessPuzzleIdx = ((idx % CHESS_PUZZLES.length) + CHESS_PUZZLES.length) % CHESS_PUZZLES.length;
+  chessState = chessPuzzleState(chessPuzzleIdx);
+  chessMyColor = "w";
+  chessSel = -1; chessTgts = []; chessThinking = false;
+  chessLastMove = null;
+  document.getElementById("chess-title").textContent = "mate in one";
+  document.getElementById("chess-rematch-btn").className = "hidden";
+  document.getElementById("chess-resign-btn").className = "hidden";
+  document.getElementById("chess-next-puzzle-btn").className = "secondary";
+  document.getElementById("chess-leave-btn").textContent = "quit";
+  stopOpenGames();
+  showScreen("chess-screen");
+  renderChess();
+  document.getElementById("chess-status").textContent = chessPuzzleStatusText();
+}
+document.getElementById("gm-puzzle-btn").onclick = function () { startMatePuzzle(0); };
+document.getElementById("chess-next-puzzle-btn").onclick = function () { startMatePuzzle(chessPuzzleIdx + 1); };
+function startChessBot() {
+  gameXpGiven = false;
+  gameMode = "bot";
+  chessMode = "bot";
+  chessMyColor = "w";
+  chessState = chessNew();
+  chessSel = -1; chessTgts = []; chessThinking = false;
+  document.getElementById("chess-title").textContent = "chess vs bot";
+  document.getElementById("chess-rematch-btn").className = "hidden";
+  document.getElementById("chess-resign-btn").className = "hidden";
+  document.getElementById("chess-leave-btn").textContent = "quit";
+  stopOpenGames();
+  showScreen("chess-screen");
+  renderChess(); updateChessStatus();
+}
+function hostChessGame() {
+  var u = auth.currentUser;
+  if (!u) { return; }
+  var now = Date.now();
+  var ref = db.ref("gameLobbies").push();
+  lobbyId = ref.key;
+  try { ref.onDisconnect().remove(); } catch (e) {}
+  ref.set({
+    game: "chess",
+    status: "waiting",
+    host: { uid: u.uid, name: displayName() },
+    guest: null,
+    state: chessSer(chessNew()),
+    turnUid: u.uid,
+    winner: null,
+    winnerName: null,
+    createdAt: now,
+    updatedAt: now
+  });
+  enterChessNet();
+}
+function enterChessNet() {
+  gameXpGiven = false;
+  gameMode = "net";
+  chessMode = "net";
+  if (chessThinkTimer) { clearTimeout(chessThinkTimer); chessThinkTimer = null; }
+  stopOpenGames();
+  document.getElementById("chess-title").textContent = "chess online";
+  document.getElementById("chess-rematch-btn").className = "hidden";
+  document.getElementById("chess-resign-btn").className = "";
+  document.getElementById("chess-leave-btn").textContent = "leave";
+  if (lobbyRef) { lobbyRef.off(); }
+  lobbyRef = db.ref("gameLobbies/" + lobbyId);
+  lobbyRef.on("value", function (snap) { renderChessNet(snap.val()); });
+  showScreen("chess-screen");
+}
+function renderChessNet(L) {
+  if (!L) { chessLeave(true); enterGames(); return; }
+  var me = myUid();
+  if (L.status === "playing" && L.host && L.host.uid === me) { try { lobbyRef.onDisconnect().cancel(); } catch (e) {} }
+  chessMyColor = (L.host && L.host.uid === me) ? "w" : "b";
+  chessState = chessDeser(L.state);
+  chessLastMove = (typeof L.lastFrom === "number") ? { from: L.lastFrom, to: L.lastTo } : null;
+  chessSel = -1; chessTgts = [];
+  renderChess();
+  var el = document.getElementById("chess-status");
+  if (L.status === "done") {
+    if (L.winner === "draw") { el.textContent = "draw."; }
+    else if (L.winner === me) { el.textContent = "you win! +10 xp"; xpWinOnce("chess"); }
+    else { el.textContent = (L.winnerName || "opponent") + " wins!"; }
+    document.getElementById("chess-rematch-btn").className = "";
+    document.getElementById("chess-resign-btn").className = "hidden";
+    return;
+  }
+  var stt = chessStatus(chessState);
+  if (L.status === "waiting") { el.textContent = "waiting for opponent..."; }
+  else if (L.status === "done" && L.leftUid && !stt.over) {
+    if (L.winner === me) { el.textContent = "you win! +10 xp"; xpWinOnce("chess"); }
+    else { el.textContent = (L.winnerName || "opponent") + " wins!"; }
+    document.getElementById("chess-rematch-btn").className = "";
+  }
+  else if (stt.over) {
+    document.getElementById("chess-resign-btn").className = "hidden";
+    if (stt.result === "draw") { el.textContent = "draw."; }
+    else {
+      var iWon = (stt.result === chessMyColor);
+      el.textContent = iWon ? "you win! +10 xp" : "you lose.";
+      if (iWon) { xpWinOnce("chess"); }
+    }
+    document.getElementById("chess-rematch-btn").className = "";
+  }
+  else if (L.turnUid !== me) { el.textContent = "opponent's move..." + (stt.check ? " check!" : ""); }
+  else { el.textContent = "your move." + (stt.check ? " check!" : ""); }
+}
+function chessLeave(silent) {
+  if (lobbyRef) {
+    var lref = lobbyRef;
+    var u = auth.currentUser;
+    lobbyRef.off(); lobbyRef = null;
+    if (u && !silent) {
+      lref.once("value", function (snap) {
+        var L = snap.val();
+        if (!L) { return; }
+        if (L.status === "waiting" && L.host && L.host.uid === u.uid) { lref.remove(); }
+        else if (L.status === "playing") {
+          var other = (L.host && L.host.uid === u.uid) ? L.guest : L.host;
+          if (other) { lref.update({ status: "done", winner: other.uid, winnerName: other.name, leftUid: u.uid, updatedAt: Date.now() }); }
+          else { lref.remove(); }
+        }
+      });
+    }
+  }
+  lobbyId = null;
+  chessMode = null;
+  chessThinking = false;
+  if (chessThinkTimer) { clearTimeout(chessThinkTimer); chessThinkTimer = null; }
+  gameMode = null;
+}
+
+/* ---------- pictionary ---------- */
+var picWords = ("apple banana cat dog house car tree sun moon star fish bird boat plane train bike pizza cake rainbow mountain river beach snowman robot dragon castle pirate guitar piano drum soccer phone computer book chair table door window key hat shoe shirt ball kite balloon cloud rain snow flower leaf spider ant bee frog turtle shark whale crab elephant lion tiger bear monkey zebra owl snake mushroom cactus volcano island forest desert ghost witch zombie alien knight princess king queen clown doctor teacher farmer chef camera watch lamp mirror bridge tower tent flag crown sword shield anchor wheel rocket submarine taxi bus truck helmet boots coat glasses umbrella wallet coin dice cards chess checkers dominoes puzzle surfboard skateboard").split(" ");
+var picTimerInt = null;
+var picRoundAdvancing = false;
+var picAdvanceTimer = null;
+var picPickTimer = null;
+function picRole(L) {
+  var me = myUid();
+  return (L.host && L.host.uid === me) ? "h" : "g";
+}
+function picName(L, r) {
+  if (r === "h") { return (L.host && L.host.name) || "host"; }
+  return (L.guest && L.guest.name) || "guest";
+}
+function hostPicGame() {
+  var u = auth.currentUser;
+  if (!u) { return; }
+  var now = Date.now();
+  var ref = db.ref("gameLobbies").push();
+  lobbyId = ref.key;
+  try { ref.onDisconnect().remove(); } catch (e) {}
+  ref.set({
+    game: "pictionary",
+    status: "waiting",
+    host: { uid: u.uid, name: displayName() },
+    guest: null,
+    state: { phase: "lobby", round: 0, drawer: "h", word: "", choices: [], cells: "", scores: { h: 0, g: 0 }, endsAt: 0 },
+    turnUid: u.uid,
+    winner: null,
+    winnerName: null,
+    createdAt: now,
+    updatedAt: now
+  });
+  enterPicNet();
+}
+function enterPicNet() {
+  gameXpGiven = false;
+  gameMode = "net";
+  stopOpenGames();
+  document.getElementById("pic-title").textContent = "pictionary online";
+  if (lobbyRef) { lobbyRef.off(); }
+  lobbyRef = db.ref("gameLobbies/" + lobbyId);
+  lobbyRef.on("value", function (snap) { renderPicNet(snap.val()); });
+  showScreen("pic-screen");
+  picSetupGrid();
+}
+/* pictionary drawing board: cell grid (same Kindle-safe pattern as flipbook).
+   canvas pointer drawing was unreliable on the kindle browser, so the board is
+   now 32x24 tappable cells. painted cells sync over state/cells as a 0/1 string. */
+var picCols = 32, picRows = 24, picCellPx = 12;
+var picCells = "";
+var picLastPush = 0;
+var picPainting = false;
+var picDocBound = false;
+function picBlankCells() {
+  var n = picCols * picRows, s = "";
+  for (var i = 0; i < n; i++) { s += "0"; }
+  return s;
+}
+function picPaintCell(i) {
+  if (!picCanDraw()) { return; }
+  if (picCells.charAt(i) === "1") { return; }
+  picCells = picCells.substring(0, i) + "1" + picCells.substring(i + 1);
+  var grid = document.getElementById("pic-grid");
+  if (grid && grid.children[i]) { grid.children[i].style.background = "#111111"; }
+  var now = Date.now();
+  if (now - picLastPush > 200) { picLastPush = now; picPushCells(); }
+}
+function picPushCells() {
+  if (!lobbyRef || !picCanDraw()) { return; }
+  lobbyRef.child("state/cells").set(picCells);
+}
+function picSetupGrid() {
+  var grid = document.getElementById("pic-grid");
+  if (!grid) { return; }
+  grid.innerHTML = "";
+  picCells = picBlankCells();
+  var n = picCols * picRows;
+  grid.style.display = "grid";
+  grid.style.gridTemplateColumns = "repeat(" + picCols + ", " + picCellPx + "px)";
+  grid.style.width = (picCols * picCellPx) + "px";
+  grid.style.border = "2px solid #111111";
+  grid.style.background = "#ffffff";
+  grid.style.touchAction = "none";
+  grid.style.userSelect = "none";
+  try { grid.style.webkitUserSelect = "none"; } catch (e) {}
+  for (var i = 0; i < n; i++) {
+    (function (i) {
+      var cell = document.createElement("div");
+      cell.style.width = picCellPx + "px";
+      cell.style.height = picCellPx + "px";
+      cell.style.boxSizing = "border-box";
+      cell.style.border = "1px solid #eeeeee";
+      cell.style.background = "#ffffff";
+      cell.setAttribute("data-pic", i);
+      cell.onmousedown = function (e) { picPainting = true; picPaintCell(i); if (e && e.preventDefault) e.preventDefault(); };
+      cell.ontouchstart = function (e) { picPainting = true; picPaintCell(i); if (e && e.preventDefault) e.preventDefault(); };
+      grid.appendChild(cell);
+    })(i);
+  }
+  grid.ontouchmove = function (e) {
+    if (e && e.preventDefault) { try { e.preventDefault(); } catch (e2) {} }
+    if (!picPainting || !picCanDraw()) { return; }
+    var t = (e.touches && e.touches[0]) || null;
+    if (!t || !document.elementFromPoint) { return; }
+    var el = document.elementFromPoint(t.clientX, t.clientY);
+    var idx = (el && el.getAttribute) ? el.getAttribute("data-pic") : null;
+    if (idx !== null && idx !== "" && idx !== undefined) {
+      picPaintCell(parseInt(idx, 10));
+    }
+  };
+  grid.onmousemove = function (e) {
+    if (!picPainting || !picCanDraw()) { return; }
+    if (!document.elementFromPoint) { return; }
+    var el = document.elementFromPoint(e.clientX, e.clientY);
+    var idx = (el && el.getAttribute) ? el.getAttribute("data-pic") : null;
+    if (idx !== null && idx !== "" && idx !== undefined) {
+      picPaintCell(parseInt(idx, 10));
+    }
+  };
+  grid.ontouchend = function () { if (picPainting) { picPainting = false; picPushCells(); } };
+  if (!picDocBound) {
+    picDocBound = true;
+    document.addEventListener("mouseup", function () { if (picPainting) { picPainting = false; picPushCells(); } });
+    document.addEventListener("touchend", function () { if (picPainting) { picPainting = false; picPushCells(); } });
+    document.addEventListener("touchcancel", function () { if (picPainting) { picPainting = false; picPushCells(); } });
+    document.addEventListener("touchmove", function (e) {
+      if (!picPainting) { return; }
+      var g = document.getElementById("pic-grid");
+      if (!g || !picCanDraw()) { return; }
+      var t = (e.touches && e.touches[0]) || null;
+      if (!t || !document.elementFromPoint) { return; }
+      var el = document.elementFromPoint(t.clientX, t.clientY);
+      var p = el;
+      while (p && p !== g && p !== document.body) { p = p.parentNode; }
+      if (p === g && e.preventDefault) { try { e.preventDefault(); } catch (e2) {} }
+    });
+  }
+}
+function picCanDraw() {
+  return picCur && picCur.phase === "draw" && picCur.drawer === picRole(picCurLobby);
+}
+var picCur = null;
+var picCurLobby = null;
+function picResetCells() {
+  picCells = picBlankCells();
+  picRenderCells("");
+}
+function picRenderCells(cellStr) {
+  var grid = document.getElementById("pic-grid");
+  if (!grid || !grid.children || !grid.children.length) { return; }
+  var n = picCols * picRows;
+  for (var i = 0; i < n && i < grid.children.length; i++) {
+    grid.children[i].style.background = (cellStr && cellStr.charAt(i) === "1") ? "#111111" : "#ffffff";
+  }
+}
+function picPickWords() {
+  var pool = picWords.slice(), out = [];
+  for (var i = 0; i < 3 && pool.length; i++) {
+    out.push(pool.splice((Math.random() * pool.length) | 0, 1)[0]);
+  }
+  return out;
+}
+function picStartRound() {
+  if (!lobbyRef) { return; }
+  lobbyRef.once("value", function (snap) {
+    var L = snap.val();
+    if (!L || L.status !== "playing") { return; }
+    // only advance out of roundover (or the lobby/rematch start); a late second
+    // caller that reads after the first advance sees phase "pick" and stops here,
+    // so two players advancing at once cannot skip a round
+    var ph = L.state && L.state.phase;
+    if (ph && ph !== "roundover" && ph !== "lobby") { return; }
+    var me = myUid();
+    var isHost = L.host && L.host.uid === me;
+    var round = (L.state && L.state.round ? L.state.round : 0) + 1;
+    if (round > 8) { return; }
+    var drawer = (round % 2 === 1) ? "h" : "g";
+    var drawerUid = drawer === "h" ? (L.host && L.host.uid) : (L.guest && L.guest.uid);
+    // any player may start the next round; the drawer self-heals empty choices (the old host-only gate stalled every match after round 2)
+    var choices = (drawerUid === me) ? picPickWords() : [];
+    lobbyRef.update({
+      state: { phase: "pick", round: round, drawer: drawer, word: "", choices: choices, cells: "", scores: (L.state && L.state.scores) || { h: 0, g: 0 }, endsAt: 0 },
+      updatedAt: Date.now()
+    });
+  });
+}
+function picChooseWord(w) {
+  if (!lobbyRef) { return; }
+  lobbyRef.once("value", function (snap) {
+    var L = snap.val();
+    if (!L || !L.state || L.state.phase !== "pick") { return; }
+    var me = myUid();
+    var drawerUid = L.state.drawer === "h" ? (L.host && L.host.uid) : (L.guest && L.guest.uid);
+    if (drawerUid !== me) { return; }
+    var st = L.state;
+    st.phase = "draw";
+    st.word = w;
+    st.choices = [];
+    st.cells = "";
+    st.endsAt = Date.now() + 60000;
+    lobbyRef.update({ state: st, updatedAt: Date.now() });
+  });
+}
+function picGuess() {
+  var inp = document.getElementById("pic-guess-input");
+  var g = inp.value.replace(/^\s+|\s+$/g, "").toLowerCase();
+  if (!g || !lobbyRef) { return; }
+  lobbyRef.once("value", function (snap) {
+    var L = snap.val();
+    if (!L || !L.state || L.state.phase !== "draw") { return; }
+    var me = myUid();
+    var drawerUid = L.state.drawer === "h" ? (L.host && L.host.uid) : (L.guest && L.guest.uid);
+    if (drawerUid === me) { return; }
+    if (L.state.endsAt && Date.now() > L.state.endsAt) { return; }
+    if (g === String(L.state.word).toLowerCase()) {
+      inp.value = "";
+      var st = L.state;
+      var dr = st.drawer;
+      var sc = st.scores || { h: 0, g: 0 };
+      var guesser = dr === "h" ? "g" : "h";
+      var frac = 1;
+      if (st.endsAt) { frac = Math.max(0, Math.min(1, (st.endsAt - Date.now()) / 60000)); }
+      sc[guesser] = (sc[guesser] || 0) + 50 + Math.round(50 * frac);
+      sc[dr] = (sc[dr] || 0) + 25 + Math.round(25 * frac);
+      st.scores = sc;
+      st.phase = "roundover";
+      st.endedBy = "guessed";
+      lobbyRef.update({ state: st, updatedAt: Date.now() });
+    } else {
+      var ps = document.getElementById("pic-status");
+      if (ps) { ps.textContent = "not quite... try again!"; }
+    }
+  });
+}
+function picAdvance() {
+  if (picRoundAdvancing || !lobbyRef) { return; }
+  picRoundAdvancing = true;
+  picAdvanceTimer = setTimeout(function () {
+    picRoundAdvancing = false;
+    if (!lobbyRef) { return; }
+    lobbyRef.once("value", function (snap) {
+      var L = snap.val();
+      if (!L || !L.state || L.state.phase !== "roundover") { return; }
+      // either player may advance the match: the old drawer-only gate stalled
+      // the game in roundover whenever the drawer was gone or idle, and the
+      // phase guard in picStartRound keeps a double advance to the same round
+      var round = L.state.round || 0;
+      if (round >= 8) {
+        var sc = L.state.scores || { h: 0, g: 0 };
+        var wRole = (sc.h > sc.g) ? "h" : ((sc.g > sc.h) ? "g" : "t");
+        var wUid = wRole === "h" ? (L.host && L.host.uid) : (L.guest && L.guest.uid);
+        var wName = picName(L, wRole);
+        if (wRole === "t") { lobbyRef.update({ status: "done", winner: "draw", winnerName: "draw", updatedAt: Date.now() }); }
+        else { lobbyRef.update({ status: "done", winner: wUid, winnerName: wName, updatedAt: Date.now() }); }
+      } else {
+        picStartRound();
+      }
+    });
+  }, 4000);
+}
+function renderPicNet(L) {
+  picCurLobby = L;
+  if (!L) { picCleanup(); enterGames(); return; }
+  var me = myUid();
+  if (L.status === "playing" && L.host && L.host.uid === me) { try { lobbyRef.onDisconnect().cancel(); } catch (e) {} }
+  var role = picRole(L);
+  var st = L.state || {};
+  picCur = st;
+  var status = document.getElementById("pic-status");
+  var wordRow = document.getElementById("pic-word-row");
+  var drawRow = document.getElementById("pic-draw-row");
+  var guessRow = document.getElementById("pic-guess-row");
+  var scores = document.getElementById("pic-scores");
+  wordRow.className = "hidden";
+  drawRow.className = "hidden";
+  guessRow.className = "hidden";
+  if (picTimerInt) { clearInterval(picTimerInt); picTimerInt = null; }
+  if (picPickTimer) { clearTimeout(picPickTimer); picPickTimer = null; }
+  document.getElementById("pic-timer").textContent = "";
+  document.getElementById("pic-rematch-btn").className = "hidden";
+  var sc = st.scores || { h: 0, g: 0 };
+  scores.textContent = "scores: " + picName(L, "h") + " " + (sc.h || 0) + " - " + (sc.g || 0) + " " + picName(L, "g");
+  if (L.status === "waiting") {
+    status.textContent = "waiting for someone to join...";
+    picResetCells();
+    return;
+  }
+  if (L.status === "playing" && (!st.phase || st.phase === "lobby")) {
+    status.textContent = "starting...";
+    if (L.host && L.host.uid === me) { picStartRound(); }
+    return;
+  }
+  if (L.status === "done") {
+    if (L.winner === "draw") { status.textContent = "it's a draw!"; }
+    else { status.textContent = (L.winner === me) ? "you win! +10 xp" : ((L.winnerName || "someone") + " wins!"); }
+    if (L.winner === me) { xpWinOnce("pic"); }
+    document.getElementById("pic-rematch-btn").className = "";
+    picRenderCells(st.cells || "");
+    return;
+  }
+  var drawerName = picName(L, st.drawer);
+  var iDraw = (st.drawer === role);
+  if (st.phase === "pick") {
+    if (iDraw) {
+      status.textContent = "round " + st.round + " of 8 - pick a word to draw:";
+      wordRow.className = "";
+      var box = document.getElementById("pic-word-choices");
+      box.innerHTML = "";
+      var ch = st.choices || [];
+      if (!ch.length && lobbyRef) {
+        ch = picPickWords();
+        lobbyRef.child("state/choices").set(ch);
+      }
+      for (var i = 0; i < ch.length; i++) {
+        (function (w) {
+          var b = document.createElement("button");
+          b.className = "mini";
+          b.textContent = w;
+          b.onclick = function () { picChooseWord(w); };
+          box.appendChild(b);
+        })(ch[i]);
+      }
+    } else {
+      status.textContent = drawerName + " is picking a word...";
+    }
+    picResetCells();
+    // either player runs the auto-pick: a host-only timer left the guesser
+    // stuck on "picking..." whenever the host's client was gone; a double
+    // auto-pick only rewrites the same draw phase with a word from choices
+    if (lobbyRef) {
+      picPickTimer = setTimeout(function () {
+        picPickTimer = null;
+        if (!lobbyRef) { return; }
+        lobbyRef.once("value", function (snap) {
+          var L2 = snap.val();
+          if (!L2 || !L2.state || L2.state.phase !== "pick") { return; }
+          var ch2 = (L2.state.choices && L2.state.choices.length) ? L2.state.choices : picPickWords();
+          var w2 = ch2[Math.floor(Math.random() * ch2.length)];
+          var st2 = L2.state;
+          st2.phase = "draw"; st2.word = w2; st2.choices = []; st2.cells = ""; st2.endsAt = Date.now() + 60000;
+          lobbyRef.update({ state: st2, updatedAt: Date.now() });
+        });
+      }, 30000);
+    }
+  } else if (st.phase === "draw") {
+    picRenderCells(st.cells || "");
+    if (iDraw) {
+      status.textContent = "draw: " + st.word;
+      drawRow.className = "";
+      var self = me;
+      picTimerInt = setInterval(function () {
+        var left = Math.max(0, Math.round(((st.endsAt || 0) - Date.now()) / 1000));
+        document.getElementById("pic-timer").textContent = left + "s left";
+        if (left <= 0 && lobbyRef) {
+          clearInterval(picTimerInt); picTimerInt = null;
+          lobbyRef.once("value", function (snap) {
+            var L2 = snap.val();
+            if (!L2 || !L2.state || L2.state.phase !== "draw") { return; }
+            var dUid = L2.state.drawer === "h" ? (L2.host && L2.host.uid) : (L2.guest && L2.guest.uid);
+            if (dUid !== self) { return; }
+            var s2 = L2.state;
+            s2.phase = "roundover";
+            s2.endedBy = "timeout";
+            lobbyRef.update({ state: s2, updatedAt: Date.now() });
+          });
+        }
+      }, 1000);
+    } else {
+      var blanks = "";
+      for (var b2 = 0; b2 < String(st.word).length; b2++) { blanks += "_ "; }
+      status.textContent = drawerName + " is drawing: " + blanks;
+      guessRow.className = "";
+      picTimerInt = setInterval(function () {
+        var left = Math.max(0, Math.round(((st.endsAt || 0) - Date.now()) / 1000));
+        document.getElementById("pic-timer").textContent = left + "s left";
+        if (left <= 0 && lobbyRef) {
+          clearInterval(picTimerInt); picTimerInt = null;
+          lobbyRef.once("value", function (snap) {
+            var L2 = snap.val();
+            if (!L2 || !L2.state || L2.state.phase !== "draw") { return; }
+            var s2 = L2.state;
+            s2.phase = "roundover";
+            s2.endedBy = "timeout";
+            lobbyRef.update({ state: s2, updatedAt: Date.now() });
+          });
+        }
+      }, 1000);
+    }
+  } else if (st.phase === "roundover") {
+    picRenderCells(st.cells || "");
+    status.textContent = "the word was: " + st.word + (st.endedBy === "timeout" ? " (time up!)" : " (guessed!)");
+    picAdvance();
+  }
+}
+function picCleanup() {
+  if (picTimerInt) { clearInterval(picTimerInt); picTimerInt = null; }
+  if (picPickTimer) { clearTimeout(picPickTimer); picPickTimer = null; }
+  if (picAdvanceTimer) { clearTimeout(picAdvanceTimer); picAdvanceTimer = null; }
+  picRoundAdvancing = false;
+  picCur = null;
+  picCurLobby = null;
+  if (lobbyRef) {
+    var lref = lobbyRef;
+    var u = auth.currentUser;
+    lobbyRef.off(); lobbyRef = null;
+    if (u) {
+      lref.once("value", function (snap) {
+        var L = snap.val();
+        if (!L) { return; }
+        if (L.status === "waiting" && L.host && L.host.uid === u.uid) { lref.remove(); }
+        else if (L.status === "playing") {
+          var other = (L.host && L.host.uid === u.uid) ? L.guest : L.host;
+          if (other) { lref.update({ status: "done", winner: other.uid, winnerName: other.name, leftUid: u.uid, updatedAt: Date.now() }); }
+          else { lref.remove(); }
+        }
+      });
+    }
+  }
+  lobbyId = null;
+  gameMode = null;
+}
+
+var petSprites = {
+  "cat": "split/art-18c4bb1fb0.png",
+  "dog": "split/art-a1552d6fab.png",
+  "frog": "split/art-c2be117e82.png",
+  "penguin": "split/art-95cf28ad83.png",
+  "dragon": "split/art-18bce0586b.png",
+};
+/* PET_ART: Tiny Pets pack by labitos (itch.io/labitos/tiny-pets), 64x64.
+   idle + happy frame 1 of each pet's animation sheet. Embedded as data
+   URLs like the November event art. NOT AI-generated. */
+var PET_ART = {
+  cat: { idle: "split/art-18c4bb1fb0.png", happy: "split/art-3a021358a6.png", sleep: "split/art-37b092d4f3.png", jump: "split/art-3a021358a6.png" },
+  dog: { idle: "split/art-a1552d6fab.png", happy: "split/art-571dc769c4.png", sleep: "split/art-7ccf0e1e57.png", jump: "split/art-571dc769c4.png" },
+  frog: { idle: "split/art-c2be117e82.png", happy: "split/art-de54a34348.png", sleep: "split/art-af7cf2ec0d.png", jump: "split/art-de54a34348.png" },
+  penguin: { idle: "split/art-95cf28ad83.png", happy: "split/art-9b813acb12.png", sleep: "split/art-bd8c05d2d8.png", jump: "split/art-9b813acb12.png" },
+  dragon: { idle: "split/art-18bce0586b.png", happy: "split/art-a52da280a5.png", sleep: "split/art-c07ad0ab63.png", jump: "split/art-a52da280a5.png" },
+};
+var petNames = { cat: "cat", dog: "dog", frog: "frog", penguin: "penguin", dragon: "dragon" };
+/* hand-drawn 16x16 pixel maps -> data urls (same canvas approach as pfps) */
+function pixelSprite(rows, palette) {
+  var cv = document.createElement("canvas");
+  cv.width = 16; cv.height = 16;
+  var cx = cv.getContext("2d");
+  for (var y = 0; y < 16; y++) {
+    var row = rows[y] || "";
+    for (var x = 0; x < 16; x++) {
+      var ch = row.charAt(x);
+      if (!ch || ch === ".") { continue; }
+      cx.fillStyle = palette[ch] || "#000000";
+      cx.fillRect(x, y, 1, 1);
+    }
+  }
+  return cv.toDataURL("image/png");
+}
+var GHOST_ROWS = [
+  ".....gggggg.....",
+  "...gggggggggg...",
+  "..gggggggggggg..",
+  "..gggggggggggg..",
+  "..ggkkggggkk gg..".replace(/ /g, ""),
+  "..ggkkggggkk gg..".replace(/ /g, ""),
+  "..gggggggggggg..",
+  "..gggggKKggggg..",
+  "..gggggggggggg..",
+  "..gggggggggggg..",
+  "..gggggggggggg..",
+  "..gggggggggggg..",
+  "..gggggggggggg..",
+  "..ggg..gg..ggg..",
+  "................",
+  "................"
+];
+var TURKEY_ROWS = [
+  "......bbbbb.....",
+  "....bbbbbbbbb...",
+  "...bbbbbbbbbbb..",
+  "...bbbbbbbbbbb..",
+  "...bbbbbbbbbbb..",
+  "....bbbbbbbbb...",
+  ".....bbbbbb.....",
+  "......bbbb......",
+  "......wwww......",
+  "......wwww......",
+  ".....wwwwww.....",
+  ".....wwwwww.....",
+  "....ww.ww.ww....",
+  "................",
+  "................",
+  "................"
+];
+petSprites["ghost"] = pixelSprite(GHOST_ROWS, { g: "#e2e2e2", k: "#111111", K: "#111111" });
+petSprites["turkeyleg"] = pixelSprite(TURKEY_ROWS, { b: "#a0622d", w: "#f5f5f5" });
+petNames["ghost"] = "ghost";
+petNames["turkeyleg"] = "turkey leg";
