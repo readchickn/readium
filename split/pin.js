@@ -155,8 +155,9 @@
    Cloudflare worker is deployed (pinterest-setup-steps.md). Empty =
    'connecting soon' + widget fallback only. NEVER put the app secret
    here -- it lives only in the worker.
-   Token is device-local (per readium uid) for now; cross-device sync
-   needs a private RTDB node + Mia-approved rules edits, not done yet. */
+   Token syncs across devices via private RTDB pinSync/<uid>
+   (own-account-only rules, mods/founders excluded; Mia approved
+   2026-12-22). Disconnect clears local + cloud (all devices). */
   var PIN_CLIENT_ID = "";
   var PIN_WORKER = "";
   var PIN_SCOPES = "pins:read boards:read user_accounts:read";
@@ -175,13 +176,54 @@
     try { var t = JSON.parse(localStorage.getItem(k) || "null"); return (t && t.access) ? t : null; }
     catch (e) { return null; }
   }
-  function pinSaveToken(t) {
+  function pinSaveToken(t, skipCloud) {
     var k = pinTokenKey(); if (!k) { return; }
     try { localStorage.setItem(k, JSON.stringify(t)); } catch (e) {}
+    if (!skipCloud) { pinSyncSave(t); }
   }
   function pinClearToken() {
     var k = pinTokenKey(); if (!k) { return; }
     try { localStorage.removeItem(k); } catch (e) {}
+    pinSyncClear();
+  }
+  /* cross-device sync: pinSync/<uid> is own-account-only in rules */
+  function pinSyncRef() {
+    var u = myUid();
+    if (!u || typeof db === "undefined" || !db) { return null; }
+    try { return db.ref("pinSync/" + u); } catch (e) { return null; }
+  }
+  function pinSyncSave(t) {
+    var ref = pinSyncRef(); if (!ref || !t || !t.access) { return; }
+    var o = { access: String(t.access), exp: t.exp || 0, at: t.at || Date.now() };
+    if (t.refresh) { o.refresh = String(t.refresh); }
+    if (t.refreshExp) { o.refreshExp = t.refreshExp; }
+    try { ref.set(o); } catch (e) {}
+  }
+  function pinSyncClear() {
+    var ref = pinSyncRef(); if (!ref) { return; }
+    try { ref.remove(); } catch (e) {}
+  }
+  function pinSyncLoad(cb) {
+    var ref = pinSyncRef();
+    var uid = myUid();
+    if (!ref) { cb(!!pinLoadToken()); return; }
+    var done = false;
+    function finish() { if (!done) { done = true; cb(!!pinLoadToken()); } }
+    setTimeout(finish, 4000);
+    try {
+      ref.once("value", function (snap) {
+        if (myUid() !== uid) { finish(); return; }
+        var cloud = snap ? snap.val() : null;
+        var local = pinLoadToken();
+        if (cloud && cloud.access) {
+          var cloudAt = cloud.at || 0, localAt = (local && local.at) || 0;
+          if (!local || cloudAt > localAt || (!localAt && (cloud.exp || 0) > (local.exp || 0))) {
+            pinSaveToken(cloud, true);
+          } else if (localAt > cloudAt) { pinSyncSave(local); }
+        } else if (local) { pinSyncSave(local); }
+        finish();
+      }, function () { finish(); });
+    } catch (e) { finish(); }
   }
   function pinTokenFromResponse(j) {
     if (!j || !j.access_token) { return null; }
@@ -189,7 +231,8 @@
     return { access: j.access_token,
              refresh: j.refresh_token || "",
              exp: now + ((j.expires_in || 2592000) * 1000),
-             refreshExp: now + ((j.refresh_token_expires_in || 31536000) * 1000) };
+             refreshExp: now + ((j.refresh_token_expires_in || 31536000) * 1000),
+             at: now };
   }
   function pinXhr(method, url, headers, body, cb) {
     var x = new XMLHttpRequest();
@@ -511,15 +554,22 @@
       if (status) { status.textContent = "pinterest connecting soon — waiting on pinterest approval. the board link box below still works!"; }
       return;
     }
-    if (pinLoadToken()) {
-      pinShow("main");
-      pinPane("saved");
-      pinLoadProfile();
-      if (!pinState.savedLoaded) { pinLoadSaved(false); }
-    } else {
+    if (!myUid()) {
       pinShow("connect");
-      if (status) { status.textContent = myUid() ? "" : "sign in to readium first, then connect pinterest."; }
+      if (status) { status.textContent = "sign in to readium first, then connect pinterest."; }
+      return;
     }
+    pinSyncLoad(function (has) {
+      if (has) {
+        pinShow("main");
+        pinPane("saved");
+        pinLoadProfile();
+        if (!pinState.savedLoaded) { pinLoadSaved(false); }
+      } else {
+        pinShow("connect");
+        if (status) { status.textContent = ""; }
+      }
+    });
   }
   pinEl("pin-connect-btn").onclick = pinConnect;
   pinEl("pin-disconnect-btn").onclick = function () {
@@ -527,7 +577,7 @@
     pinState.savedLoaded = false; pinState.boardsLoaded = false;
     pinEl("pin-profile-line").textContent = "";
     pinShow("connect");
-    pinMsg("pinterest disconnected.");
+    pinMsg("pinterest disconnected on all your devices.");
   };
   pinEl("pin-tab-saved").onclick = function () {
     pinPane("saved");
