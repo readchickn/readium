@@ -39,6 +39,16 @@
     background: transparent !important;
   }
 </style>
+<style id="home-hidden-fix">
+  /* event tiles on home must obey .hidden: the home button layout rule
+     (#home-screen > button) otherwise outranks .hidden and shows the
+     january/countdown/december tiles in the wrong phase */
+  #home-screen > button.hidden,
+  #dec-btn.hidden, #countdown-tile.hidden, #jan-home-tile.hidden,
+  #dec-home-wrap.hidden, #countdown-home-wrap.hidden, #jan-home-wrap.hidden {
+    display: none !important;
+  }
+</style>
 </head>
 <body>
 <div id="notif-wrap"></div>
