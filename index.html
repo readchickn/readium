@@ -2160,7 +2160,7 @@ body.jan-frame-on{background:#e7e2d6 !important}
       <button id="top-board-btn" class="mini secondary hidden" title="leaderboard">&#127942;</button><span id="user-chip" class="hidden"><span id="chip-pfp"></span><span id="chip-name"></span></span><button id="top-logout" class="mini secondary hidden">log out</button>
     </span>
   </div>
-  <img src="christmas-logo.gif" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
+  <img id="home-logo" src="christmas-logo.gif" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
   <div class="logo-bar" style="display:none"></div>
   <p class="subtext" id="home-tagline">December event is LIVE!!! -chickn</p>
   <p id="home-streak" style="font-size:16px"></p>
@@ -27699,7 +27699,15 @@ function alcRenderRecipes() {
     }
     if (typeof janSpotFill === "function") { janSpotFill(); }
   }
+  function applyLogoSwap() {
+    var img = document.getElementById("home-logo");
+    if (!img) { return; }
+    var now = (typeof JAN_TEST !== "undefined" && JAN_TEST) ? evtNow() : Date.now();
+    var want = now >= EVT_JAN_START ? "logo.png" : "christmas-logo.gif";
+    if ((img.getAttribute("src") || "") !== want) { img.src = want; }
+  }
   function applyEventPhase() {
+    applyLogoSwap();
     var phase = evtPhase();
     var betaDefault = (typeof JAN_TEST !== "undefined" && JAN_TEST && EVT_SIM === null);
     function show(id, on) {
