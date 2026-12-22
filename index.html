@@ -2336,6 +2336,7 @@
   var wantMsgs = false;
   var wantGames = false;
   var msgEls = {};
+  var chatAttachSeq = 0;
   // authors of the messages currently loaded in the open chat (last 50) -
   // rooms have no member list in Firebase, so for @all these are the
   // members. Reset whenever a chat is opened. (2026-11-25, suggestion #29)
@@ -9874,6 +9875,7 @@ function lhWbInit() {
   }
 
   function openChat(refPath, title, returnTo) {
+    var myAttachSeq = ++chatAttachSeq;
     // entry cleanup is authoritative: every path into a chat (room list,
     // sidebar switch, DM menu, home then back in) gets the same teardown,
     // so no listener from the last room can write into this one.
@@ -9953,9 +9955,16 @@ function lhWbInit() {
     typingRef.on("value", function (snap) { renderTyping(snap.val()); });
     var attachChatListeners = function () {
       // the users map loads async; if the user already switched rooms or
-      // left, don't attach this room's listeners on top of the new one
-      if (currentRefPath !== refPath) { return; }
+      // left, don't attach this room's listeners on top of the new one.
+      // seq token too: a double-open of the SAME chat (slow users fetch)
+      // used to attach twice; the second attach wiped the box while
+      // msgEls dedup blocked every re-render, so all old messages
+      // vanished and only new ones showed (2026-12-21).
+      if (currentRefPath !== refPath || myAttachSeq !== chatAttachSeq) { return; }
+      if (messagesRef) { messagesRef.off(); messagesRef = null; }
+      if (messagesQuery) { messagesQuery.off(); messagesQuery = null; }
       box.innerHTML = "";
+      msgEls = {};
       messagesRef = db.ref(refPath);
       messagesQuery = messagesRef.limitToLast(50);
       messagesQuery.on("child_added", function (s2) {
@@ -10181,7 +10190,13 @@ function lhWbInit() {
   /* plain-text fallback: one bad message must never vanish or kill the
      listener for the rest (2026-12-21 DM breakage) */
   function renderMessageFallback(pushId, m) {
-    if (!m || msgEls[pushId]) { return; }
+    if (!m) { return; }
+    if (msgEls[pushId]) {
+      var _fw = msgEls[pushId].wrap;
+      var _fb = document.getElementById("messages");
+      if (_fw && _fb && _fw.parentNode === _fb) { return; }
+      delete msgEls[pushId];
+    }
     var box = document.getElementById("messages");
     if (!box) { return; }
     var wrap = document.createElement("div");
@@ -10208,7 +10223,12 @@ function lhWbInit() {
     // appended a second time. msgEls is reset whenever the list is rebuilt
     // (openChat / DM open), so this only skips true duplicates.
     // (2026-11-25, suggestion #14)
-    if (msgEls[pushId]) { return; }
+    if (msgEls[pushId]) {
+      var _bw = msgEls[pushId].wrap;
+      var _bb = document.getElementById("messages");
+      if (_bw && _bb && _bw.parentNode === _bb) { return; }
+      delete msgEls[pushId];
+    }
     // cleared DM: messages from before the clear stay hidden (2026-12-16)
     if (currentDmClearedAt && m && m.ts && m.ts <= currentDmClearedAt &&
         (currentRefPath || "").indexOf("dms/") === 0) { return; }
@@ -10451,6 +10471,19 @@ function lhWbInit() {
     if (chatNearBottom) { box.scrollTop = box.scrollHeight; }
   }
 
+  setInterval(function () {
+    if (!messagesRef || !currentRefPath) { return; }
+    var box = document.getElementById("messages");
+    if (!box) { return; }
+    var keys = Object.keys(msgEls);
+    if (!keys.length) { return; }
+    var missing = 0;
+    for (var i = 0; i < keys.length; i++) {
+      var w = msgEls[keys[i]] && msgEls[keys[i]].wrap;
+      if (!w || w.parentNode !== box) { missing++; }
+    }
+    if (missing) { refreshChatGating(); }
+  }, 5000);
   function refreshChatGating() {
     var box = document.getElementById("messages");
     if (!box || !messagesRef) { return; }
