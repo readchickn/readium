@@ -1,0 +1,18 @@
+name: tmp-replace-81
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cp index-countdown47.html index.html
+          rm index-countdown47.html
+          rm .github/workflows/tmp-replace-80.yml
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "main: batch1 bugs"
+          git push
