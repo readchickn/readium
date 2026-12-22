@@ -8,10 +8,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          cp index-countdown19.html index.html
-          rm index-countdown19.html
+          cp index-countdown20.html index.html
+          rm index-countdown20.html
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html index-countdown19.html
+          git add index.html index-countdown20.html
           git commit -m "main: docs + pinterest + january launch build"
           git push
