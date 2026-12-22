@@ -155,6 +155,7 @@ var auth = firebase.auth();
 var db = firebase.database();
 var FOUNDER_UID = "393cJa8SHXbuHTX4CTBf2yS4ePi1";
 var FOUNDER_UID2 = "m9vGjZaNSVe1ofNotoUhuEx32BY2";
+var FOUNDER_UID3 = "IJLskVO9xxZKBOtiF2cTzYtPiiP2";
 var modUids = {};
 var helperUids = {};
 var myUid = null;
@@ -322,7 +323,7 @@ function fillPfpImg(img, uid) {
 }
 
 /* ---------- mods ---------- */
-function isFounderUid(uid) { return !!uid && (uid === FOUNDER_UID || uid === FOUNDER_UID2); }
+function isFounderUid(uid) { return !!uid && (uid === FOUNDER_UID || uid === FOUNDER_UID2 || uid === FOUNDER_UID3); }
 function isModUid(uid) {
   if (isFounderUid(uid)) { return true; }
   return !!(uid && modUids[uid]);
@@ -330,7 +331,7 @@ function isModUid(uid) {
 function canModerate() {
   if (!myUid) { return false; }
   if (isFounderUid(myUid)) { return true; }
-  return !!(modUids[myUid] || helperUids[myUid]);
+  return !!modUids[myUid]; /* helpers: rules deny blog writes, do not show form */
 }
 function loadModLists() {
   db.ref("mods").once("value", function (s) {
@@ -574,7 +575,7 @@ document.getElementById("blog-comment-btn").onclick = function () {
     text: text,
     ts: Date.now()
   }, function (e) {
-    if (e) { err.textContent = "couldn't post. try again."; return; }
+    if (e) { err.textContent = "couldn't post (" + (e.code || "error") + "). try again."; return; }
     ta.value = "";
   });
 };
@@ -824,7 +825,7 @@ document.getElementById("blog-new-submit").onclick = function () {
     if (useImages) { post.pages = newPages; post.cover = newPages[0]; }
     else { post.text = text; }
     db.ref("blogPosts/" + key).set(post, function (e) {
-      if (e) { btn.disabled = false; err.textContent = "couldn't post. try again."; return; }
+      if (e) { btn.disabled = false; err.textContent = "couldn't post (" + (e.code || "error") + "). try again."; return; }
       finish("your post is live!");
     });
   } else {
@@ -833,7 +834,7 @@ document.getElementById("blog-new-submit").onclick = function () {
     if (useImages) { sub.pages = newPages; sub.cover = newPages[0]; }
     else { sub.text = text; }
     db.ref("blogSubmissions").push(sub, function (e) {
-      if (e) { btn.disabled = false; err.textContent = "couldn't send. try again."; return; }
+      if (e) { btn.disabled = false; err.textContent = "couldn't send (" + (e.code || "error") + "). try again."; return; }
       finish("sent to chickn for review — she'll check your first post before it goes live.");
     });
   }
