@@ -11666,8 +11666,22 @@ function xpWeekKey(d) {
 function bumpXp(path, n) {
   db.ref(path).transaction(function (cur) { return (typeof cur === "number" ? cur : 0) + n; });
 }
+var xpNodeChecked = {}; // uid -> true once xp/<uid> existence verified (2026-12-22 guard)
 function changeXp(uid, n, reason) {
   if (!uid || !n) { return; }
+  if (!xpNodeChecked[uid]) {
+    // A missing xp node used to be treated as 0, silently restarting a
+    // real balance near zero. New accounts have no node AND no xpLog;
+    // an account with log history but no node must not be restarted.
+    db.ref("xp/" + uid).once("value", function (snap) {
+      if (snap.val() && typeof snap.val().xp === "number") { xpNodeChecked[uid] = true; changeXp(uid, n, reason); return; }
+      db.ref("xpLog/" + uid).limitToLast(1).once("value", function (lsnap) {
+        if (lsnap.val()) { try { flashNotice("xp save looks missing - grant held so it does not reset. tell chickn!"); } catch (e) {} return; }
+        xpNodeChecked[uid] = true; changeXp(uid, n, reason);
+      }, function () { /* cannot verify: hold rather than risk a reset */ });
+    }, function () { /* cannot verify: hold rather than risk a reset */ });
+    return;
+  }
   // (2026-12-16) the xp rules cap each write at +1000, so a bigger grant
   // in one write (critter catch at high levels pays 5 + 2*lvl) was
   // silently rejected while the game promised the full amount. Apply
@@ -11682,12 +11696,19 @@ function changeXp(uid, n, reason) {
     var chunk = remaining > 1000 ? 1000 : (remaining < -1000 ? -1000 : remaining);
     remaining -= chunk;
     db.ref("xp/" + uid).transaction(function (cur) {
-      var v = (cur && typeof cur.xp === "number") ? cur.xp : 0;
-      return { xp: Math.max(0, v + chunk) };
-    }, function () { step(); });
-    for (var i = 0; i < paths.length; i++) {
-      if (chunk > 0) { bumpXp(paths[i], chunk); } else { bumpXpDown(paths[i], chunk); }
-    }
+      if (!cur || typeof cur.xp !== "number") {
+        if (chunk < 0) { return; } // abort: cannot spend from a missing node
+        return { xp: chunk }; // verified new account (no node, no log)
+      }
+      return { xp: Math.max(0, cur.xp + chunk) };
+    }, function (err, committed) {
+      if (committed) {
+        for (var i = 0; i < paths.length; i++) {
+          if (chunk > 0) { bumpXp(paths[i], chunk); } else { bumpXpDown(paths[i], chunk); }
+        }
+      }
+      step();
+    });
   })();
   logXp(uid, n, reason);
 }
@@ -16150,10 +16171,48 @@ var GAMBLE_LAST_ROUND = 0; // 60s cooldown between new rounds (super-hard nerf: 
   }
   var critterLastBackup = 0;
   var critterBackupTimer = null;
+  var critterCloudUid = null; // uid whose cloud save has been checked/merged
+  var critterCloudLoading = false;
+  function critterList(v) { return Array.isArray(v) ? v : []; }
+  function critterScore(list) {
+    var s = 0;
+    critterList(list).forEach(function (c) { s += (c && typeof c.lvl === "number" ? c.lvl : 1); });
+    return s;
+  }
+  function critterMergeCloud(v) {
+    // Max-wins merge: union by inst keeping the higher-level copy, the
+    // stronger team stays the team, everything else lands in the box.
+    var cloudTeam = critterList(v.team), cloudBox = critterList(v.box);
+    if (!cloudTeam.length && !cloudBox.length) { return false; }
+    var byInst = {};
+    function add(c) {
+      if (!c || typeof c !== "object") { return; }
+      var k = c.inst || (c.id + "|" + c.name);
+      if (!byInst[k] || (c.lvl || 1) > (byInst[k].lvl || 1)) { byInst[k] = c; }
+    }
+    critterSave.team.forEach(add); critterSave.box.forEach(add);
+    cloudTeam.forEach(add); cloudBox.forEach(add);
+    var teamSrc = critterScore(cloudTeam) > critterScore(critterSave.team) ? cloudTeam : critterSave.team;
+    var team = [], seen = {};
+    teamSrc.forEach(function (c) {
+      var k = c.inst || (c.id + "|" + c.name);
+      if (byInst[k] && !seen[k]) { team.push(byInst[k]); seen[k] = 1; }
+    });
+    var box = [];
+    for (var k2 in byInst) { if (!seen[k2]) { box.push(byInst[k2]); } }
+    var changed = critterScore(team) !== critterScore(critterSave.team) ||
+      box.length !== critterSave.box.length || team.length !== critterSave.team.length;
+    critterSave.team = team; critterSave.box = box;
+    if (typeof v.traps === "number" && v.traps > critterSave.traps) { critterSave.traps = v.traps; changed = true; }
+    return changed;
+  }
   // cloud backup: the kindle browser wipes localStorage sometimes, so keep a copy in firebase too
   function critterBackup() {
     try {
       if (!auth.currentUser) { return; }
+      // Never overwrite cloud before this uid's cloud save was checked:
+      // a fresh starter after a local wipe used to clobber the real save.
+      if (critterCloudUid !== auth.currentUser.uid) { critterRestore(); return; }
       var now = Date.now();
       if (now - critterLastBackup < 30000) {
         if (!critterBackupTimer) {
@@ -16175,19 +16234,28 @@ var GAMBLE_LAST_ROUND = 0; // 60s cooldown between new rounds (super-hard nerf: 
   function critterRestore() {
     try {
       if (!auth.currentUser) { return; }
-      // only restore if the local save looks wiped (no team and no collection)
-      if (critterSave.team.length || critterSave.box.length) { return; }
-      db.ref("userCritter/" + auth.currentUser.uid).once("value", function (snap) {
+      var uid = auth.currentUser.uid;
+      if (critterCloudUid === uid || critterCloudLoading) { return; }
+      critterCloudLoading = true;
+      db.ref("userCritter/" + uid).once("value", function (snap) {
+        critterCloudLoading = false;
+        if (!auth.currentUser || auth.currentUser.uid !== uid) { return; } // account switched mid-load
+        critterCloudUid = uid;
         var v = snap.val();
-        if (!v || (!v.team && !v.box)) { return; }
-        if (critterSave.team.length || critterSave.box.length) { return; }
-        critterSave.team = Array.isArray(v.team) ? v.team : [];
-        critterSave.box = Array.isArray(v.box) ? v.box : [];
-        if (typeof v.traps === "number") { critterSave.traps = v.traps; }
+        var changed = v ? critterMergeCloud(v) : false;
         critterStore();
-        if (!critterBattle) { critterRender(); flashNotice("save restored from cloud!"); }
+        if (!critterBattle) {
+          critterRender();
+          if (changed) { flashNotice("save restored from cloud!"); }
+        }
+        critterBackup(); // push merged max back up
+      }, function () {
+        critterCloudLoading = false;
+        // Read failed: stay unchecked so backup remains blocked and a
+        // fresh local save cannot clobber cloud. Next enter retries.
+        if (!critterBattle) { critterRender(); }
       });
-    } catch (e) {}
+    } catch (e) { critterCloudLoading = false; }
   }
   function critterById(id) {
     for (var i = 0; i < CRITTERS.length; i++) { if (CRITTERS[i].id === id) { return CRITTERS[i]; } }
@@ -17878,7 +17946,15 @@ function alcRenderRecipes() {
     var box = document.getElementById("critter-main");
     box.innerHTML = "";
     if (critterBattle) { return critterRenderBattle(box); }
-    // starter choice if no team
+    // starter choice if no team (wait for cloud check first: picking a
+    // starter before restore landed used to overwrite the cloud save)
+    if (!critterSave.team.length && auth.currentUser && critterCloudUid !== auth.currentUser.uid) {
+      var lh = document.createElement("h2");
+      lh.textContent = "loading your save...";
+      box.appendChild(lh);
+      critterRestore();
+      return;
+    }
     if (!critterSave.team.length) {
       var h = document.createElement("h2");
       h.textContent = "pick your starter!";
