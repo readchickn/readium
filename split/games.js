@@ -1665,7 +1665,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
     // light bg for red suits, dark bg for black suits
     var bg = card.up ? (red ? "#fffdf5" : "#2b2b2b") : "#5577aa";
     var fg = card.up ? (red ? "#cc0000" : "#f5f5f5") : "#fff";
-    d.style.cssText = "width:52px;height:70px;border:2px solid #111;border-radius:8px;background:" + bg +
+    d.style.cssText = "width:68px;height:94px;border:2px solid #111;border-radius:8px;background:" + bg +
       ";color:" + fg + ";font-weight:bold;position:relative;" +
       (selected ? "outline:3px solid #ff8800;" : "") + "cursor:pointer;flex:none;" +
       "box-shadow:1px 1px 2px rgba(0,0,0,0.3);overflow:hidden;";
@@ -1674,17 +1674,17 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
       var suit = SOL_SUITS[card.s];
       // top-left corner
       var tl = document.createElement("div");
-      tl.style.cssText = "position:absolute;top:2px;left:4px;font-size:13px;line-height:1.1;text-align:center;";
+      tl.style.cssText = "position:absolute;top:2px;left:5px;font-size:15px;line-height:1.1;text-align:center;";
       tl.innerHTML = rank + "<br>" + suit;
       d.appendChild(tl);
       // center pip
       var cp = document.createElement("div");
-      cp.style.cssText = "position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:26px;";
+      cp.style.cssText = "position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:34px;";
       cp.textContent = suit;
       d.appendChild(cp);
       // bottom-right corner (rotated)
       var br = document.createElement("div");
-      br.style.cssText = "position:absolute;bottom:2px;right:4px;font-size:13px;line-height:1.1;text-align:center;transform:rotate(180deg);";
+      br.style.cssText = "position:absolute;bottom:2px;right:5px;font-size:15px;line-height:1.1;text-align:center;transform:rotate(180deg);";
       br.innerHTML = rank + "<br>" + suit;
       d.appendChild(br);
     } else {
@@ -1704,7 +1704,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
     top.innerHTML = "";
     // stock
     var st = document.createElement("div");
-    st.style.cssText = "width:52px;height:70px;border:2px dashed #555;text-align:center;line-height:70px;font-size:16px;cursor:pointer;flex:none;";
+    st.style.cssText = "width:68px;height:94px;border:2px dashed #555;border-radius:8px;text-align:center;line-height:94px;font-size:18px;cursor:pointer;flex:none;box-sizing:border-box;";
     st.textContent = solStock.length ? ("" + solStock.length) : "↻";
     st.style.background = solStock.length ? "#5577aa" : "#eee";
     st.style.color = solStock.length ? "#fff" : "#111";
@@ -1712,7 +1712,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
     top.appendChild(st);
     // waste
     var w = document.createElement("div");
-    w.style.cssText = "width:52px;height:70px;flex:none;";
+    w.style.cssText = "width:68px;height:94px;flex:none;";
     if (solWaste.length) {
       var wc = solWaste[solWaste.length - 1];
       w.appendChild(solCardDiv(wc, solSel && solSel.pk === "w", "w", 0, solWaste.length - 1));
@@ -1721,19 +1721,19 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
     }
     top.appendChild(w);
     var sp = document.createElement("div");
-    sp.style.cssText = "width:20px;flex:none;";
+    sp.style.cssText = "width:56px;flex:none;";
     top.appendChild(sp);
     // foundations
     for (var f = 0; f < 4; f++) {
       (function (fi) {
         var fd = document.createElement("div");
-        fd.style.cssText = "width:52px;height:70px;flex:none;";
+        fd.style.cssText = "width:68px;height:94px;flex:none;";
         if (solFound[fi].length) {
           var fc = solFound[fi][solFound[fi].length - 1];
           fd.appendChild(solCardDiv(fc, solSel && solSel.pk === "f" && solSel.pi === fi, "f", fi, solFound[fi].length - 1));
         } else {
           fd.style.border = "2px dashed #555";
-          fd.style.textAlign = "center"; fd.style.lineHeight = "70px"; fd.style.fontSize = "20px";
+          fd.style.textAlign = "center"; fd.style.lineHeight = "94px"; fd.style.fontSize = "24px"; fd.style.borderRadius = "8px"; fd.style.boxSizing = "border-box";
           fd.textContent = "A";
           fd.style.cursor = "pointer";
           fd.onclick = function () { solTap("f", fi, -1); };
@@ -1747,18 +1747,18 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
     for (var p = 0; p < 7; p++) {
       (function (pi) {
         var col = document.createElement("div");
-        col.style.cssText = "flex:none;width:56px;min-height:70px;";
+        col.style.cssText = "flex:none;width:68px;min-height:94px;";
         var pile = solTab[pi];
         if (!pile.length) {
           var emp = document.createElement("div");
-          emp.style.cssText = "width:52px;height:70px;border:2px dashed #555;cursor:pointer;";
+          emp.style.cssText = "width:68px;height:94px;border:2px dashed #555;border-radius:8px;cursor:pointer;box-sizing:border-box;";
           emp.onclick = function () { solTap("t", pi, -1); };
           col.appendChild(emp);
         }
         for (var ci = 0; ci < pile.length; ci++) {
           (function (cj) {
             var cd = solCardDiv(pile[cj], solSel && solSel.pk === "t" && solSel.pi === pi && solSel.ci <= cj, "t", pi, cj);
-            if (cj > 0) { cd.style.marginTop = pile[cj - 1].up ? "-48px" : "-58px"; }
+            if (cj > 0) { cd.style.marginTop = pile[cj - 1].up ? "-64px" : "-80px"; }
             col.appendChild(cd);
           })(ci);
         }
