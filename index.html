@@ -81,7 +81,7 @@
 <div id="apps-screen" class="hidden">
   <p class="eyebrow apps-eyebrow">all apps</p>
   <h1>all apps</h1>
-  <div id="apps-grid"><button id="apps-suggest-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9998;</span>suggestions</button><button id="apps-store-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9733;</span>store</button><button id="apps-pet-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9825;</span>my pet</button><button id="apps-board-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9813;</span>leaderboard</button><button id="apps-poll-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9638;</span>polls <span id="poll-dot2" class="dot hidden"></span></button><button id="apps-log-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9776;</span>changelog</button><button id="apps-settings-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9670;</span>settings</button><button id="apps-chatbot-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10022;</span>assistant</button><button id="apps-muse-btn" class="secondary hidden"><span class="app-ico" aria-hidden="true">&#9790;</span>muse</button><button id="apps-mhapply-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10010;</span>apply to be a mod!</button><button id="apps-poxel-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9632;</span>poxel</button><button id="apps-lifehub-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9728;</span>lifestyle</button><button id="apps-pinterest-btn" class="secondary"><span class="app-ico" aria-hidden="true">P</span>pinterest</button><button id="apps-docs-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9636;</span>docs</button><button id="apps-flip-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9635;</span>flipbook</button><button id="apps-fullscreen-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#8599;</span>full screen</button><button id="apps-donate-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9829;</span>support readium</button><button id="apps-blog-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9645;</span>chickn's blog</button><button id="apps-jan-btn" class="secondary hidden" onclick="enterJan()"><span class="app-ico"><img id="jan-apps-ico" alt="january event star" style="width:30px;height:30px;vertical-align:middle;"></span>january event</button></div><button id="apps-back-btn" class="secondary">back</button>
+  <div id="apps-grid"><button id="apps-suggest-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9998;</span>suggestions</button><button id="apps-store-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9733;</span>store</button><button id="apps-pet-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9825;</span>my pet</button><button id="apps-board-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9813;</span>leaderboard</button><button id="apps-poll-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9638;</span>polls <span id="poll-dot2" class="dot hidden"></span></button><button id="apps-log-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9776;</span>changelog</button><button id="apps-settings-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9670;</span>settings</button><button id="apps-chatbot-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10022;</span>assistant</button><button id="apps-muse-btn" class="secondary hidden"><span class="app-ico" aria-hidden="true">&#9790;</span>muse</button><button id="apps-mhapply-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10010;</span>apply to be a mod!</button><button id="apps-poxel-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9632;</span>poxel</button><button id="apps-lifehub-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9728;</span>lifestyle</button><button id="apps-pinterest-btn" class="secondary"><span class="app-ico" aria-hidden="true">P</span>pinterest</button><button id="apps-docs-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9636;</span>docs</button><button id="apps-ai-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10022;</span>ai assistant</button><button id="apps-flip-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9635;</span>flipbook</button><button id="apps-fullscreen-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#8599;</span>full screen</button><button id="apps-donate-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9829;</span>support readium</button><button id="apps-blog-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9645;</span>chickn's blog</button><button id="apps-jan-btn" class="secondary hidden" onclick="enterJan()"><span class="app-ico"><img id="jan-apps-ico" alt="january event star" style="width:30px;height:30px;vertical-align:middle;"></span>january event</button></div><button id="apps-back-btn" class="secondary">back</button>
   <button id="kindle-sites-btn" class="secondary">kindle sites</button>
   <div id="kindle-sites-wrap" style="display:none">
   <p style="font-size:16px">other spots made for kindle browsers:</p>
@@ -1264,6 +1264,23 @@
       <div id="pin-widget-box"></div>
     </div>
   </div>
+  </div>
+</div>
+
+<!-- AI ASSISTANT -->
+<div id="ai-screen" class="hidden">
+  <h1>ai assistant</h1>
+  <div class="doc-row"><button id="ai-back-btn" class="doc-btn doc-btn2">&larr; back</button><button id="ai-clear-btn" class="doc-btn doc-btn2">clear chat</button></div>
+  <p id="ai-msg"></p>
+  <div id="ai-soon" class="doc-panel">
+    <p class="doc-note"><b>ai assistant coming soon</b> &#10022;</p>
+    <p class="doc-note">we are setting it up — check back soon!</p>
+  </div>
+  <div id="ai-main" style="display:none">
+    <div id="ai-history" style="max-height:420px;overflow-y:auto;margin:8px 0;"></div>
+    <input id="ai-input" class="doc-input" type="text" maxlength="1000" placeholder="ask something...">
+    <div class="doc-row"><button id="ai-send-btn" class="doc-btn">send</button></div>
+    <p class="doc-note">messages go to an ai service to get a reply. do not share passwords or private info.</p>
   </div>
 </div>
 
@@ -2896,7 +2913,7 @@
     return u ? (u.displayName || "Reader") : "Reader";
   }
   function showScreen(id) {
-    var screens = ["home-screen", "msgs-screen", "mentions-screen", "hood-screen", "suggest-screen", "store-screen", "board-screen", "create-screen", "join-screen", "dm-screen", "dash-screen", "profile-screen", "settings-screen", "pfp-screen", "chat-screen", "games-screen", "gamemenu-screen", "life-screen", "trail-screen", "ttt-screen", "c4-screen", "chess-screen", "pic-screen", "gol-screen", "sol-screen", "log-screen", "poll-screen", "apps-screen", "muse-screen", "mhapply-screen", "chatbot-screen", "critter-screen", "critter-pvp-screen", "alc-screen", "gamble-screen", "gametitle-screen", "event-screen", "feast-screen", "dec-screen", "jan-screen", "donate-screen", "poxel-screen", "lifehub-screen", "pinterest-screen", "docs-screen", "cookie-screen", "flipbook-screen", "snake-screen", "starfall-screen", "2048-screen", "pet-screen", "pet-room-screen", "outbreak-screen", "fishing-screen", "wyr-screen", "countdown-screen"];
+    var screens = ["home-screen", "msgs-screen", "mentions-screen", "hood-screen", "suggest-screen", "store-screen", "board-screen", "create-screen", "join-screen", "dm-screen", "dash-screen", "profile-screen", "settings-screen", "pfp-screen", "chat-screen", "games-screen", "gamemenu-screen", "life-screen", "trail-screen", "ttt-screen", "c4-screen", "chess-screen", "pic-screen", "gol-screen", "sol-screen", "log-screen", "poll-screen", "apps-screen", "muse-screen", "mhapply-screen", "chatbot-screen", "critter-screen", "critter-pvp-screen", "alc-screen", "gamble-screen", "gametitle-screen", "event-screen", "feast-screen", "dec-screen", "jan-screen", "donate-screen", "poxel-screen", "lifehub-screen", "pinterest-screen", "docs-screen", "ai-screen", "cookie-screen", "flipbook-screen", "snake-screen", "starfall-screen", "2048-screen", "pet-screen", "pet-room-screen", "outbreak-screen", "fishing-screen", "wyr-screen", "countdown-screen"];
     for (var i = 0; i < screens.length; i++) {
       var el = document.getElementById(screens[i]);
       if (el) { var __fx = (screens[i] === "jan-screen" || screens[i] === "countdown-screen") ? "janfx-root" : ""; el.className = (screens[i] === id) ? __fx : (__fx ? __fx + " hidden" : "hidden"); }
@@ -9132,6 +9149,10 @@ function lhWbInit() {
     showScreen("docs-screen"); splitMsg("doc-msg", "loading docs...");
     loadSplit("docs.js", function () { enterDocs(); });
   }
+  function enterAi() {
+    showScreen("ai-screen"); splitMsg("ai-msg", "loading...");
+    loadSplit("ai.js", function () { enterAi(); });
+  }
   function enterPinterest() {
     showScreen("pinterest-screen"); splitMsg("pin-app-msg", "loading pinterest...");
     loadSplit("pin.js", function () { enterPinterest(); });
@@ -9171,6 +9192,8 @@ function lhWbInit() {
     if (b1) { b1.onclick = function () { enterDocs(); }; }
     var b2 = document.getElementById("apps-pinterest-btn");
     if (b2) { b2.onclick = function () { enterPinterest(); }; }
+    var b3 = document.getElementById("apps-ai-btn");
+    if (b3) { b3.onclick = function () { enterAi(); }; }
     /* pinterest oauth return (?code=&state=): load pin.js so its
        pinHandleCallback() runs, same as before the split */
     var q = window.location.search || "";
