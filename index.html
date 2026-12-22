@@ -3878,7 +3878,7 @@
     box.innerHTML = "";
     var pins = getPinnedApps();
     PINNABLE_APPS.forEach(function (app) {
-      if ((app.id === "jan" || app.id === "beta-jan") && typeof evtPhase === "function" && evtPhase() !== "jan" && !(typeof JAN_TEST !== "undefined" && JAN_TEST && EVT_SIM === null)) { return; }
+      if ((app.id === "jan" || app.id === "beta-jan") && !(typeof evtPhase === "function" && evtPhase() === "jan")) { return; }
       var row = document.createElement("div");
       row.style.cssText = "margin:8px 0;";
       var btn = document.createElement("button");
@@ -3898,7 +3898,7 @@
     box.innerHTML = "";
     var pins = getPinnedApps();
     pins.forEach(function (aid) {
-      if ((aid === "jan" || aid === "beta-jan") && typeof evtPhase === "function" && evtPhase() !== "jan" && !(typeof JAN_TEST !== "undefined" && JAN_TEST && EVT_SIM === null)) { return; }
+      if ((aid === "jan" || aid === "beta-jan") && !(typeof evtPhase === "function" && evtPhase() === "jan")) { return; }
       var app = null;
       for (var i = 0; i < PINNABLE_APPS.length; i++) {
         if (PINNABLE_APPS[i].id === aid) { app = PINNABLE_APPS[i]; break; }
