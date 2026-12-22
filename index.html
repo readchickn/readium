@@ -2268,6 +2268,9 @@
   var dmReqFirst = true;
   var dmConvosRef = null;
   var dmMsgWatch = {};
+  var dmPopupPrimed = false;
+  var dmPopupLastAt = {};
+  var dmPopupShown = {};
   var dmUnread = {};
   var DM_EYE_SRC = "split/art-8d7abf6f4b.png"; // one "seen" eye (arch + dot), drawn to match Mia's image (DM eyeballs, 2026-11-30)
   var dmSeenRef = null;
@@ -4821,6 +4824,30 @@
       setDmDot(has);
     });
   }
+  /* popup for any incoming DM (2026-12-21): sender + preview, tap opens */
+  function dmPopup(dmId, otherUid, name, at) {
+    var uid = myUid();
+    if (!uid || !dmId || !otherUid || otherUid === uid) { return; }
+    if (myBlocks[otherUid]) { return; }
+    if (currentRefPath === "dms/" + dmId + "/messages") { return; }
+    var key = dmId + "@" + (at || 0);
+    if (dmPopupShown[key]) { return; }
+    dmPopupShown[key] = 1;
+    db.ref("dms/" + dmId + "/messages").limitToLast(1).once("value", function (s) {
+      var vv = s.val() || {};
+      var ks = Object.keys(vv);
+      var m = ks.length ? (vv[ks[ks.length - 1]] || {}) : {};
+      if (m.uid && m.uid === uid) { return; }
+      if (currentRefPath === "dms/" + dmId + "/messages") { return; }
+      var txt = String(m.text || "tap to open");
+      if (txt.length > 80) { txt = txt.substring(0, 80) + "..."; }
+      notify("new DM from " + (m.name || name || "someone"), txt,
+        function () { openDm(dmId, name || m.name || "someone"); });
+    }, function () {
+      notify("new DM from " + (name || "someone"), "tap to open",
+        function () { openDm(dmId, name || "someone"); });
+    });
+  }
   /* global watcher: new DM messages in existing convos, wherever you are */
   function watchDmMessages() {
     var uid = myUid();
@@ -4840,6 +4867,18 @@
       dmMsgHas = Object.keys(newSet).length > 0;
       updateMsgsDot();
       docDmCheckPending(data);
+      for (var di = 0; di < others.length; di++) {
+        var dc = data[others[di]] || {};
+        if (!dc.dmId) { continue; }
+        var prevAt = dmPopupLastAt[dc.dmId] || 0;
+        if ((dc.lastAt || 0) > prevAt) {
+          dmPopupLastAt[dc.dmId] = dc.lastAt || 0;
+          if (dmPopupPrimed && dc.lastFrom && dc.lastFrom !== uid) {
+            dmPopup(dc.dmId, others[di], dc.name || "someone", dc.lastAt || 0);
+          }
+        }
+      }
+      dmPopupPrimed = true;
       for (var i = 0; i < others.length; i++) {
         (function (otherUid) {
           var c = data[otherUid] || {};
@@ -4867,9 +4906,7 @@
             if (!m.uid || m.uid === uid) { return; }
             if (myBlocks[m.uid]) { return; }
             if (currentRefPath === "dms/" + dmId + "/messages") { return; }
-            var txt = String(m.text || "");
-            if (txt.length > 60) { txt = txt.substring(0, 60) + "..."; }
-            notify("new DM from " + (m.name || w.name), txt, function () { openDm(dmId, w.name); });
+            dmPopup(dmId, m.uid, m.name || w.name, m.ts || Date.now());
             dmUnread[dmId] = true;
             unreadDmSet[dmId] = 1;
             dmMsgHas = true;
@@ -21377,6 +21414,7 @@ function alcRenderRecipes() {
         if (dmMsgWatch[wid] && dmMsgWatch[wid].ref) { dmMsgWatch[wid].ref.off(); }
       }
       dmMsgWatch = {};
+      dmPopupPrimed = false; dmPopupLastAt = {}; dmPopupShown = {};
       dmReqSeen = {};
       mentionSeen = {};
       missedRunning = false;
