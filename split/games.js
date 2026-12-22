@@ -1605,19 +1605,27 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
   document.getElementById("gol-back-btn").onclick = function () { golPause(); enterGames(); };
   document.getElementById("gol-canvas").onclick = function (e) {
     var r = this.getBoundingClientRect();
-    var x = Math.floor(((e.clientX || 0) - r.left) / golCell);
-    var y = Math.floor(((e.clientY || 0) - r.top) / golCell);
+    var x = Math.floor(((e.clientX || 0) - r.left) * (r.width ? this.width / r.width : 1) / golCell);
+    var y = Math.floor(((e.clientY || 0) - r.top) * (r.height ? this.height / r.height : 1) / golCell);
     if (x < 0 || y < 0 || x >= golCols || y >= golRows) { return; }
-    if (golStamp) { golStampAt(x, y, golStamp); golStamp = null; }
+    if (golStamp) { golStampAt(x, y, golStamp); golStamp = null; golStampSel(); }
     else { golGrid[y][x] = golGrid[y][x] ? 0 : 1; golRender(); }
   };
+  function golStampSel() {
+    var btns = document.getElementsByClassName("gol-stamp");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].className = "mini secondary gol-stamp" +
+        (golStamp && btns[i].getAttribute("data-p") === golStamp ? " sel" : "");
+    }
+  }
   (function () {
     var btns = document.getElementsByClassName("gol-stamp");
     for (var i = 0; i < btns.length; i++) {
       (function (b) {
         b.onclick = function () {
-          golStamp = b.getAttribute("data-p");
-          flashNotice("tap the grid to place the " + golStamp);
+          golStamp = (golStamp === b.getAttribute("data-p")) ? null : b.getAttribute("data-p");
+          golStampSel();
+          if (golStamp) { flashNotice("tap the grid to place the " + golStamp); }
         };
       })(btns[i]);
     }
