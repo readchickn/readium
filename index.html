@@ -3403,7 +3403,7 @@
   var petNames = { cat: "cat", dog: "dog", frog: "frog", penguin: "penguin", dragon: "dragon" };
   function petTagFor(pet) {
     // pets re-enabled 2026-11-23 (Tiny Pets art) - shows next to the owner's name
-    if (!pet || !PET_ART[pet]) { return null; }
+    if (!pet || typeof PET_ART === "undefined" || !PET_ART[pet]) { return null; }
     var img = document.createElement("img");
     img.src = PET_ART[pet].idle;
     img.alt = petNames[pet] || pet;
@@ -9960,7 +9960,7 @@ function lhWbInit() {
       messagesQuery = messagesRef.limitToLast(50);
       messagesQuery.on("child_added", function (s2) {
         var mv = s2.val() || {};
-        renderMessage(s2.key, mv);
+        try { renderMessage(s2.key, mv); } catch (e) { try { renderMessageFallback(s2.key, mv); } catch (e2) {} }
         if (isDmChat && mv.uid && mv.uid !== myUid() && mv.ts && mv.ts > dmOpenedAt) {
           markDmRead(refPath.split("/")[1]); markDmSeen(refPath.split("/")[1]);
         }
@@ -10016,7 +10016,7 @@ function lhWbInit() {
         var v = snap.val() || {};
         var uids = Object.keys(v);
         for (var i = 0; i < uids.length; i++) {
-          if (v[uids[i]].name) { usersByName[String(v[uids[i]].name).toLowerCase()] = { uid: uids[i], rec: v[uids[i]] }; }
+          if (v[uids[i]].name) { var _k = String(v[uids[i]].name).toLowerCase(); var _old = usersByName[_k]; if (!_old || (!_old.rec.pet && !_old.rec.pfp) || (v[uids[i]].pet || v[uids[i]].pfp)) { usersByName[_k] = { uid: uids[i], rec: v[uids[i]] }; } }
         }
         usersByNameLoaded = true;
         attachChatListeners();
@@ -10177,6 +10177,31 @@ function lhWbInit() {
     return div;
   }
 
+
+  /* plain-text fallback: one bad message must never vanish or kill the
+     listener for the rest (2026-12-21 DM breakage) */
+  function renderMessageFallback(pushId, m) {
+    if (!m || msgEls[pushId]) { return; }
+    var box = document.getElementById("messages");
+    if (!box) { return; }
+    var wrap = document.createElement("div");
+    wrap.className = "msg";
+    if (m.uid && auth.currentUser && m.uid === auth.currentUser.uid) { wrap.className = "msg own"; }
+    var head = document.createElement("div");
+    head.className = "msg-head";
+    var ns = document.createElement("span");
+    ns.className = "name";
+    ns.textContent = m.name || "Reader";
+    head.appendChild(ns);
+    wrap.appendChild(head);
+    var bodyDiv = document.createElement("div");
+    bodyDiv.className = "msg-body";
+    bodyDiv.textContent = m.text || "";
+    wrap.appendChild(bodyDiv);
+    box.appendChild(wrap);
+    msgEls[pushId] = { reactionsDiv: document.createElement("div"), bodyDiv: bodyDiv, tsSpan: null, wrap: wrap, msg: m };
+    if (chatNearBottom) { box.scrollTop = box.scrollHeight; }
+  }
   function renderMessage(pushId, m) {
     // dedup: child_added can re-fire for the same message after a reconnect
     // or a listener re-attach, and without this guard the old message gets
@@ -10437,7 +10462,7 @@ function lhWbInit() {
     if (!saved.length) { return; }
     box.innerHTML = "";
     msgEls = {};
-    for (var j = 0; j < saved.length; j++) { renderMessage(saved[j][0], saved[j][1]); }
+    for (var j = 0; j < saved.length; j++) { try { renderMessage(saved[j][0], saved[j][1]); } catch (e) { try { renderMessageFallback(saved[j][0], saved[j][1]); } catch (e2) {} } }
   }
   function updateReactions(pushId, reactions) {
     var rec = msgEls[pushId];
@@ -19969,8 +19994,8 @@ function alcRenderRecipes() {
     });
   }
   function teamTagForUid(uid) {
-    var t = uid && eventTeamsCache[uid];
-    if (!t || !EVENT_TEAM_LOGOS[t]) { return null; }
+    var t = uid && typeof eventTeamsCache !== "undefined" && eventTeamsCache[uid];
+    if (!t || typeof EVENT_TEAM_LOGOS === "undefined" || !EVENT_TEAM_LOGOS[t]) { return null; }
     var im = document.createElement("img");
     im.className = "team-tag";
     im.src = EVENT_TEAM_LOGOS[t];
