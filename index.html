@@ -6232,7 +6232,7 @@
         var viewBtn = document.createElement("button");
         viewBtn.className = "mini secondary";
         viewBtn.textContent = "view DM";
-        viewBtn.onclick = function () { viewReportedDm(r.dmId); };
+        viewBtn.onclick = function () { viewReportedDm(r); };
         btnRow.appendChild(viewBtn);
         var delBtn = document.createElement("button");
         delBtn.className = "mini secondary";
@@ -6250,24 +6250,34 @@
       })(keys[i]);
     }
   }
-  function viewReportedDm(dmId) {
-    if (!dmId) { return; }
+  function viewReportedDm(r) {
+    var dmId = (r && r.dmId) || "";
+    if (!dmId && r && r.reporter && r.reportedUid) {
+      var ids = [r.reporter, r.reportedUid].sort();
+      dmId = ids[0] + "_" + ids[1];
+    }
+    var old = document.getElementById("dm-view-overlay");
+    if (old && old.parentNode) { old.parentNode.removeChild(old); }
+    var ov = document.createElement("div");
+    ov.id = "dm-view-overlay";
+    ov.style.cssText = "position:fixed;left:5%;top:5%;width:90%;height:80%;overflow:auto;background:#fff;color:#111;border:2px solid #333;padding:10px;z-index:9999;";
+    var h = document.createElement("h2");
+    h.textContent = "reported DM (read-only)";
+    ov.appendChild(h);
+    var close = document.createElement("button");
+    close.textContent = "close";
+    close.onclick = function () { if (ov.parentNode) { ov.parentNode.removeChild(ov); } };
+    ov.appendChild(close);
+    var body = document.createElement("div");
+    body.innerHTML = "<p>loading DM...</p>";
+    ov.appendChild(body);
+    document.body.appendChild(ov);
+    if (!dmId) { body.innerHTML = "<p>this report has no DM id saved.</p>"; return; }
     db.ref("dms/" + dmId + "/messages").limitToLast(50).once("value", function (snap) {
       var msgs = snap.val() || {};
       var keys = Object.keys(msgs).sort();
-      var old = document.getElementById("dm-view-overlay");
-      if (old && old.parentNode) { old.parentNode.removeChild(old); }
-      var ov = document.createElement("div");
-      ov.id = "dm-view-overlay";
-      ov.style.cssText = "position:fixed;left:5%;top:5%;width:90%;height:80%;overflow:auto;background:#fff;border:2px solid #333;padding:10px;z-index:9999;";
-      var h = document.createElement("h2");
-      h.textContent = "reported DM (read-only)";
-      ov.appendChild(h);
-      if (!keys.length) {
-        var none = document.createElement("p");
-        none.textContent = "no messages in this DM";
-        ov.appendChild(none);
-      }
+      body.innerHTML = "";
+      if (!keys.length) { body.innerHTML = "<p>no messages in this DM</p>"; }
       for (var i = 0; i < keys.length; i++) {
         var m = msgs[keys[i]] || {};
         var row = document.createElement("div");
@@ -6275,13 +6285,10 @@
         nm.textContent = (m.name || "?") + ": ";
         row.appendChild(nm);
         row.appendChild(renderBody(censor(m.text || "")));
-        ov.appendChild(row);
+        body.appendChild(row);
       }
-      var close = document.createElement("button");
-      close.textContent = "close";
-      close.onclick = function () { if (ov.parentNode) { ov.parentNode.removeChild(ov); } };
-      ov.appendChild(close);
-      document.body.appendChild(ov);
+    }, function () {
+      body.innerHTML = "<p>could not load this DM. mods can only read DMs they are in until the DM-read rules update is published.</p>";
     });
   }
   function loadBans() {
