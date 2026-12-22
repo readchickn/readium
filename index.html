@@ -124,6 +124,89 @@
   #games-screen .tile .g-logo-img { width:100%; height:100%; object-fit:contain; display:block; }
   #gamemenu-screen button, #gametitle-screen .setting-row button { width:auto; }
 </style>
+<style id="games-redo6-style">
+  /* Six-game UI redo (2026-12-22): each game gets its own layout,
+     Kindle-first: big tap targets, cards, no cramped side columns. */
+  /* ---- life sim ---- */
+  #life-screen #life-start,#life-screen #life-stats,#life-screen #life-panel,
+  #life-screen #life-event,#life-screen #life-dead{border:2px solid #111;border-radius:10px;
+    padding:14px;margin:10px 0;background:#fff}
+  #life-screen #life-stats p:first-child{font:700 20px Georgia,serif;margin:0 0 6px}
+  #life-screen .stat{display:flex;align-items:center;gap:10px;margin:7px 0}
+  #life-screen .stat span{width:64px;font:700 13px Arial,sans-serif;text-transform:uppercase}
+  #life-screen .stat .bar{flex:1;height:16px;border:2px solid #111;border-radius:999px;overflow:hidden;background:#eee}
+  #life-screen .stat .fill{height:100%;background:#111}
+  #life-screen #life-age-btn{display:block;width:100%;min-height:64px;font-size:22px !important;
+    border-radius:10px !important;margin:10px 0}
+  #life-screen #life-menu{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  #life-screen #life-menu button{flex:1 1 30%;min-height:54px;border-radius:10px !important;
+    font-size:15px !important;margin:0 !important;padding:10px 4px !important}
+  #life-screen #life-log{max-height:320px;overflow-y:auto}
+  #life-screen #life-log p{border-bottom:1px solid #eee;padding:7px 0;margin:0}
+  #life-screen #life-name-input{width:100%;margin:8px 0}
+  #life-screen #life-start-btn{display:block;width:100%;min-height:56px}
+  /* ---- solitaire: bigger cards, full width ---- */
+  #sol-screen #sol-msg{border:2px solid #ccc;border-radius:10px;padding:10px 14px;min-height:24px;background:#fff}
+  #sol-screen #sol-top,#sol-screen #sol-tab{display:flex;gap:6px;width:100%}
+  #sol-screen #sol-top>div{flex:1 1 0;width:auto !important;height:92px !important}
+  #sol-screen #sol-top>div:nth-child(3){flex:0 0 14px}
+  #sol-screen #sol-tab>div{flex:1 1 0;width:auto !important;min-height:92px !important}
+  #sol-screen #sol-top>div>div,#sol-screen #sol-tab>div>div{width:100% !important;height:92px !important;
+    border-radius:10px !important}
+  #sol-screen #sol-tab>div>div+div{margin-top:-60px !important}
+  #sol-screen #sol-new-btn,#sol-screen #sol-hint-btn,#sol-screen #sol-back-btn{min-height:54px}
+  /* ---- fishing ---- */
+  #fishing-screen #spot-pond,#fishing-screen #spot-river,#fishing-screen #spot-ocean{
+    min-width:30%;min-height:52px;border-radius:999px !important;font-size:16px !important}
+  #fishing-screen #water{border:3px solid #111;border-radius:14px;padding:20px 14px;margin:12px 0;
+    background:repeating-linear-gradient(0deg,#fff 0 26px,#f2f2f2 26px 28px)}
+  #fishing-screen #water-state{font:700 20px Georgia,serif}
+  #fishing-screen #water-fish img{max-height:150px}
+  #fishing-screen #fish-cast,#fishing-screen #fish-reelin,#fishing-screen #fish-reel{
+    display:block;width:100%;min-height:64px;font-size:21px !important;border-radius:12px !important}
+  #fishing-screen #fish-giveup{display:block;width:100%;min-height:50px;margin-top:8px}
+  #fishing-screen #fish-coll-btn,#fishing-screen #fish-mkt-btn,#fishing-screen #fish-upg-btn{
+    min-width:30%;min-height:52px;border-radius:10px !important}
+  #fishing-screen .mkt-row,#fishing-screen .coll-row{border:2px solid #ccc;border-radius:10px;
+    padding:12px;margin:8px 0;background:#fff}
+  /* ---- game of life ---- */
+  #gol-screen #gol-stats{display:inline-block;border:2px solid #111;border-radius:999px;
+    padding:6px 16px;font:700 15px Arial,sans-serif;color:#111 !important}
+  #gol-screen #gol-canvas{width:100%;height:auto;display:block;border:3px solid #111 !important;
+    border-radius:10px;margin:10px 0}
+  #gol-screen #gol-play-btn,#gol-screen #gol-step-btn,#gol-screen #gol-random-btn,
+  #gol-screen #gol-clear-btn{min-width:23%;min-height:56px;border-radius:10px !important}
+  #gol-screen .gol-stamp{min-height:50px;border-radius:999px !important;margin:4px 4px 0 0 !important}
+  #gol-screen .gol-stamp.sel{background:#111 !important;color:#fff !important;border-color:#111 !important}
+  /* ---- critter catch ---- */
+  #critter-screen #critter-main>p:first-child{border:2px solid #111;border-radius:999px;
+    padding:8px 16px;font:700 15px Arial,sans-serif;display:inline-block}
+  #critter-screen #critter-main>button{display:block;width:100%;min-height:60px;margin:8px 0;
+    border-radius:12px !important;font-size:18px !important;text-align:center}
+  #critter-screen #critter-main>div{width:auto !important;margin:8px 0}
+  #critter-screen #critter-main>div>button.mini{min-height:52px;border-radius:10px !important;margin:4px 4px 0 0 !important}
+  #critter-screen .critter-team-row{border:2px solid #ccc;border-radius:10px;padding:12px;background:#fff}
+  #critter-screen #critter-main>div>p{display:block !important;font-size:16px;margin:0 0 8px}
+  #critter-screen #critter-main>div>div{height:18px !important;border:2px solid #111 !important;
+    border-radius:999px;overflow:hidden;background:#eee}
+  #critter-pvp-screen #pvp-main>div{width:auto !important}
+  /* ---- alchemy: stack, elements as a grid (was a cramped side column) ---- */
+  #alc-screen>div{display:block !important}
+  #alc-screen>div>div{width:auto !important;border-left:0 !important;padding-left:0 !important}
+  #alc-screen .alc-box{width:104px !important;height:104px !important;border:3px solid #111 !important;
+    border-radius:14px !important;display:flex;align-items:center;justify-content:center;
+    font:700 17px Georgia,serif;background:#fff;text-align:center;padding:6px}
+  #alc-screen .alc-result{background:#111 !important;color:#fff !important}
+  #alc-screen #alc-mix-btn{min-width:46%;min-height:60px;font-size:20px !important;border-radius:12px !important}
+  #alc-screen #alc-clear-btn{min-width:46%;min-height:60px;border-radius:12px !important}
+  #alc-screen #alc-search{width:100% !important;min-height:52px;font-size:16px !important}
+  #alc-screen #alc-lib{display:flex;flex-wrap:wrap;gap:8px;max-height:none !important;overflow:visible !important}
+  #alc-screen #alc-lib button{flex:1 1 29%;min-height:52px;margin:0 !important;padding:10px 6px !important;
+    border:2px solid #ccc;border-radius:10px;background:#fff;color:#111;
+    font:700 15px Arial,sans-serif;cursor:pointer}
+  #alc-screen #alc-lib button.sel{background:#111;color:#fff;border-color:#111}
+  #alc-screen #alc-recipes{border:2px solid #111 !important;border-radius:10px;padding:14px !important}
+</style>
 </head>
 <body>
 <div id="notif-wrap"></div>
@@ -18118,6 +18201,7 @@ function alcRenderRecipes() {
     box.appendChild(teamH);
     critterSave.team.forEach(function (c, idx) {
       var row = document.createElement("div");
+      row.className = "critter-team-row";
       var p = document.createElement("p");
       p.style.display = "inline";
       p.textContent = c.name + " (" + c.type + ") Lv" + c.lvl + " — HP " + c.hp + "/" + c.maxHp + " ";
