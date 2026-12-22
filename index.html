@@ -11543,11 +11543,16 @@ function lhWbInit() {
   var docShareBusy = false;
   var docDmSending = {};
   function docDmPendingKey(me, inviteeUid) { return "docDmPending_" + me + "_" + inviteeUid; }
-  function docPushDm(dmId, inviteeUid, text, cb) {
+  function docPushDm(dmId, inviteeUid, text, docMeta, cb) {
     var me = myUid();
     if (!me || docDmSending[inviteeUid]) { if (cb) { cb(""); } return; }
     docDmSending[inviteeUid] = 1;
     var msg = { name: displayName(), text: isMod ? text : censor(text), ts: Date.now(), uid: me };
+    if (docMeta && docMeta.docId) {
+      msg.kind = "doc"; msg.docId = docMeta.docId;
+      msg.docTitle = isMod ? docMeta.docTitle : censor(docMeta.docTitle || "");
+      msg.docPreview = isMod ? docMeta.docPreview : censor(docMeta.docPreview || "");
+    }
     db.ref("dms/" + dmId + "/messages").push(msg, function (err) {
       delete docDmSending[inviteeUid];
       if (err) { if (cb) { cb("the doc DM could not send."); } return; }
@@ -11579,17 +11584,22 @@ function lhWbInit() {
         try { localStorage.removeItem(k); } catch (e3) {}
         return;
       }
-      docPushDm(c.dmId, inviteeUid, pending.text, function (status) {
+      docPushDm(c.dmId, inviteeUid, pending.text, pending.docMeta || null, function (status) {
         if (status && status.indexOf("could not") !== -1) {
           try { localStorage.setItem(k, JSON.stringify(pending)); } catch (e4) {}
         }
       });
     });
   }
-  function docShareDm(inviteeUid, name, title, docId, cb) {
+  function docShareDm(inviteeUid, name, title, docId, preview, cb) {
     var me = myUid();
-    var text = displayName() + " sent you a doc! " +
-      String(title || "untitled").substring(0, 380) + " (open docs to edit)";
+    var docTitle = String(title || "untitled").substring(0, 120);
+    var docPreview = String(preview || "").replace(/\s+/g, " ")
+      .replace(/^\s+|\s+$/g, "").substring(0, 120);
+    var text = displayName() + " sent you a doc! " + docTitle +
+      (docPreview ? "\n\u201c" + docPreview + (docPreview.length >= 120 ? "\u2026" : "") + "\u201d" : "") +
+      "\ntap to open: #doc/" + docId;
+    var docMeta = { docId: docId, docTitle: docTitle, docPreview: docPreview };
     if (!me) { cb(""); return; }
     if (inviteeUid === me) { cb("that's you, so no DM needed."); return; }
     if (myBlocks[inviteeUid]) { cb("you blocked " + name + ", so no DM was sent."); return; }
@@ -11598,7 +11608,7 @@ function lhWbInit() {
       db.ref("userDms/" + me + "/" + inviteeUid).once("value", function (csnap) {
         var c = csnap.val() || {};
         if (c.dmId && dmOtherUid(c.dmId) === inviteeUid) {
-          docPushDm(c.dmId, inviteeUid, text, cb);
+          docPushDm(c.dmId, inviteeUid, text, docMeta, cb);
           return;
         }
         /* they already asked to DM us: sharing accepts that request */
@@ -11618,7 +11628,7 @@ function lhWbInit() {
             up["dmRequestsOut/" + inviteeUid + "/" + me] = null;
             db.ref().update(up, function (err) {
               if (err) { cb("the doc DM could not send."); return; }
-              docPushDm(dmId, inviteeUid, text, cb);
+              docPushDm(dmId, inviteeUid, text, docMeta, cb);
             });
             return;
           }
@@ -11626,11 +11636,11 @@ function lhWbInit() {
              itself delivers when they accept (docDmCheckPending) */
           try {
             localStorage.setItem(docDmPendingKey(me, inviteeUid),
-              JSON.stringify({ text: text, docId: docId, at: Date.now() }));
+              JSON.stringify({ text: text, docId: docId, docMeta: docMeta, at: Date.now() }));
           } catch (e) {}
           db.ref("dmRequests/" + inviteeUid + "/" + me).set({
             fromUid: me, fromName: displayName(), at: Date.now(),
-            docTitle: String(title || "untitled").substring(0, 120),
+            docTitle: docTitle, docPreview: docPreview,
             docText: text, docId: docId
           }, function (err) {
             if (!err) {
@@ -11681,7 +11691,7 @@ function lhWbInit() {
           refPath: "docs",
           at: Date.now()
         }, function (nerr) { notifOk = !nerr; shareDone(); });
-        docShareDm(inviteeUid, name, sharedTitle, sharedDocId, function (status) {
+        docShareDm(inviteeUid, name, sharedTitle, sharedDocId, docEl("doc-body").value || "", function (status) {
           dmStatus = status; shareDone();
         });
       });
@@ -13145,6 +13155,34 @@ function lhWbInit() {
     }
     var bodyDiv = renderBody(censor(m.text || ""));
     wrap.appendChild(bodyDiv);
+    (function () {
+      if ((currentRefPath || "").indexOf("dms/") !== 0) { return; }
+      var code = (m.kind === "doc" && m.docId) ? m.docId : "";
+      if (!code) {
+        var mm = /#doc\/([-\w]+)/.exec(m.text || "");
+        if (mm && /sent you a doc/.test(m.text || "")) { code = mm[1]; }
+      }
+      if (!code) { return; }
+      var card = document.createElement("div");
+      card.style.cssText = "border:2px solid #191a17;border-radius:8px;background:#f8f6ee;" +
+        "box-shadow:2px 2px 0 #191a17;padding:10px 12px;margin:6px 0;max-width:420px";
+      var ct = document.createElement("div");
+      ct.style.cssText = "font-family:Georgia,serif;font-weight:bold;font-size:16px";
+      ct.textContent = "\u25a4 " + censor(m.docTitle || "untitled doc");
+      card.appendChild(ct);
+      if (m.docPreview) {
+        var cp = document.createElement("div");
+        cp.style.cssText = "font-size:13px;margin:4px 0 8px";
+        cp.textContent = "\u201c" + censor(m.docPreview) + "\u201d";
+        card.appendChild(cp);
+      }
+      var ob = document.createElement("button");
+      ob.className = "mini";
+      ob.textContent = "open doc \u25b8";
+      ob.onclick = function () { openDocNotif({ docId: code }); };
+      card.appendChild(ob);
+      wrap.appendChild(card);
+    })();
     // flipbook animation - shows first frame, plays once when tapped
     // (no auto-animation in chat; e-ink friendly)
     if (m.flipbook && Array.isArray(m.flipbook.frames) && m.flipbook.frames.length && (m.flipbook.size === 8 || m.flipbook.size === 16) && m.flipbook.frames.every(function (f) { return typeof f === "string" && f.length === m.flipbook.size * m.flipbook.size; })) {
