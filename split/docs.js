@@ -9,7 +9,54 @@
   function docEl(id) { return document.getElementById(id); }
   function docKey() { var u = myUid(); return "docs_" + (u || "guest"); }
   function docWords(t) { t = (t || "").replace(/^\s+|\s+$/g, ""); return t ? t.split(/\s+/).length : 0; }
-  function docMsg(t) { docEl("doc-msg").textContent = t || ""; }
+  function docMsg(t) { docEl("doc-msg").textContent = t || ""; var sm = docEl("doc-share-msg"); if (sm) { sm.textContent = t || ""; } }
+  /* Layout: writing page takes most of the screen; share/collaborate
+     lives in a popup opened by the share button. Done here so only
+     split/docs.js changes (no index/style rebuild). */
+  function docSetupLayout() {
+    if (docEl("doc-share-popup")) { return; }
+    var st = document.createElement("style");
+    st.id = "doc-layout-style";
+    st.textContent =
+      "#docs-screen{max-width:none;width:100%;padding:6px 8px 12px}" +
+      "#docs-screen h1{margin:2px 0 4px;font-size:22px}" +
+      "#doc-edit-view .doc-row{margin:2px 0}" +
+      "#doc-edit-view .doc-row .doc-btn{min-height:40px;padding:7px 12px;margin:0 6px 4px 0}" +
+      "#docs-screen #doc-title{min-height:42px;padding:7px 10px;margin:0 0 6px}" +
+      "#docs-screen #doc-body{height:70vh;min-height:70vh;margin:0 0 4px}" +
+      "#doc-edit-view .doc-note{margin:4px 0}" +
+      "#docs-screen #doc-share-popup{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:9999;overflow-y:auto}" +
+      "#docs-screen #doc-share-popup.doc-hidden{display:none !important}" +
+      "#docs-screen #doc-share-card{max-width:460px;width:92%;margin:40px auto;background:#f8f6ee;border:2px solid #191a17;border-radius:8px;box-shadow:2px 2px 0 #191a17;padding:14px;box-sizing:border-box}" +
+      "#docs-screen #doc-share-card h2{font-family:Georgia,serif;margin:0 0 8px}" +
+      "#docs-screen #doc-share-card .doc-panel{margin:0 0 10px}" +
+      "#docs-screen #doc-share-card .doc-btn{margin:4px 6px 4px 0}" +
+      "#docs-screen #doc-share-msg{font-weight:bold;font-size:14px;margin:6px 0}";
+    document.head.appendChild(st);
+    var panel = docEl("doc-share-note").parentNode;
+    var popup = document.createElement("div");
+    popup.id = "doc-share-popup"; popup.className = "doc-hidden";
+    var card = document.createElement("div"); card.id = "doc-share-card";
+    var h = document.createElement("h2"); h.textContent = "share this doc";
+    var msg = document.createElement("p"); msg.id = "doc-share-msg";
+    var copyBtn = document.createElement("button");
+    copyBtn.id = "doc-copy-btn"; copyBtn.className = "doc-btn doc-btn2";
+    copyBtn.textContent = "copy doc text + code";
+    var closeBtn = document.createElement("button");
+    closeBtn.id = "doc-share-close"; closeBtn.className = "doc-btn doc-btn2";
+    closeBtn.textContent = "close";
+    card.appendChild(h); card.appendChild(msg); card.appendChild(panel);
+    card.appendChild(copyBtn);
+    card.appendChild(docEl("doc-delete-btn")); /* delete / leave doc */
+    card.appendChild(closeBtn);
+    popup.appendChild(card);
+    docEl("docs-screen").appendChild(popup);
+    closeBtn.onclick = function () { popup.className = "doc-hidden"; };
+    popup.onclick = function (e) { if (e.target === popup) { popup.className = "doc-hidden"; } };
+  }
+  function docHideShare() { var p = docEl("doc-share-popup"); if (p) { p.className = "doc-hidden"; } }
+  docSetupLayout();
+
   function docRenderList() {
     var uid = myUid(), ids = [], id;
     for (id in docCache) { if (docCache.hasOwnProperty(id)) { ids.push(id); } }
@@ -71,7 +118,7 @@
   }
   function docDetach() { if (docRef) { docRef.off(); docRef = null; } }
   function docShowList() {
-    docDetach(); docCurrentId = null; docPendingRemote = null;
+    docHideShare(); docDetach(); docCurrentId = null; docPendingRemote = null;
     docEl("doc-edit-view").className = "doc-hidden";
     docEl("doc-list-view").className = "";
     docLoadList();
@@ -113,7 +160,7 @@
   }
   function docOpen(id) {
     var uid = myUid(); if (!uid) { return; }
-    docDetach(); docCurrentId = id; docDirty = false; docPendingRemote = null;
+    docHideShare(); docDetach(); docCurrentId = id; docDirty = false; docPendingRemote = null;
     docEl("doc-list-view").className = "doc-hidden";
     docEl("doc-edit-view").className = "";
     docEl("doc-code").textContent = id;
@@ -192,7 +239,7 @@
     }
   }
   function enterDocs() {
-    showScreen("docs-screen"); docMsg("");
+    showScreen("docs-screen"); docHideShare(); docMsg("");
     docDetach(); docCurrentId = null;
     docEl("doc-edit-view").className = "doc-hidden";
     docEl("doc-list-view").className = "";
@@ -410,6 +457,9 @@
     }, function () { docShareBusy = false; docMsg("could not look up that username."); });
   };
   docEl("doc-share-btn").onclick = function () {
+    docEl("doc-share-popup").className = ""; docMsg("");
+  };
+  docEl("doc-copy-btn").onclick = function () {
     var title = docEl("doc-title").value || "untitled", body = docEl("doc-body").value || "";
     var text = title + "\n\n" + body + "\n\n— from readium docs. doc code: " + docCurrentId +
       " (" + location.origin + location.pathname + "#docs-screen)";
