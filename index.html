@@ -880,6 +880,8 @@
   <p id="dash-bans-count" style="font-size:15px"></p>
   <button id="dash-bans-toggle" class="secondary section-head">banned list +</button>
   <div id="dash-bans-wrap" class="hidden section-body"><div id="dash-bans"><p>loading...</p></div></div>
+  <h3>banned devices</h3>
+  <div id="dash-banned-devices"><p>loading...</p></div>
   </div>
   <div id="dash-sec-mods" class="dash-sec hidden">
   <div id="dash-mods-wrap" class="hidden">
@@ -3290,6 +3292,192 @@
      checkmark. Mango has founder POWERS (FOUNDER_UID3) but keeps the
      moderator badge instead of the checkmark (Mia, museChat 2026-11-29). */
   function isFounderDisplayUid(uid) { return !!uid && (uid === FOUNDER_UID || uid === FOUNDER_UID2); }
+
+  /* ---------- device ban (2026-12-21) ----------
+     Real IP banning is impossible here (GitHub Pages + Firebase never show
+     us IPs), so this bans a device fingerprint instead: a random id kept
+     in localStorage plus browser signals (UA, screen, timezone, language,
+     a tiny canvas render), hashed. The hash is stored on the user record
+     so mods can ban it from the dashboard; on login a banned hash gets a
+     blocked screen + sign-out, founders exempt.
+     Limits (by design, tell Mia plainly): clearing localStorage or using
+     another device/browser changes the hash, the hash is client-reported
+     so a modified client can spoof/skip it, and users/<uid>/deviceHash is
+     readable by any signed-in user (users .read is auth-wide), so someone
+     could copy another person's hash into their own record to try to get
+     that device banned. This stops casual alt-account spam, not a
+     determined attacker. Shared devices (family Kindle) share the ban. */
+  var myDeviceHash = "";
+  var deviceBanRef = null;
+  function deviceHashHex(str, seed) {
+    var h = seed >>> 0;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = (h * 16777619) >>> 0; // FNV-1a prime; overflow is fine
+      h ^= h >>> 13;
+    }
+    var s = ("0000000" + (h >>> 0).toString(16)).slice(-8);
+    return s;
+  }
+  function computeDeviceHash() {
+    if (myDeviceHash) { return myDeviceHash; }
+    var did = "";
+    try { did = localStorage.getItem("readium_device_id") || ""; } catch (e) {}
+    if (!/^[a-f0-9]{16,64}$/.test(did)) {
+      did = "";
+      try {
+        if (window.crypto && crypto.getRandomValues) {
+          var arr = new Uint8Array(16);
+          crypto.getRandomValues(arr);
+          for (var i = 0; i < arr.length; i++) { did += ("0" + arr[i].toString(16)).slice(-2); }
+        }
+      } catch (e2) { did = ""; }
+      if (!did) {
+        for (var j = 0; j < 8; j++) {
+          did += ("000" + Math.floor(Math.random() * 65536).toString(16)).slice(-4);
+        }
+      }
+      try { localStorage.setItem("readium_device_id", did); } catch (e3) {}
+    }
+    var tz = "";
+    try {
+      if (window.Intl && Intl.DateTimeFormat) {
+        tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      }
+    } catch (e4) {}
+    if (!tz) { try { tz = "off" + new Date().getTimezoneOffset(); } catch (e5) {} }
+    var canvasSig = "";
+    try {
+      var cv = document.createElement("canvas");
+      cv.width = 60; cv.height = 20;
+      var cx = cv.getContext("2d");
+      if (cx) {
+        cx.font = "14px serif";
+        cx.fillText("readium!", 2, 14);
+        cx.fillRect(40, 4, 12, 8);
+        canvasSig = cv.toDataURL();
+      }
+    } catch (e6) { canvasSig = ""; }
+    var parts = [
+      did,
+      (navigator && navigator.userAgent) || "",
+      (window.screen ? (screen.width + "x" + screen.height + "x" + (screen.colorDepth || "")) : ""),
+      tz,
+      (navigator && (navigator.language || navigator.userLanguage)) || "",
+      canvasSig
+    ];
+    var joined = parts.join("|");
+    myDeviceHash = deviceHashHex(joined, 2166136261) + deviceHashHex(joined, 42424242);
+    return myDeviceHash;
+  }
+  function showDeviceBlocked() {
+    var old = document.getElementById("device-blocked-overlay");
+    if (old && old.parentNode) { old.parentNode.removeChild(old); }
+    var ov = document.createElement("div");
+    ov.id = "device-blocked-overlay";
+    ov.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;background:#fff;color:#111;z-index:10000;padding:24px;box-sizing:border-box;overflow:auto;";
+    var h = document.createElement("h1");
+    h.textContent = "this device is banned";
+    ov.appendChild(h);
+    var p = document.createElement("p");
+    p.textContent = "a moderator banned this device from readium, so accounts can't sign in on it. if you think this is a mistake, contact a moderator from another device.";
+    ov.appendChild(p);
+    var btn = document.createElement("button");
+    btn.textContent = "sign in with a different account";
+    btn.onclick = function () {
+      if (ov.parentNode) { ov.parentNode.removeChild(ov); }
+      try { openSignin(); } catch (e) {}
+    };
+    ov.appendChild(btn);
+    document.body.appendChild(ov);
+  }
+  function checkDeviceBan(user) {
+    if (!user || isFounderUid(user.uid)) { return; } // founders exempt
+    var uid = user.uid;
+    var hash = computeDeviceHash();
+    if (deviceBanRef) { try { deviceBanRef.off(); } catch (e) {} deviceBanRef = null; }
+    deviceBanRef = db.ref("bannedDevices/" + hash);
+    deviceBanRef.on("value", function (snap) {
+      if (!auth.currentUser || auth.currentUser.uid !== uid) { return; }
+      if (snap.exists() && snap.val()) {
+        try { stopPresence(); } catch (e2) {}
+        try { db.ref("presence/" + uid).remove(); } catch (e3) {}
+        showDeviceBlocked();
+        try { auth.signOut(); } catch (e4) {}
+      } else {
+        // not banned: record this device on the account for mods.
+        // (fails silently until the deviceHash rules draft is published,
+        // or if the user record does not exist yet)
+        try { db.ref("users/" + uid + "/deviceHash").set(hash); } catch (e5) {}
+      }
+    }, function () {
+      // bannedDevices not readable yet (rules draft unpublished): fail open
+      try { db.ref("users/" + uid + "/deviceHash").set(hash); } catch (e6) {}
+    });
+  }
+  function banDevice(uid, name) {
+    if (!uid) { flashNotice("no user on that report."); return; }
+    if (!isMod && !isFounder) { flashNotice("only mods can ban devices."); return; }
+    if (isFounderUid(uid)) { flashNotice("founders can't be device-banned."); return; }
+    if (uid === myUid()) { flashNotice("that's your own device."); return; }
+    db.ref("users/" + uid + "/deviceHash").once("value", function (snap) {
+      var hash = snap.val();
+      if (!hash || !/^[a-f0-9]{16,64}$/.test(String(hash))) {
+        flashNotice("no device saved for " + (name || "that user") + " yet — they have to sign in once on the new build first.");
+        return;
+      }
+      askConfirm("Ban " + (name || "this user") + "'s device? Every account on that device gets blocked, including anyone sharing it.", function () {
+        db.ref("bannedDevices/" + hash).set({
+          name: name || "user", uid: uid, at: Date.now(), by: displayName()
+        }, function (err) {
+          if (err) { flashNotice("device ban failed — rules may not be published yet."); return; }
+          flashNotice("device banned for " + (name || "that user") + ".");
+          loadBannedDevices();
+        });
+      }, false, "", "ban device");
+    }, function () {
+      flashNotice("could not load that user's device.");
+    });
+  }
+  var dashDeviceBansRef = null;
+  function loadBannedDevices() {
+    var box = document.getElementById("dash-banned-devices");
+    if (!box) { return; }
+    box.innerHTML = "<p>loading...</p>";
+    if (dashDeviceBansRef) { dashDeviceBansRef.off(); }
+    dashDeviceBansRef = db.ref("bannedDevices");
+    dashDeviceBansRef.on("value", function (snap) {
+      var data = snap.val() || {};
+      var keys = Object.keys(data);
+      box.innerHTML = "";
+      if (!keys.length) { box.innerHTML = "<p>no banned devices</p>"; return; }
+      keys.sort(function (a, b) { return (data[b].at || 0) - (data[a].at || 0); });
+      for (var i = 0; i < keys.length; i++) {
+        (function (hash) {
+          var rec = data[hash] || {};
+          var row = document.createElement("div");
+          row.className = "req-row";
+          var p = document.createElement("p");
+          p.textContent = (rec.name || rec.uid || "?") + "'s device (banned by " + (rec.by || "?") + ", " + String(hash).slice(0, 8) + "...)";
+          row.appendChild(p);
+          var un = document.createElement("button");
+          un.className = "mini secondary";
+          un.textContent = "unban device";
+          un.onclick = function () {
+            askConfirm("Unban this device?", function () {
+              db.ref("bannedDevices/" + hash).remove(function (err) {
+                if (err) { flashNotice("could not unban device."); }
+              });
+            }, false, "", "unban device");
+          };
+          row.appendChild(un);
+          box.appendChild(row);
+        })(keys[i]);
+      }
+    }, function () {
+      box.innerHTML = "<p>could not load banned devices (rules may not be published yet).</p>";
+    });
+  }
   // Fetch only the user records a screen will actually display. Reading the
   // entire users collection also downloads profile pictures and pet data for
   // every account, even when a leaderboard only shows its top 20 entries.
@@ -5362,6 +5550,7 @@
     loadReports();
     loadDmReports();
     loadBans();
+    loadBannedDevices();
     var mw = document.getElementById("dash-mods-wrap");
     if (isFounder) { mw.className = ""; loadDashMods(); }
     else { mw.className = "hidden"; }
@@ -5906,7 +6095,12 @@
             ab.style.marginLeft = "6px";
             ab.onclick = function () { dashAwardBadge(uid, rec.name || "?"); };
             var wrap = document.createElement("div");
-            wrap.appendChild(b); wrap.appendChild(ab);
+            var dbn = document.createElement("button");
+            dbn.className = "mini secondary";
+            dbn.textContent = "ban device";
+            dbn.style.marginLeft = "6px";
+            dbn.onclick = function () { banDevice(uid, rec.name || "?"); };
+            wrap.appendChild(b); wrap.appendChild(ab); wrap.appendChild(dbn);
             box.appendChild(wrap);
           });
         })(uid, v[uid]);
@@ -6162,6 +6356,10 @@
             banUser(r.uid, r.name);
           });
         };
+        var devBan = document.createElement("button");
+        devBan.className = "mini secondary";
+        devBan.textContent = "ban device";
+        devBan.onclick = function () { banDevice(r.uid, r.name); };
         var dis = document.createElement("button");
         dis.className = "mini secondary";
         dis.textContent = "dismiss";
@@ -6182,7 +6380,7 @@
         };
         row.appendChild(view);
         row.appendChild(del);
-        if (r.kind !== "room") { row.appendChild(ban); }
+        if (r.kind !== "room") { row.appendChild(ban); row.appendChild(devBan); }
         row.appendChild(dis);
         row.appendChild(help);
         box.appendChild(row);
@@ -6193,6 +6391,7 @@
     if (dashReportsRef) { dashReportsRef.off(); dashReportsRef = null; }
     if (dashBansRef) { dashBansRef.off(); dashBansRef = null; }
     if (dmReportsRef) { dmReportsRef.off(); dmReportsRef = null; }
+    if (dashDeviceBansRef) { dashDeviceBansRef.off(); dashDeviceBansRef = null; }
   }
   var dmReportsRef = null;
   function loadDmReports() {
@@ -6234,6 +6433,13 @@
         viewBtn.textContent = "view DM";
         viewBtn.onclick = function () { viewReportedDm(r); };
         btnRow.appendChild(viewBtn);
+        if (r.reportedUid) {
+          var devBtn = document.createElement("button");
+          devBtn.className = "mini secondary";
+          devBtn.textContent = "ban device";
+          devBtn.onclick = function () { banDevice(r.reportedUid, r.reportedName || "that user"); };
+          btnRow.appendChild(devBtn);
+        }
         var delBtn = document.createElement("button");
         delBtn.className = "mini secondary";
         delBtn.textContent = "dismiss";
@@ -21560,6 +21766,7 @@ function alcRenderRecipes() {
       syncTimezoneFromCloud();
       updatePollDot();
       checkBanMessage();
+      checkDeviceBan(user);
       watchMentions();
       streakLoad();
       loadMyBlocks();
