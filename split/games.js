@@ -119,6 +119,15 @@
   }
   function botPick(b) {
     var i, k;
+    /* batch3-ttt-easy: easy = mostly random (only sometimes blocks),
+       hard = the old near-perfect play. Difficulty comes from the
+       game title screen setting, which botPick used to ignore. */
+    var _diff = (typeof gtSettings !== "undefined" && gtSettings.diff) || "easy";
+    if (_diff === "easy" && Math.random() < 0.65) {
+      var _empt = [];
+      for (i = 0; i < 9; i++) { if (!b[i]) { _empt.push(i); } }
+      if (_empt.length) { return _empt[Math.floor(Math.random() * _empt.length)]; }
+    }
     for (i = 0; i < 9; i++) { if (!b[i]) { b[i] = "O"; if (checkWin(b) === "O") { b[i] = null; return i; } b[i] = null; } }
     for (i = 0; i < 9; i++) { if (!b[i]) { b[i] = "X"; if (checkWin(b) === "X") { b[i] = null; return i; } b[i] = null; } }
     if (!b[4]) { return 4; }
@@ -947,9 +956,9 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
       settings: [{ id: "draw", label: "draw", opts: ["1", "3"] }] },
     critter: { title: "critter catch", desc: "Catch wild critters, battle them, and build your collection! 12 original critters to find.",
       settings: [] },
-    alc: { title: "alchemy", desc: "Mix elements to discover new ones! Start with 4 basics and find all 60+.",
+    alc: { title: "alchemy", desc: "Mix elements to discover new ones! Start with 4 basics and find all 900+! /* batch3-alc-desc */",
       settings: [] },
-    gamble: { title: "play your luck", desc: "Bet your XP on coin flips, dice rolls, and slots! Wins pay small XP bonuses, losses take your whole bet. Bets cap at 10 XP with a 60-second pause between rounds. The biggest losers board tracks who lost the most.",
+    gamble: { title: "play your luck", desc: "Bet your XP on coin flips, dice rolls, and slots! Wins pay small XP bonuses, losses take your whole bet. Bets cap at 25 XP with a 15-second pause between rounds. /* batch3-gamble-desc */ The biggest losers board tracks who lost the most.",
       settings: [] },
     snake: { title: "snake", desc: "Classic snake! Eat food, grow long, don't hit yourself. Walls wrap around!",
       settings: [],
