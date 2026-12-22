@@ -1324,6 +1324,14 @@
   <div id="wiki-main"></div>
 </div>
 
+<!-- CARD CLASH -->
+<div id="clash-screen" class="hidden">
+  <h1>card clash</h1>
+  <div class="doc-row"><button id="clash-back-btn" class="doc-btn doc-btn2">&larr; games</button></div>
+  <p id="clash-msg"></p>
+  <div id="clash-main"></div>
+</div>
+
 <!-- DOCS -->
 <div id="docs-screen" class="hidden">
   <h1>docs</h1>
@@ -1439,6 +1447,7 @@
 <button id="g-tile-2048" class="tile"><img loading="lazy" class="g-logo-img" src="split/2048.png" alt="2048"></button>
 <button id="g-tile-outbreak" class="tile"><img loading="lazy" class="g-logo-img" src="split/outbreak.png" alt="outbreak"></button>
 <button id="g-tile-fishing" class="tile"><img loading="lazy" class="g-logo-img" src="split/img.png"></button>
+<button id="g-tile-clash" class="tile"><span style="display:block;font:700 30px Georgia,serif;padding:18px 0 2px">card<br>clash</span><span style="display:block;font-size:13px;padding-bottom:16px">vs bots</span></button>
 <button id="g-tile-wyr" class="tile"><img loading="lazy" class="g-logo-img" src="split/would-you-rather.jpg" alt="would you rather"></button>
   <h2>open games</h2>
   <div id="open-games"><p>loading...</p></div>
@@ -2954,7 +2963,7 @@
     return u ? (u.displayName || "Reader") : "Reader";
   }
   function showScreen(id) {
-    var screens = ["home-screen", "msgs-screen", "mentions-screen", "hood-screen", "suggest-screen", "store-screen", "board-screen", "create-screen", "join-screen", "dm-screen", "dash-screen", "profile-screen", "settings-screen", "pfp-screen", "chat-screen", "games-screen", "gamemenu-screen", "life-screen", "trail-screen", "ttt-screen", "c4-screen", "chess-screen", "pic-screen", "gol-screen", "sol-screen", "log-screen", "poll-screen", "apps-screen", "muse-screen", "mhapply-screen", "chatbot-screen", "critter-screen", "critter-pvp-screen", "alc-screen", "gamble-screen", "gametitle-screen", "event-screen", "feast-screen", "dec-screen", "jan-screen", "donate-screen", "poxel-screen", "lifehub-screen", "pinterest-screen", "docs-screen", "ai-screen", "reddit-screen", "maps-screen", "wiki-screen", "cookie-screen", "flipbook-screen", "snake-screen", "starfall-screen", "2048-screen", "pet-screen", "pet-room-screen", "outbreak-screen", "fishing-screen", "wyr-screen", "countdown-screen"];
+    var screens = ["home-screen", "msgs-screen", "mentions-screen", "hood-screen", "suggest-screen", "store-screen", "board-screen", "create-screen", "join-screen", "dm-screen", "dash-screen", "profile-screen", "settings-screen", "pfp-screen", "chat-screen", "games-screen", "gamemenu-screen", "life-screen", "trail-screen", "ttt-screen", "c4-screen", "chess-screen", "pic-screen", "gol-screen", "sol-screen", "log-screen", "poll-screen", "apps-screen", "muse-screen", "mhapply-screen", "chatbot-screen", "critter-screen", "critter-pvp-screen", "alc-screen", "gamble-screen", "gametitle-screen", "event-screen", "feast-screen", "dec-screen", "jan-screen", "donate-screen", "poxel-screen", "lifehub-screen", "pinterest-screen", "docs-screen", "ai-screen", "reddit-screen", "maps-screen", "wiki-screen", "clash-screen", "cookie-screen", "flipbook-screen", "snake-screen", "starfall-screen", "2048-screen", "pet-screen", "pet-room-screen", "outbreak-screen", "fishing-screen", "wyr-screen", "countdown-screen"];
     for (var i = 0; i < screens.length; i++) {
       var el = document.getElementById(screens[i]);
       if (el) { var __fx = (screens[i] === "jan-screen" || screens[i] === "countdown-screen") ? "janfx-root" : ""; el.className = (screens[i] === id) ? __fx : (__fx ? __fx + " hidden" : "hidden"); }
@@ -9502,6 +9511,10 @@ function lhWbInit() {
     showScreen("wiki-screen"); splitMsg("wiki-msg", "loading wikipedia...");
     loadSplit("wiki.js", function () { enterWiki(); });
   }
+  function enterClash() {
+    showScreen("clash-screen"); splitMsg("clash-msg", "loading card clash...");
+    loadSplit("clash.js", function () { enterClash(); });
+  }
   function enterJan() {
     var live = (JAN_TEST && EVT_SIM === null) || evtPhase() === "jan";
     if (!live) {
@@ -9543,6 +9556,8 @@ function lhWbInit() {
     if (b4) { b4.onclick = function () { enterReddit(); }; }
     var b5 = document.getElementById("apps-maps-btn");
     if (b5) { b5.onclick = function () { enterMaps(); }; }
+    var b8 = document.getElementById("g-tile-clash");
+    if (b8) { b8.onclick = function () { enterClash(); }; }
     var b7 = document.getElementById("apps-wiki-btn");
     if (b7) { b7.onclick = function () { enterWiki(); }; }
     /* pinterest oauth return (?code=&state=): load pin.js so its
