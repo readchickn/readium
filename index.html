@@ -1229,6 +1229,12 @@
     <button id="move-use-btn" class="secondary">use this code</button>
     <p id="move-msg" style="font-size:16px"></p>
   </div>
+  <button id="set-sec-storage" class="secondary section-head">device storage +</button>
+  <div id="set-body-storage" class="hidden section-body">
+    <p style="font-size:16px">If sign-in will not stay saved on this device, clear device storage. This removes caches and game saves stored only on this device. Your account, settings, and sign-in stay.</p>
+    <button id="clear-storage-btn" class="secondary">clear device storage</button>
+    <p id="clear-storage-msg" style="font-size:16px"></p>
+  </div>
   <button id="settings-back-btn" class="secondary">back</button>
 </div>
 
@@ -1910,6 +1916,7 @@
     <p><b>stay signed in fix</b> - opening other apps or docs no longer bounces you back home.</p>
     <p><b>logged in corner</b> - a little tag in the bottom corner now shows if you are logged in (and as who), on every screen. the floating chat button is gone from the games menu too - it still shows inside games.</p>
     <p><b>see all apps fix</b> - tapping see all apps no longer logs you out or bounces you home. the corner tag shows checking login while it reconnects.</p>
+    <p><b>stay signed in, take four</b> - more sign-in saving fixes for kindle, plus a clear device storage button in settings if sign-in still will not stick.</p>
     <p><b>stay signed in, take three</b> - if your kindle storage was too full for the sign-in to save, readium now clears old news/ai caches (never your settings or game saves) so the sign-in fits. sign in once more and check the corner tag says saved.</p>
     <p><b>stay signed in, take two</b> - sign-in now saves the way kindle browsers actually keep it, so it should stick between visits. the corner tag shows a little code next to logged in/out - if it still logs you out, tell us exactly what that code says.</p>
     <p><b>poems + stories</b> - new app to write poems and tiny stories, save them, and publish them to the explore tab.</p>
@@ -2618,10 +2625,12 @@
      migration. If the probe fails, keep the default hierarchy.
      No password or token is stored by our code; Firebase owns the
      session record either way. */
-  var __authDiag = { mode: "default", ls: "?", idb: "?", err: "", saved: "", size: "", pruned: "" };
+  var __authDiag = { mode: "default", ls: "?", idb: "?", err: "", saved: "", size: "", pruned: "", probe: "", cookie: "" };
   function __authDiagSuffix() {
     var s = " [" + __authDiag.mode + " ls:" + __authDiag.ls + (__authDiag.size ? " " + __authDiag.size : "") + " idb:" + __authDiag.idb;
     if (__authDiag.pruned) { s += " pruned:" + __authDiag.pruned; }
+    if (__authDiag.probe) { s += " probe:" + __authDiag.probe; }
+    if (__authDiag.cookie) { s += " cookie:" + __authDiag.cookie; }
     if (__authDiag.saved) { s += " " + __authDiag.saved; }
     if (__authDiag.err) { s += " " + __authDiag.err; }
     return s + "]";
@@ -2717,6 +2726,50 @@
     } catch (e) {}
     return false;
   }
+  function __errName(err) {
+    if (!err) { return "unknown"; }
+    return String(err.code || err.name || err.message || err).slice(0, 60);
+  }
+  function __lsClearNonessential() {
+    var keep = function (k) {
+      return k.indexOf("firebase:") === 0 || k === "readium_device_id" ||
+        k === "readium_last_user" || k === "readium_theme" ||
+        k === "readium_fontsize" || k === "readium_tz" ||
+        k === "readium_clock24" || k === "readium_pastel" ||
+        k === "readium_pastel_color" || k === "readium_pcmode" ||
+        k === "readium_sidebar" || k === "readium_sendOnEnter";
+    };
+    var a = __lsAudit(), freed = 0;
+    for (var i = 0; i < a.items.length; i++) {
+      if (!keep(a.items[i].k)) {
+        try { localStorage.removeItem(a.items[i].k); freed += a.items[i].n; } catch (e) {}
+      }
+    }
+    __authDiag.pruned = Math.round(freed / 1000) + "k";
+    __authDiag.size = Math.round(__lsAudit().total / 1000) + "k";
+    return freed;
+  }
+  /* value-size probe: store was 1k total yet auth record (~2k)
+     would not land -- test whether kindle caps value size or
+     storage is ephemeral. Test keys removed immediately. */
+  (function () {
+    var res = [];
+    [2048, 10240].forEach(function (n) {
+      var k = "readium_probe_" + n, v = new Array(n + 1).join("x");
+      try {
+        localStorage.setItem(k, v);
+        res.push((n / 1024) + "k" + (localStorage.getItem(k) === v ? "-ok" : "-bad"));
+      } catch (e) { res.push((n / 1024) + "k-" + __errName(e)); }
+      try { localStorage.removeItem(k); } catch (e2) {}
+    });
+    __authDiag.probe = res.join(",");
+    try {
+      var cv = new Array(2049).join("y");
+      document.cookie = "readium_cookie_probe=" + cv + "; path=/; max-age=60; SameSite=Lax";
+      __authDiag.cookie = document.cookie.indexOf("readium_cookie_probe=" + cv) >= 0 ? "2k-ok" : "2k-bad";
+      document.cookie = "readium_cookie_probe=; path=/; max-age=0; SameSite=Lax";
+    } catch (e3) { __authDiag.cookie = __errName(e3); }
+  })();
   try { __lsPrune(false); } catch (ePrune) {}
   var __lsOk = false;
   try {
@@ -2732,7 +2785,7 @@
       .then(function () { __refreshIndicatorDiag(); })
       .catch(function (err) {
         __authDiag.mode = "default";
-        __authDiag.err = (err && err.code) ? err.code : "persist-err";
+        __authDiag.err = "persist:" + __errName(err);
         __refreshIndicatorDiag();
       });
   } else {
@@ -2747,7 +2800,7 @@
       u.getIdToken(false).then(function () {
         if (__authDiag.err) { __authDiag.err = ""; __refreshIndicatorDiag(); }
       }).catch(function (err) {
-        __authDiag.err = (err && err.code) ? err.code : "token-err";
+        __authDiag.err = "token:" + __errName(err);
         __refreshIndicatorDiag();
       });
     } catch (e) {}
@@ -4445,6 +4498,14 @@
   document.getElementById("set-sec-acct").onclick = function () { setSectionToggle("acct", "account"); };
   document.getElementById("set-sec-logins").onclick = function () { setSectionToggle("logins", "login history"); loadLoginHistory(); };
   document.getElementById("set-sec-move").onclick = function () { setSectionToggle("move", "move to another device"); };
+  document.getElementById("set-sec-storage").onclick = function () { setSectionToggle("storage", "device storage"); };
+  document.getElementById("clear-storage-btn").onclick = function () {
+    if (!confirm("Clear device storage? Caches and game saves stored only on this device will be removed. Your account and settings stay.")) { return; }
+    var freed = 0;
+    try { freed = __lsClearNonessential(); } catch (e) {}
+    document.getElementById("clear-storage-msg").textContent = "cleared " + Math.round(freed / 1000) + "k. sign in again if needed, then check the corner tag says saved.";
+    __refreshIndicatorDiag();
+  };
   /* ---------- move local data to another device (2026-12-06) ----------
      A 10-character code + a Firebase transfers/<code> box. The box holds every
      localStorage key the site owns (readium_* game saves + settings that
@@ -23693,8 +23754,22 @@ function alcRenderRecipes() {
                 updateLoginIndicator(auth.currentUser);
               })
               .catch(function (err) {
-                __authDiag.err = (err && err.code) ? err.code : "rewrite-err";
+                __authDiag.err = "rewrite:" + __errName(err);
                 updateLoginIndicator(auth.currentUser);
+                /* last resort: clear all nonessential storage, retry once */
+                try { __lsClearNonessential(); } catch (eC) {}
+                auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+                  .then(function () { return auth.currentUser.getIdToken(true); })
+                  .then(function () {
+                    __authDiag.saved = __authKeySaved() ? "saved" : "NOT-SAVED";
+                    if (__authDiag.saved === "saved") { __authDiag.err = ""; }
+                    updateLoginIndicator(auth.currentUser);
+                  })
+                  .catch(function (err2) {
+                    __authDiag.err = "rewrite2:" + __errName(err2);
+                    __authDiag.saved = __authKeySaved() ? "saved" : "NOT-SAVED";
+                    updateLoginIndicator(auth.currentUser);
+                  });
               });
           } catch (eR) {}
           setTimeout(function () {
