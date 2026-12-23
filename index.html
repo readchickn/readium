@@ -1516,6 +1516,7 @@
 <div id="docs-screen" class="hidden">
   <h1>docs</h1>
   <div class="doc-row"><button id="docs-back-btn" class="doc-btn doc-btn2">&larr; back</button><button id="doc-new-btn" class="doc-btn">+ new doc</button></div>
+  <div class="doc-row" id="docs-tabs"><button id="docs-tab-docs" class="doc-btn">documents</button><button id="docs-tab-files" class="doc-btn doc-btn2">uploaded files</button></div>
   <p id="doc-msg"></p>
 
   <div id="doc-list-view">
@@ -1527,6 +1528,8 @@
     </div>
     <p class="doc-note" id="doc-empty">no docs yet — tap + new doc to start one.</p>
   </div>
+
+  <div id="doc-files-view" class="doc-hidden"></div>
 
   <div id="doc-edit-view" class="doc-hidden">
     <div class="doc-row"><button id="doc-list-btn" class="doc-btn doc-btn2">&larr; all docs</button><button id="doc-download-btn" class="doc-btn">download</button><button id="doc-share-btn" class="doc-btn doc-btn2">share</button><button id="doc-delete-btn" class="doc-btn doc-btn2">delete</button></div>
@@ -1901,7 +1904,7 @@
     <p><b>yahtzee + island maker</b> - two new games! yahtzee dice with a full scorecard, and an island maker you can build and share with a code.<!-- batch3-changelog --></p>
     <p><b>weather + news</b> - two new apps! weather shows your city's forecast (search once, it saves on your device), and news has headlines by category from the bbc and npr.<!-- weather-news-changelog --></p>
     <p><b>dino runner + crossy roads</b> - two new games! jump cacti and duck birds as the dino, then hop across roads and rivers. big buttons, works with arrow keys too.<!-- dino-crossy-changelog --></p>
-    <p><b>docs file upload</b> - upload small files (txt, md, pdf, png, jpg, gif - up to 200kb, 10 max) into docs, then download them onto your kindle or any device.<!-- docs-upload-changelog --></p>
+    <p><b>docs file upload</b> - upload small files (txt, md, pdf, png, jpg, gif - up to 200kb, 10 max) into docs, then download them onto your kindle or any device. uploaded files have their own tab, with a refresh button if a file does not show up right away.<!-- docs-upload-changelog --></p>
     <p><b>poems + stories</b> - new app to write poems and tiny stories, save them, and publish them to the explore tab.</p>
     <p><b>chat while you play</b> - game screens have a chat button now, and chat has a back-to-game button.</p>
     <p><b>more alchemy</b> - 37 new recipes to discover, plus a world map in outbreak that darkens as it spreads.</p>
@@ -2597,6 +2600,13 @@
   };
   firebase.initializeApp(firebaseConfig);
   var auth = firebase.auth();
+  /* auth-persist: stay signed in on this device. Explicit LOCAL (not the
+     implicit default) so the session is stored in IndexedDB/localStorage
+     and restored on reload. NOTE: storage is per-origin — http://readium.ink,
+     https://readium.ink, www, and beta are separate origins, so the
+     2026-12-22 http->https switch meant one fresh sign-in on https;
+     after that it should stick. */
+  var authReady = auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
   var db = firebase.database();
 
   /* ---------- browser-console warning: pasted code runs as your account (self-XSS) ---------- */
@@ -3972,6 +3982,7 @@
     else if (wantSuggest) { enterSuggest(); }
   }
 
+  try { var _lastUser = localStorage.getItem("readium_last_user"); var _ui = document.getElementById("username-input"); if (_lastUser && _ui && !_ui.value) { _ui.value = _lastUser; } } catch (e) {}
   document.getElementById("signup-btn").onclick = function () {
     clearError();
     var username = readUsername();
@@ -3983,7 +3994,8 @@
     if (/chickn|readium|admin|moderator/.test(username.toLowerCase())) { showError("That name is reserved. Pick another!"); return; } /* batch3-reserved-names */
     if (hasBannedWord(username)) { showError("Pick a cleaner username."); return; }
     if (password.length < 6) { showError("Password must be at least 6 characters."); return; }
-    auth.createUserWithEmailAndPassword(loginEmail(username), password)
+    authReady.then(function () { return auth.createUserWithEmailAndPassword(loginEmail(username), password); })
+      .then(function () { try { localStorage.setItem("readium_last_user", username); } catch (e) {} })
       .then(function (cred) { return cred.user.updateProfile({ displayName: username }); })
       .then(function () { ensureUserRecord(); recordLoginHistory(); afterAuth(); })
       .catch(function (err) { showError(friendlyAuthError(err)); });
@@ -3995,7 +4007,8 @@
     var password = readPassword();
     if (!validUsername(username)) { showError("Enter your username (3-20 characters)."); return; }
     if (!password) { showError("Enter your password."); return; }
-    auth.signInWithEmailAndPassword(loginEmail(username), password)
+    authReady.then(function () { return auth.signInWithEmailAndPassword(loginEmail(username), password); })
+      .then(function () { try { localStorage.setItem("readium_last_user", username); } catch (e) {} })
       .then(function () { ensureUserRecord(); recordLoginHistory(); afterAuth(); })
       .catch(function (err) { showError(friendlyAuthError(err)); });
   };
