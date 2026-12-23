@@ -5,13 +5,13 @@
 <meta name="p:domain_verify" content="5169aa34ffc356c9b76670a5614e80e7"/>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Readium!</title>
-<link rel="stylesheet" href="split/style.css?v=70">
+<link rel="stylesheet" href="split/style.css?v=71">
 
 
 
 
-<link rel="stylesheet" href="split/pastel.css?v=70" id="pastel-theme">
-<link rel="stylesheet" href="split/style2.css?v=70">
+<link rel="stylesheet" href="split/pastel.css?v=71" id="pastel-theme">
+<link rel="stylesheet" href="split/style2.css?v=71">
 
 
 
@@ -1915,6 +1915,7 @@
     <p><b>stay signed in fix</b> - opening other apps or docs no longer bounces you back home.</p>
     <p><b>logged in corner</b> - a little tag in the bottom corner now shows if you are logged in (and as who), on every screen. the floating chat button is gone from the games menu too - it still shows inside games.</p>
     <p><b>see all apps fix</b> - tapping see all apps no longer logs you out or bounces you home. the corner tag shows checking login while it reconnects.</p>
+    <p><b>xp fairness</b> - xp you earn yourself is now capped per grant and per day, so editing the page cannot mint xp. normal play is unchanged.</p>
     <p><b>stay signed in, fixed</b> - kindle sign-in sticks now, so the little corner tag is gone. thanks for your patience!</p>
     <p><b>stay signed in, take nine</b> - if sign-in cannot be checked on kindle, readium now says so and offers a retry instead of acting logged out. the corner tag also shows device + error codes to help track it down.</p>
     <p><b>stay signed in, take eight</b> - undid the update that broke kindle sign-in and styling. if sign-in takes too long, the sign-in box now appears anyway instead of checking forever.</p>
@@ -12539,6 +12540,64 @@ function bumpXp(path, n) {
   db.ref(path).transaction(function (cur) { return (typeof cur === "number" ? cur : 0) + n; });
 }
 var xpNodeChecked = {}; // uid -> true once xp/<uid> existence verified (2026-12-22 guard)
+/* editable-functions fix (2026-12-22): self XP grants go through a
+   serial queue, <=100 per write, >=1.1s apart, atomically updating
+   xpThrottle/<uid> {last,amt,day,dayTotal}. The matching rules
+   (editable-functions-rules-needed.md, publish BEFORE this build)
+   require that throttle update for any self increase, cap 100/write,
+   1s spacing, 3000/day. Pre-rules fallback: plain transaction, so XP
+   keeps working until the rules land; post-rules that fallback is
+   denied by the throttle requirement, which is the point. */
+var xpGrantChain = Promise.resolve();
+var xpGrantLastAt = 0;
+function xpSelfGrant(uid, n, reason) {
+  var now2 = new Date();
+  var paths = ["xpDaily/" + xpDayKey(now2) + "/" + uid,
+               "xpWeekly/" + xpWeekKey(now2) + "/" + uid,
+               "xpMonthly/" + xpMonthKey(now2) + "/" + uid];
+  var remaining = n, applied = 0;
+  function buckets(amt) { for (var i = 0; i < paths.length; i++) bumpXp(paths[i], amt); }
+  function fallback(chunk, done) {
+    db.ref("xp/" + uid).transaction(function (cur) {
+      if (!cur || typeof cur.xp !== "number") return { xp: chunk };
+      return { xp: Math.max(0, cur.xp + chunk) };
+    }, function (err, committed) {
+      if (committed) { applied += chunk; buckets(chunk); }
+      done();
+    });
+  }
+  function step() {
+    if (!remaining) { if (applied) logXp(uid, applied, reason); return Promise.resolve(); }
+    var chunk = Math.min(100, remaining); remaining -= chunk;
+    var wait = Math.max(0, 1100 - (Date.now() - xpGrantLastAt));
+    return new Promise(function (res) { setTimeout(res, wait); }).then(function () {
+      return db.ref("xpThrottle/" + uid).once("value").then(function (snap) {
+        var t = snap.val() || {};
+        var day = Math.floor(Date.now() / 86400000);
+        var total = (t.day === day && typeof t.dayTotal === "number") ? t.dayTotal : 0;
+        if (!isFounderUid(uid) && total + chunk > 3000) {
+          chunk = 3000 - total;
+          if (chunk <= 0) {
+            try { flashNotice("daily xp cap reached - more tomorrow!"); } catch (e) {}
+            remaining = 0; return step();
+          }
+        }
+        var up = {};
+        up["xp/" + uid + "/xp"] = firebase.database.ServerValue.increment(chunk);
+        up["xpThrottle/" + uid] = { last: firebase.database.ServerValue.TIMESTAMP, amt: chunk, day: day, dayTotal: total + chunk };
+        xpGrantLastAt = Date.now();
+        return db.ref().update(up).then(function () {
+          applied += chunk; buckets(chunk); return step();
+        }, function () {
+          return new Promise(function (res2) { fallback(chunk, res2); }).then(step);
+        });
+      }, function () {
+        return new Promise(function (res2) { fallback(chunk, res2); }).then(step);
+      });
+    });
+  }
+  xpGrantChain = xpGrantChain.then(step, step);
+}
 function changeXp(uid, n, reason) {
   if (!uid || !n) { return; }
   if (!xpNodeChecked[uid]) {
@@ -12554,6 +12613,7 @@ function changeXp(uid, n, reason) {
     }, function () { /* cannot verify: hold rather than risk a reset */ });
     return;
   }
+  if (n > 0 && uid === myUid()) { xpSelfGrant(uid, n, reason); return; }
   // (2026-12-16) the xp rules cap each write at +1000, so a bigger grant
   // in one write (critter catch at high levels pays 5 + 2*lvl) was
   // silently rejected while the game promised the full amount. Apply
