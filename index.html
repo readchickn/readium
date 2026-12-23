@@ -1909,6 +1909,7 @@
     <p><b>sign-in fix</b> - fixed getting logged out when opening other apps or docs. sign in once more and it should stay signed in.</p>
     <p><b>stay signed in fix</b> - opening other apps or docs no longer bounces you back home.</p>
     <p><b>logged in corner</b> - a little tag in the bottom corner now shows if you are logged in (and as who), on every screen. the floating chat button is gone from the games menu too - it still shows inside games.</p>
+    <p><b>see all apps fix</b> - tapping see all apps no longer logs you out or bounces you home. the corner tag shows checking login while it reconnects.</p>
     <p><b>poems + stories</b> - new app to write poems and tiny stories, save them, and publish them to the explore tab.</p>
     <p><b>chat while you play</b> - game screens have a chat button now, and chat has a back-to-game button.</p>
     <p><b>more alchemy</b> - 37 new recipes to discover, plus a world map in outbreak that darkens as it spreads.</p>
@@ -3285,6 +3286,21 @@
     var u = auth.currentUser;
     return u ? (u.displayName || "Reader") : "Reader";
   }
+  var __lastShowAt = 0; /* apps-logout-fix: tap-through guard */
+  try {
+    document.addEventListener("click", function (ev) {
+      if (!__lastShowAt || Date.now() - __lastShowAt >= 700) { return; }
+      var n = ev && ev.target;
+      while (n && n !== document.body) {
+        if (n.id && /-screen$/.test(n.id)) {
+          if (ev.stopPropagation) { ev.stopPropagation(); }
+          if (ev.preventDefault) { ev.preventDefault(); }
+          return;
+        }
+        n = n.parentNode;
+      }
+    }, true);
+  } catch (eTG) {}
   function showScreen(id) {
     var screens = ["home-screen", "msgs-screen", "mentions-screen", "hood-screen", "suggest-screen", "store-screen", "board-screen", "create-screen", "join-screen", "dm-screen", "dash-screen", "profile-screen", "settings-screen", "pfp-screen", "chat-screen", "games-screen", "gamemenu-screen", "life-screen", "trail-screen", "ttt-screen", "c4-screen", "chess-screen", "pic-screen", "gol-screen", "sol-screen", "log-screen", "poll-screen", "apps-screen", "muse-screen", "mhapply-screen", "chatbot-screen", "critter-screen", "critter-pvp-screen", "alc-screen", "gamble-screen", "gametitle-screen", "event-screen", "feast-screen", "dec-screen", "jan-screen", "donate-screen", "poxel-screen", "lifehub-screen", "pinterest-screen", "docs-screen", "ai-screen", "reddit-screen", "maps-screen", "wiki-screen", "clash-screen", "cookie-screen", "flipbook-screen", "snake-screen", "starfall-screen", "2048-screen", "pet-screen", "pet-room-screen", "outbreak-screen", "fishing-screen", "wyr-screen", "countdown-screen", "yahtzee-screen", "island-screen", "poems-screen", "weather-screen", "news-screen", "dino-screen", "crossy-screen"] /* batch3-show-screens */;
     for (var i = 0; i < screens.length; i++) {
@@ -3299,10 +3315,18 @@
       var wbGames = { "ttt-screen": "ttt", "c4-screen": "c4", "chess-screen": "chess", "sol-screen": "sol", "critter-screen": "critter", "pic-screen": "pic", "starfall-screen": "starfall" };
       if (wbGames[id]) { loadWinBoard(wbGames[id]); }
     } catch (e3) {}
+    __lastShowAt = Date.now();
+    /* apps-logout-fix: never assign location.hash -- on kindle that
+       is a navigation (anchor jump / page reload), and a reload
+       whose auth restore lags looks exactly like a logout+bounce.
+       replaceState updates the deep-link hash silently. */
     try {
       var h = (id === "home-screen") ? "#home" : "#" + id;
-      if (window.location.hash !== h) { window.location.hash = h; }
+      if (window.location.hash !== h && window.history && history.replaceState) {
+        history.replaceState(null, "", h);
+      }
     } catch (e2) {}
+    try { updateLoginIndicator(auth.currentUser); } catch (eLI) {}
   }
   /* deep links / hash restore (routehash-fix 2026-12-22): showScreen()
      writes "#<screen>" into location.hash for EVERY screen, so routeHash
@@ -23497,8 +23521,25 @@ function alcRenderRecipes() {
     updateLoginIndicator(user);
     if (user) { __wasSignedIn = true; __authNullRetry = false; }
     else if (__wasSignedIn && !__explicitSignOut && !__authNullRetry) {
+      /* apps-logout-fix: a slow kindle token refresh can null the
+         auth state for longer than the old 2s grace, and tearing
+         down then bounced her home mid-tap. Wait up to 12s; if
+         the session comes back, stay on the current screen. */
       __authNullRetry = true;
-      setTimeout(function () { if (!auth.currentUser) { authStateHandler(null); } }, 2000);
+      try { document.getElementById("login-indicator").textContent = "checking login..."; } catch (eCI) {}
+      var __nullTries = 0;
+      var __nullIv = setInterval(function () {
+        if (!__authNullRetry) { clearInterval(__nullIv); return; }
+        if (auth.currentUser) {
+          clearInterval(__nullIv);
+          __authNullRetry = false;
+          updateLoginIndicator(auth.currentUser);
+          refreshHome();
+        } else if (++__nullTries >= 12) {
+          clearInterval(__nullIv);
+          authStateHandler(null);
+        }
+      }, 1000);
       return;
     }
     if (!user) { __wasSignedIn = false; __explicitSignOut = false; __authNullRetry = false; }
