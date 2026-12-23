@@ -1916,6 +1916,7 @@
     <p><b>stay signed in fix</b> - opening other apps or docs no longer bounces you back home.</p>
     <p><b>logged in corner</b> - a little tag in the bottom corner now shows if you are logged in (and as who), on every screen. the floating chat button is gone from the games menu too - it still shows inside games.</p>
     <p><b>see all apps fix</b> - tapping see all apps no longer logs you out or bounces you home. the corner tag shows checking login while it reconnects.</p>
+    <p><b>stay signed in, take five</b> - found it: our own sign-in repair was logging kindles out. removed it. sign in once more.</p>
     <p><b>stay signed in, take four</b> - more sign-in saving fixes for kindle, plus a clear device storage button in settings if sign-in still will not stick.</p>
     <p><b>stay signed in, take three</b> - if your kindle storage was too full for the sign-in to save, readium now clears old news/ai caches (never your settings or game saves) so the sign-in fits. sign in once more and check the corner tag says saved.</p>
     <p><b>stay signed in, take two</b> - sign-in now saves the way kindle browsers actually keep it, so it should stick between visits. the corner tag shows a little code next to logged in/out - if it still logs you out, tell us exactly what that code says.</p>
@@ -2728,7 +2729,9 @@
   }
   function __errName(err) {
     if (!err) { return "unknown"; }
-    return String(err.code || err.name || err.message || err).slice(0, 60);
+    var base = String(err.code || err.name || err).slice(0, 30);
+    var msg = err.message ? String(err.message).replace(/[^a-zA-Z0-9 ._-]/g, "").slice(0, 40) : "";
+    return msg && base.indexOf(msg) === -1 ? base + ":" + msg : base;
   }
   function __lsClearNonessential() {
     var keep = function (k) {
@@ -23745,33 +23748,28 @@ function alcRenderRecipes() {
           if (__authKeySaved()) {
             __authDiag.saved = "saved"; updateLoginIndicator(auth.currentUser); return;
           }
+          /* NEVER setPersistence after sign-in: changing persistence
+             with a live user migrates the session and nulls
+             currentUser on kindle -> TypeError + real logout
+             (rewrite2:TypeError / gone, 2026-12-22). Persistence
+             is set once at init, gated by authReady. Here only
+             force a token refresh on the captured user object. */
           try { __lsPrune(true); } catch (eP) {}
+          var __uS = user;
           try {
-            auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
-              .then(function () { return auth.currentUser.getIdToken(true); })
-              .then(function () {
-                __authDiag.saved = __authKeySaved() ? "saved" : "NOT-SAVED";
-                updateLoginIndicator(auth.currentUser);
-              })
-              .catch(function (err) {
-                __authDiag.err = "rewrite:" + __errName(err);
-                updateLoginIndicator(auth.currentUser);
-                /* last resort: clear all nonessential storage, retry once */
-                try { __lsClearNonessential(); } catch (eC) {}
-                auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
-                  .then(function () { return auth.currentUser.getIdToken(true); })
-                  .then(function () {
-                    __authDiag.saved = __authKeySaved() ? "saved" : "NOT-SAVED";
-                    if (__authDiag.saved === "saved") { __authDiag.err = ""; }
-                    updateLoginIndicator(auth.currentUser);
-                  })
-                  .catch(function (err2) {
-                    __authDiag.err = "rewrite2:" + __errName(err2);
-                    __authDiag.saved = __authKeySaved() ? "saved" : "NOT-SAVED";
-                    updateLoginIndicator(auth.currentUser);
-                  });
-              });
-          } catch (eR) {}
+            __authDiag.err = "rw:token";
+            __uS.getIdToken(true).then(function () {
+              __authDiag.saved = __authKeySaved() ? "saved" : "NOT-SAVED";
+              if (__authDiag.saved === "saved") { __authDiag.err = ""; }
+              updateLoginIndicator(auth.currentUser || __uS);
+            }).catch(function (err) {
+              __authDiag.err = "rw:" + __errName(err);
+              __authDiag.saved = __authKeySaved() ? "saved" : "NOT-SAVED";
+              updateLoginIndicator(auth.currentUser || __uS);
+            });
+          } catch (eR) {
+            __authDiag.err = "rw-sync:" + __errName(eR);
+          }
           setTimeout(function () {
             if (auth.currentUser && auth.currentUser.uid === __uidS) {
               __authDiag.saved = __authKeySaved() ? "saved" : "NOT-SAVED";
