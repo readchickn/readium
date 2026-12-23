@@ -1905,6 +1905,7 @@
     <p><b>weather + news</b> - two new apps! weather shows your city's forecast (search once, it saves on your device), and news has headlines by category from the bbc and npr.<!-- weather-news-changelog --></p>
     <p><b>dino runner + crossy roads</b> - two new games! jump cacti and duck birds as the dino, then hop across roads and rivers. big buttons, works with arrow keys too.<!-- dino-crossy-changelog --></p>
     <p><b>docs file upload</b> - upload small files (txt, md, pdf, png, jpg, gif - up to 200kb, 10 max) into docs, then download them onto your kindle or any device. uploaded files have their own tab, with a refresh button if a file does not show up right away.<!-- docs-upload-changelog --></p>
+    <p><b>sign-in fix</b> - fixed getting logged out when opening other apps or docs. sign in once more and it should stay signed in.</p>
     <p><b>poems + stories</b> - new app to write poems and tiny stories, save them, and publish them to the explore tab.</p>
     <p><b>chat while you play</b> - game screens have a chat button now, and chat has a back-to-game button.</p>
     <p><b>more alchemy</b> - 37 new recipes to discover, plus a world map in outbreak that darkens as it spreads.</p>
@@ -2600,13 +2601,16 @@
   };
   firebase.initializeApp(firebaseConfig);
   var auth = firebase.auth();
-  /* auth-persist: stay signed in on this device. Explicit LOCAL (not the
-     implicit default) so the session is stored in IndexedDB/localStorage
-     and restored on reload. NOTE: storage is per-origin — http://readium.ink,
-     https://readium.ink, www, and beta are separate origins, so the
-     2026-12-22 http->https switch meant one fresh sign-in on https;
-     after that it should stick. */
-  var authReady = auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
+  /* auth-persist fix 2026-12-22: do NOT call setPersistence(LOCAL).
+     Firebase default already persists the session (IndexedDB, with
+     localStorage fallback). Explicit LOCAL switches the backend to
+     localStorage only, which kindle browsers clear / run out of quota
+     on, so the session vanished on the next page reload (tapping
+     other-apps/docs reloads the page on kindle memory pressure) and
+     it looked like a logout. Storage is per-origin, so the http->https
+     switch still meant one fresh sign-in on https. */
+  var authReady = Promise.resolve();
+  var __wasSignedIn = false, __explicitSignOut = false, __authNullRetry = false;
   var db = firebase.database();
 
   /* ---------- browser-console warning: pasted code runs as your account (self-XSS) ---------- */
@@ -3744,7 +3748,7 @@
         try { stopPresence(); } catch (e2) {}
         try { db.ref("presence/" + uid).remove(); } catch (e3) {}
         showDeviceBlocked();
-        try { auth.signOut(); } catch (e4) {}
+        try { __explicitSignOut = true; auth.signOut(); } catch (e4) {}
       } else {
         // not banned: record this device on the account for mods.
         // (fails silently until the deviceHash rules draft is published,
@@ -4086,7 +4090,7 @@
       isHelper = false;
       isFounder = false;
       updateMsgsDot();
-      auth.signOut();
+      __explicitSignOut = true; auth.signOut();
     });
   };
   document.getElementById("user-chip").onclick = function () {
@@ -4271,7 +4275,7 @@
           try { db.ref("userSettings/" + uid).remove(); } catch (e3) {}
           try { db.ref("presence/" + uid).remove(); } catch (e4) {}
           msg.textContent = "account deleted.";
-          try { auth.signOut(); } catch (e5) {}
+          try { __explicitSignOut = true; auth.signOut(); } catch (e5) {}
           goHome();
         }).catch(function (err) {
           msg.textContent = "Could not delete just now (sign-in too old). Sign out, sign back in, then try again.";
@@ -17303,7 +17307,7 @@ function flairName(name, rec) {
       try { db.ref("presence/" + u.uid).remove(); } catch (e2) {}
       var banUid = u.uid;
       function banSignOut() {
-        try { auth.signOut(); } catch (e3) {}
+        try { __explicitSignOut = true; auth.signOut(); } catch (e3) {}
       }
       // backstop: sign out after 5 minutes even if they just leave the form sitting there
       try { setTimeout(function () { if (auth.currentUser && auth.currentUser.uid === banUid) { banSignOut(); } }, 5 * 60 * 1000); } catch (e4) {}
@@ -23392,7 +23396,14 @@ function alcRenderRecipes() {
       db.ref("xpGrants/" + uid + "/" + snap.key + "/seen").set(true);
     });
   }
-  auth.onAuthStateChanged(function (user) {
+  function authStateHandler(user) {
+    if (user) { __wasSignedIn = true; __authNullRetry = false; }
+    else if (__wasSignedIn && !__explicitSignOut && !__authNullRetry) {
+      __authNullRetry = true;
+      setTimeout(function () { if (!auth.currentUser) { authStateHandler(null); } }, 2000);
+      return;
+    }
+    if (!user) { __wasSignedIn = false; __explicitSignOut = false; __authNullRetry = false; }
     refreshHome();
     if (user) {
       ensureUserRecord();
@@ -23488,7 +23499,8 @@ function alcRenderRecipes() {
         goHome();
       }
     }
-  });
+  }
+  auth.onAuthStateChanged(authStateHandler);
 
   showScreen("home-screen");
   refreshHome();
