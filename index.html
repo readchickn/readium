@@ -1906,6 +1906,7 @@
     <p><b>dino runner + crossy roads</b> - two new games! jump cacti and duck birds as the dino, then hop across roads and rivers. big buttons, works with arrow keys too.<!-- dino-crossy-changelog --></p>
     <p><b>docs file upload</b> - upload small files (txt, md, pdf, png, jpg, gif - up to 200kb, 10 max) into docs, then download them onto your kindle or any device. uploaded files have their own tab, with a refresh button if a file does not show up right away.<!-- docs-upload-changelog --></p>
     <p><b>sign-in fix</b> - fixed getting logged out when opening other apps or docs. sign in once more and it should stay signed in.</p>
+    <p><b>stay signed in fix</b> - opening other apps or docs no longer bounces you back home.</p>
     <p><b>poems + stories</b> - new app to write poems and tiny stories, save them, and publish them to the explore tab.</p>
     <p><b>chat while you play</b> - game screens have a chat button now, and chat has a back-to-game button.</p>
     <p><b>more alchemy</b> - 37 new recipes to discover, plus a world map in outbreak that darkens as it spreads.</p>
@@ -3301,15 +3302,87 @@
       if (window.location.hash !== h) { window.location.hash = h; }
     } catch (e2) {}
   }
-  /* deep links: #msgs-screen, #hood-screen, #suggest-screen, #games-screen, #settings-screen, #dm-screen */
+  /* deep links / hash restore (routehash-fix 2026-12-22): showScreen()
+     writes "#<screen>" into location.hash for EVERY screen, so routeHash
+     must know every screen too -- the old 7-screen version sent
+     #apps-screen / #docs-screen etc. to goHome(), which looked like a
+     logout on kindle. Screens whose state a hash can't restore (chat
+     convo, pvp battle, in-progress net/bot games, pet room) land on
+     their parent list instead of home. */
+  var __startHashRouted = false;
+  function routeSplitGame(screenId, fnName) {
+    showScreen(screenId);
+    loadSplit("games.js", function () {
+      if (typeof window[fnName] === "function") { window[fnName](); }
+    });
+  }
   function routeHash(h) {
-    if (h === "msgs-screen") { enterMsgs(); }
+    h = String(h || "").replace(/^#/, "");
+    if (h === "msgs-screen" || h === "chat-screen") { enterMsgs(); }
+    else if (h === "mentions-screen") { enterMentions(); }
     else if (h === "hood-screen") { enterHood(); }
     else if (h === "suggest-screen") { enterSuggest(); }
-    else if (h === "games-screen") { enterGames(); }
-    else if (h === "settings-screen") { enterSettings(); }
-    else if (h === "dm-screen") { enterDmScreen(); }
     else if (h === "store-screen") { enterStore(); }
+    else if (h === "board-screen") { showScreen("board-screen"); enterBoard(); }
+    else if (h === "create-screen") { showRoomError(""); showScreen("create-screen"); }
+    else if (h === "join-screen") { enterJoin(); }
+    else if (h === "dm-screen") { enterDmScreen(); }
+    else if (h === "dash-screen") { enterDash(); }
+    else if (h === "profile-screen") { enterProfile(); }
+    else if (h === "settings-screen") { enterSettings(); }
+    else if (h === "pfp-screen") {
+      var pfpBtn = document.getElementById("edit-pfp-btn");
+      if (pfpBtn) { pfpBtn.click(); } else { showScreen("pfp-screen"); }
+    }
+    else if (h === "games-screen" || h === "gamemenu-screen" ||
+             h === "gametitle-screen" || h === "ttt-screen" ||
+             h === "c4-screen" || h === "chess-screen" ||
+             h === "pic-screen") { enterGames(); }
+    else if (h === "life-screen") { enterLife(); }
+    else if (h === "trail-screen") { enterTrail(); }
+    else if (h === "gol-screen") { routeSplitGame("gol-screen", "enterGol"); }
+    else if (h === "sol-screen") { routeSplitGame("sol-screen", "enterSol"); }
+    else if (h === "log-screen") { showScreen("log-screen"); }
+    else if (h === "poll-screen") { enterPolls(); }
+    else if (h === "apps-screen") { showScreen("apps-screen"); updateMuseBtn(); }
+    else if (h === "muse-screen") { enterMuse(); }
+    else if (h === "mhapply-screen") { enterMhApply(); }
+    else if (h === "chatbot-screen") { enterChatbot(); }
+    else if (h === "critter-screen" || h === "critter-pvp-screen") { enterCritter(); }
+    else if (h === "alc-screen") { enterAlc(); }
+    else if (h === "gamble-screen") { enterGamble(); }
+    else if (h === "event-screen") { enterEvent(); }
+    else if (h === "feast-screen") { enterFeast(); }
+    else if (h === "dec-screen") { enterDec(); }
+    else if (h === "jan-screen") { enterJan(); }
+    else if (h === "donate-screen") { showScreen("donate-screen"); }
+    else if (h === "poxel-screen") { enterPoxel(); }
+    else if (h === "lifehub-screen") { enterLifehub(); }
+    else if (h === "pinterest-screen") { enterPinterest(); }
+    else if (h === "docs-screen") { enterDocs(); }
+    else if (h === "ai-screen") { enterAi(); }
+    else if (h === "reddit-screen") { enterReddit(); }
+    else if (h === "maps-screen") { enterMaps(); }
+    else if (h === "wiki-screen") { enterWiki(); }
+    else if (h === "clash-screen") { enterClash(); }
+    else if (h === "mail-screen" && typeof enterMail === "function") { enterMail(); }
+    else if (h === "cookie-screen") { routeSplitGame("cookie-screen", "enterCookie"); }
+    else if (h === "flipbook-screen") { enterFlipbook(); }
+    else if (h === "snake-screen") { enterSnake(); }
+    else if (h === "starfall-screen") { enterStarfall(); }
+    else if (h === "2048-screen") { routeSplitGame("2048-screen", "enterGame2048"); }
+    else if (h === "pet-screen" || h === "pet-room-screen") { enterPetScreen(); }
+    else if (h === "outbreak-screen") { enterOutbreak(); }
+    else if (h === "fishing-screen") { routeSplitGame("fishing-screen", "enterFishing"); }
+    else if (h === "wyr-screen") { routeSplitGame("wyr-screen", "enterWyr"); }
+    else if (h === "countdown-screen") { enterCountdown(); }
+    else if (h === "yahtzee-screen") { enterYahtzee(); }
+    else if (h === "island-screen") { enterIsland(); }
+    else if (h === "poems-screen") { enterPoems(); }
+    else if (h === "weather-screen") { enterWeather(); }
+    else if (h === "news-screen") { enterNews(); }
+    else if (h === "dino-screen") { enterDino(); }
+    else if (h === "crossy-screen") { enterCrossy(); }
     else { goHome(); }
   }
   /* 12h/24h time for message stamps, follows the clock setting.
@@ -23459,13 +23532,20 @@ function alcRenderRecipes() {
       checkWhatYouMissed();
       checkChangelogNotif();
       closeSignin();
-      var startHash = "";
-      try { startHash = String(window.location.hash || "").replace("#", ""); } catch (e3) {}
-      if (startHash && startHash !== "home" && startHash !== "chat-screen") { routeHash(startHash); }
-      else if (wantMsgs) { enterMsgs(); }
-      else if (wantGames) { enterGames(); }
-      else if (wantHood) { enterHood(); }
-      else if (wantSuggest) { enterSuggest(); }
+      /* routehash-fix: route the starting hash ONCE per page load.
+         onAuthStateChanged fires again on token refresh etc.; re-routing
+         then would yank the user off whatever screen they opened
+         (the kindle bounce-home bug). */
+      if (!__startHashRouted) {
+        __startHashRouted = true;
+        var startHash = "";
+        try { startHash = String(window.location.hash || "").replace("#", ""); } catch (e3) {}
+        if (startHash && startHash !== "home" && startHash !== "home-screen") { routeHash(startHash); }
+        else if (wantMsgs) { enterMsgs(); }
+        else if (wantGames) { enterGames(); }
+        else if (wantHood) { enterHood(); }
+        else if (wantSuggest) { enterSuggest(); }
+      }
     } else {
       // logged out: re-apply the saved UI (theme / pastel / text size) so the
       // sign-in screen keeps the chosen look instead of falling back to defaults
