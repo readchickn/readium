@@ -5,13 +5,13 @@
 <meta name="p:domain_verify" content="5169aa34ffc356c9b76670a5614e80e7"/>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Readium!</title>
-<link rel="stylesheet" href="split/style.css?v=72">
+<link rel="stylesheet" href="split/style.css?v=74">
 
 
 
 
-<link rel="stylesheet" href="split/pastel.css?v=72" id="pastel-theme">
-<link rel="stylesheet" href="split/style2.css?v=72">
+<link rel="stylesheet" href="split/pastel.css?v=74" id="pastel-theme">
+<link rel="stylesheet" href="split/style2.css?v=74">
 
 
 
@@ -1169,6 +1169,7 @@
     <button id="font-small-btn" class="secondary">small text</button>
     <button id="font-normal-btn" class="secondary">normal text</button>
     <button id="font-large-btn" class="secondary">large text</button>
+    <button id="font-xlarge-btn" class="secondary">extra large text</button>
   </div>
   <button id="set-sec-appear" class="secondary section-head">appearance +</button>
   <div id="set-body-appear" class="hidden section-body">
@@ -1209,7 +1210,9 @@
   </div>
   <button id="set-sec-acct" class="secondary section-head">account +</button>
   <div id="set-body-acct" class="hidden section-body">
-    <p style="font-size:16px">Delete your account forever. This removes your profile and your settings. This cannot be undone!</p>
+    <p style="font-size:16px">Delete your account forever. This removes your profile, settings, xp, docs, files, and saved data, and frees your username. Messages you already sent stay in chat. This cannot be undone!</p>
+    <label for="delete-pw-input">Your password (to confirm it is really you)</label>
+    <input id="delete-pw-input" type="password" maxlength="64" autocomplete="current-password">
     <button id="delete-account-btn" class="secondary">delete my account</button>
     <p id="delete-acct-msg" style="font-size:16px"></p>
   </div>
@@ -1821,9 +1824,14 @@
   <button id="poem-tab-explore" class="secondary">explore</button></div>
   <div id="poem-write-pane">
   <p style="font-size:16px">write a poem or a tiny story. save it here, or publish it to explore for everyone to read.</p>
-  <input id="poem-title" type="text" maxlength="60" placeholder="title" autocomplete="off">
+  <input id="poem-title" type="text" maxlength="80" placeholder="title" autocomplete="off">
+  <input id="poem-tags" type="text" maxlength="120" placeholder="tags, separated by commas (like: sad, winter, funny)" autocomplete="off">
   <div><label style="font-size:16px">kind: <select id="poem-kind"><option value="poem">poem</option><option value="story">story</option></select></label></div>
-  <textarea id="poem-body" maxlength="4000" rows="8" placeholder="write here..." autocomplete="off" style="width:96%"></textarea>
+  <div style="margin:6px 0"><p style="font-size:16px">or pick one of your docs (write it in docs over many sittings, then publish it here):</p>
+  <select id="poem-doc-pick" style="max-width:96%"><option value="">loading your docs...</option></select>
+  <div><button id="poem-doc-load-btn" class="secondary">load doc into editor</button>
+  <button id="poem-doc-publish-btn" class="secondary">publish this doc</button></div></div>
+  <textarea id="poem-body" maxlength="8000" rows="8" placeholder="write here..." autocomplete="off" style="width:96%"></textarea>
   <div><button id="poem-save-btn">save</button>
   <button id="poem-publish-btn" class="secondary">publish to explore</button>
   <button id="poem-download-btn" class="secondary">download .txt</button></div>
@@ -1833,13 +1841,25 @@
   </div>
   <div id="poem-explore-pane" class="hidden">
   <p style="font-size:16px">poems and stories published by readers.</p>
-  <div><button id="poem-explore-refresh" class="secondary">refresh</button></div>
+  <div><input id="poem-tag-filter" type="text" maxlength="20" placeholder="filter by tag" autocomplete="off" style="width:55%">
+  <button id="poem-explore-refresh" class="secondary">refresh</button>
+  <button id="poem-tag-clear" class="secondary">clear tag</button></div>
   <div id="poem-explore-list" style="text-align:left"></div>
-  <div id="poem-reader" class="hidden" style="text-align:left">
-    <h2 id="poem-reader-title"></h2>
+  <div id="poem-reader" class="hidden" style="position:fixed;top:0;left:0;right:0;bottom:0;background:#ffffff;color:#111111;z-index:9998;overflow-y:auto;text-align:left">
+    <div style="max-width:640px;margin:0 auto;padding:16px 18px 40px">
+    <button id="poem-reader-close" class="secondary">close reader</button>
+    <h2 id="poem-reader-title" style="font-family:Georgia,serif"></h2>
     <p id="poem-reader-meta" style="font-size:14px"></p>
-    <p id="poem-reader-body" style="white-space:pre-wrap"></p>
+    <p id="poem-reader-tags" style="font-size:14px"></p>
+    <p id="poem-reader-body" style="white-space:pre-wrap;font-family:Georgia,serif;font-size:19px;line-height:1.6"></p>
     <div id="poem-reader-actions"></div>
+    <hr>
+    <h3>comments</h3>
+    <div id="poem-comments-list"></div>
+    <textarea id="poem-comment-input" maxlength="500" rows="3" placeholder="write a comment..." autocomplete="off" style="width:96%"></textarea>
+    <div><button id="poem-comment-post">post comment</button></div>
+    <p id="poem-comment-msg" style="font-size:15px"></p>
+    </div>
   </div>
   </div>
   <button id="poem-back-btn" class="secondary">back to apps</button>
@@ -1908,6 +1928,8 @@
     <p><b>the december event ends tonight</b> - santa's workshop closes at midnight tonight (dec 28). spend your candy canes while you can! &#9734;</p>
 </div>
 <h2>dec 22, 2026</h2><!-- batch2-changelog -->
+    <p><b>poems + stories upgrade</b> - explore now shows the whole poem or story right there, and read opens a clean reader window. you can comment on writing, add tags, download it as a .txt, and publish straight from one of your docs.</p><!-- poems74-changelog -->
+    <p><b>account deletion + extra large text</b> - deleting your account in settings now asks for your password and really removes your data. text size in settings also has a new extra large option.</p><!-- improvements73-changelog -->
     <p><b>download .txt</b> - poems, stories, and maps directions now have a download .txt button, so you can save them as a file.</p><!-- txt-download-changelog -->
     <p><b>yahtzee + island maker</b> - two new games! yahtzee dice with a full scorecard, and an island maker you can build and share with a code.<!-- batch3-changelog --></p>
     <p><b>weather + news</b> - two new apps! weather shows your city's forecast (search once, it saves on your device), and news has headlines by category from the bbc and npr.<!-- weather-news-changelog --></p>
@@ -3441,13 +3463,19 @@
     presenceRef = db.ref("presence/" + u.uid);
     var ref = presenceRef;
     var uid = u.uid;
+    var __presName = null;
     var writePresence = function () {
-      db.ref("users/" + uid + "/name").once("value", function (snap) {
-        var nm = snap.val() || displayName();
+      if (__presName) {
         ref.onDisconnect().remove();
-        ref.set({ name: nm, at: firebase.database.ServerValue.TIMESTAMP });
+        ref.set({ name: __presName, at: firebase.database.ServerValue.TIMESTAMP });
+        return;
+      }
+      db.ref("users/" + uid + "/name").once("value", function (snap) {
+        __presName = snap.val() || displayName();
+        ref.onDisconnect().remove();
+        ref.set({ name: __presName, at: firebase.database.ServerValue.TIMESTAMP });
       });
-    };
+    }; /* bw-trim: name read once, not every heartbeat */
     db.ref(".info/connected").on("value", function (snap) {
       if (snap.val() === true) { writePresence(); }
     });
@@ -3456,7 +3484,7 @@
     if (presenceHeartbeat) { clearInterval(presenceHeartbeat); }
     presenceHeartbeat = setInterval(function () {
       if (auth.currentUser && auth.currentUser.uid === uid) { writePresence(); }
-    }, 60000);
+    }, 120000); /* bw-trim: 2-min heartbeat, staleness filter is 5 min */
   }
   function stopPresence() {
     __presenceUid = null;
@@ -4669,23 +4697,51 @@
   document.getElementById("delete-account-btn").onclick = function () {
     var u = auth.currentUser;
     var msg = document.getElementById("delete-acct-msg");
+    var pwEl = document.getElementById("delete-pw-input");
+    var pw = pwEl ? pwEl.value : "";
     if (!u) { msg.textContent = "you are not signed in."; return; }
+    if (!pw) { msg.textContent = "type your password first, so we know it is really you."; return; }
     askConfirm("Delete your Readium account FOREVER? This cannot be undone!", function () {
       askConfirm("Last chance! Really delete your account?", function () {
-        msg.textContent = "deleting...";
+        msg.textContent = "checking password...";
         var uid = u.uid;
-        // auth delete FIRST: data cleanup only runs on success, so a
-        // requires-recent-login failure no longer wipes a live account
-        u.delete().then(function () {
-          try { db.ref("users/" + uid).remove(); } catch (e) {}
-          try { db.ref("userSpaces/" + uid).remove(); } catch (e2) {}
-          try { db.ref("userSettings/" + uid).remove(); } catch (e3) {}
-          try { db.ref("presence/" + uid).remove(); } catch (e4) {}
-          msg.textContent = "account deleted.";
-          try { __explicitSignOut = true; auth.signOut(); } catch (e5) {}
+        var cred = firebase.auth.EmailAuthProvider.credential(u.email, pw);
+        if (pwEl) { pwEl.value = ""; }
+        u.reauthenticateWithCredential(cred).then(function () {
+          msg.textContent = "deleting your data...";
+          return db.ref("users/" + uid + "/name").once("value").then(function (snap) {
+            var nm = String(snap.val() || "").toLowerCase();
+            var nodes = ["users","presence","userSettings","userSpaces","xp","xpThrottle",
+              "userCritter","userAlchemy","pinSync","recoveryEmail","userDocs","decCandy",
+              "eventCandy","gambleStats","cookieScores","alcScores","feastPumpkins",
+              "janStars","janTeams","decTeams","eventTeams","feastTeams","store",
+              "userBadges","blocks","followers","follows","userDms","dmRequests",
+              "dmRequestsOut","mentionNotifs","blockNotifs","docFiles","docFileData",
+              "linkedAccounts","janDaily","janMyCodes","mhAppsByUser","xpTips","userGroups"];
+            var paths = nodes.map(function (n) { return n + "/" + uid; });
+            if (nm) { paths.push("usernames/" + nm); }
+            var failed = [];
+            var jobs = paths.map(function (p) {
+              return db.ref(p).remove().catch(function () { failed.push(p.split("/")[0]); });
+            });
+            return Promise.all(jobs).then(function () { return failed; });
+          });
+        }).then(function (failed) {
+          return u.delete().then(function () { return failed; });
+        }).then(function (failed) {
+          try { localStorage.removeItem("readium_last_user"); } catch (e) {}
+          msg.textContent = "account deleted." + (failed.length ? " (some leftover data: " + failed.join(", ") + " - tell chickn)" : "");
+          try { __explicitSignOut = true; auth.signOut(); } catch (e2) {}
           goHome();
         }).catch(function (err) {
-          msg.textContent = "Could not delete just now (sign-in too old). Sign out, sign back in, then try again.";
+          var code = (err && err.code) || "";
+          if (code.indexOf("wrong-password") > -1 || code.indexOf("invalid-credential") > -1) {
+            msg.textContent = "wrong password - account NOT deleted.";
+          } else if (code.indexOf("requires-recent-login") > -1) {
+            msg.textContent = "sign-in too old. sign out, sign back in, then try again.";
+          } else {
+            msg.textContent = "could not delete just now (" + (code || "error") + "). account may still exist - try again.";
+          }
         });
       });
     });
@@ -12407,9 +12463,9 @@ function lhWbInit() {
     try {
       document.body.classList.remove("bigfont");
       document.body.classList.remove("smallfont");
-      if (size === "large") { document.body.classList.add("bigfont"); }
+      if (size === "large" || size === "xlarge") { document.body.classList.add("bigfont"); }
       else if (size === "small") { document.body.classList.add("smallfont"); }
-      document.body.style.zoom = size === "large" ? "1.3" : (size === "small" ? "0.8" : "1");
+      document.body.style.zoom = size === "xlarge" ? "1.55" : (size === "large" ? "1.3" : (size === "small" ? "0.8" : "1"));
     } catch (e2) {}
     var sb = document.getElementById("font-small-btn");
     var nb = document.getElementById("font-normal-btn");
@@ -12417,6 +12473,8 @@ function lhWbInit() {
     if (sb) { sb.textContent = size === "small" ? "small text \u2713" : "small text"; }
     if (nb) { nb.textContent = size === "normal" ? "normal text \u2713" : "normal text"; }
     if (lb) { lb.textContent = size === "large" ? "large text \u2713" : "large text"; }
+    var xb = document.getElementById("font-xlarge-btn");
+    if (xb) { xb.textContent = size === "xlarge" ? "extra large text \u2713" : "extra large text"; }
   }
   document.getElementById("font-small-btn").onclick = function () {
     try { localStorage.setItem("readium_fontsize", "small"); } catch (e) {}
@@ -12431,6 +12489,11 @@ function lhWbInit() {
   document.getElementById("font-large-btn").onclick = function () {
     try { localStorage.setItem("readium_fontsize", "large"); } catch (e) {}
         backupSetting("readium_fontsize", "large");
+    applyFontSize();
+  };
+  document.getElementById("font-xlarge-btn").onclick = function () {
+    try { localStorage.setItem("readium_fontsize", "xlarge"); } catch (e) {}
+        backupSetting("readium_fontsize", "xlarge");
     applyFontSize();
   };
   applyFontSize();
@@ -13277,9 +13340,26 @@ function txtDownload(name,text){
     window.open("data:text/plain;charset=utf-8,"+encodeURIComponent(text),"_blank");
   }
 }
-function poemDownload(title,kind,by,ts,body){
-  var head=(title||"untitled")+"\n"+(kind==="story"?"story":"poem")+(by?" by "+by:"")+(ts?" - "+new Date(ts).toLocaleDateString():"")+"\n\n";
+function poemDownload(title,kind,by,ts,body,tags){
+  var head=(title||"untitled")+"\n"+(kind==="story"?"story":"poem")+(by?" by "+by:"")+(ts?" - "+new Date(ts).toLocaleDateString():"")+(tags?"\ntags: "+tags:"")+"\n\n";
   txtDownload(txtSlug(title)+".txt",head+String(body||"")+"\n");
+}
+var poemReaderKey = null, poemReaderPost = null, poemDocCache = {};
+function poemTagsParse(str) {
+  var out = [], seen = {};
+  String(str || "").toLowerCase().split(/[,#\s]+/).forEach(function (t) {
+    t = t.replace(/[^a-z0-9-]/g, "").substring(0, 20);
+    if (t && !seen[t] && out.length < 5) { seen[t] = 1; out.push(t); }
+  });
+  return out.join(",");
+}
+function poemTagsText(p) {
+  var t = poemTagsParse(p && p.tags);
+  return t ? t.split(",").map(function (x) { return "#" + x; }).join(" ") : "";
+}
+function poemMetaText(p) {
+  return (p.kind === "story" ? "story" : "poem") + " by " + String(p.name || "Reader") +
+    (p.ts ? " - " + new Date(p.ts).toLocaleDateString() : "");
 }
 function poemLoadAll() {
   try { return JSON.parse(lsGet("readium_poems") || "[]"); } catch (e) { return []; }
@@ -13295,7 +13375,7 @@ function poemRenderList() {
     wrap.className = "req-row";
     var h = document.createElement("p");
     var hb = document.createElement("b");
-    hb.textContent = p.title || "untitled";
+    hb.textContent = (p.title || "untitled") + (poemTagsText(p) ? "  " + poemTagsText(p) : "");
     h.appendChild(hb);
     wrap.appendChild(h);
     var body = document.createElement("p");
@@ -13305,9 +13385,12 @@ function poemRenderList() {
     wrap.appendChild(b3Btn("open", "mini secondary", function () {
       document.getElementById("poem-title").value = p.title || "";
       document.getElementById("poem-body").value = p.body || "";
+      document.getElementById("poem-tags").value = poemTagsParse(p.tags).split(",").join(", ");
+      var kEl = document.getElementById("poem-kind");
+      if (kEl) { kEl.value = p.kind === "story" ? "story" : "poem"; }
     }));
     wrap.appendChild(b3Btn("download .txt", "mini secondary", function () {
-      poemDownload(p.title, p.kind, "", p.at, p.body);
+      poemDownload(p.title, p.kind, "", p.at, p.body, poemTagsParse(p.tags).split(",").join(", "));
     }));
     wrap.appendChild(b3Btn("delete", "mini secondary", function () {
       var l = poemLoadAll(); l.splice(idx, 1);
@@ -13317,7 +13400,7 @@ function poemRenderList() {
     box.appendChild(wrap);
   });
 }
-function enterPoems() { showScreen("poems-screen"); poemTab("write"); poemRenderList(); }
+function enterPoems() { showScreen("poems-screen"); poemTab("write"); poemRenderList(); poemLoadDocPicker(); }
 /* ----- poems explore tab (writings shelf) ----- */
 function poemTab(which) {
   var w = document.getElementById("poem-write-pane"), e = document.getElementById("poem-explore-pane");
@@ -13333,43 +13416,76 @@ function poemLoadExplore() {
   var box = document.getElementById("poem-explore-list");
   if (!box) { return; }
   if (!myUid()) { box.innerHTML = "<p>sign in to explore published writing.</p>"; return; }
+  var tagEl = document.getElementById("poem-tag-filter");
+  var wantTag = tagEl ? poemTagsParse(tagEl.value).split(",")[0] : "";
   box.innerHTML = "<p>loading...</p>";
   db.ref("writings").orderByChild("ts").limitToLast(50).once("value", function (snap) {
     var data = snap.val() || {}, keys = Object.keys(data);
     keys.sort(function (a, b) { return (data[b].ts || 0) - (data[a].ts || 0); });
+    if (wantTag) {
+      keys = keys.filter(function (k) {
+        return poemTagsParse(data[k] && data[k].tags).split(",").indexOf(wantTag) >= 0;
+      });
+    }
     box.innerHTML = "";
-    if (!keys.length) { box.innerHTML = "<p>nothing published yet. be the first!</p>"; return; }
+    if (!keys.length) {
+      box.innerHTML = wantTag ? "<p>nothing with that tag yet.</p>"
+        : "<p>nothing published yet. be the first!</p>";
+      return;
+    }
     keys.forEach(function (k) {
       var p = data[k] || {};
       var wrap = document.createElement("div"); wrap.className = "req-row";
       var t = document.createElement("b"); t.textContent = censor(String(p.title || "untitled"));
       var meta = document.createElement("div"); meta.style.fontSize = "14px";
-      meta.textContent = (p.kind === "story" ? "story" : "poem") + " by " + String(p.name || "Reader") +
-        (p.ts ? " - " + new Date(p.ts).toLocaleDateString() : "");
+      meta.textContent = poemMetaText(p);
       wrap.appendChild(t); wrap.appendChild(meta);
+      var tags = poemTagsParse(p.tags);
+      if (tags) {
+        var tagRow = document.createElement("div");
+        tags.split(",").forEach(function (tg) {
+          tagRow.appendChild(b3Btn("#" + tg, "mini secondary", function () {
+            var f = document.getElementById("poem-tag-filter");
+            if (f) { f.value = tg; }
+            poemLoadExplore();
+          }));
+        });
+        wrap.appendChild(tagRow);
+      }
+      var body = document.createElement("p");
+      body.style.whiteSpace = "pre-wrap";
+      body.textContent = censor(String(p.body || ""));
+      wrap.appendChild(body);
       wrap.appendChild(b3Btn("read", "mini secondary", function () { poemRead(k, p); }));
+      wrap.appendChild(b3Btn("comments", "mini secondary", function () { poemRead(k, p, true); }));
+      wrap.appendChild(b3Btn("download .txt", "mini secondary", function () {
+        poemDownload(censor(String(p.title || "untitled")), p.kind, String(p.name || "Reader"),
+          p.ts, censor(String(p.body || "")), tags.split(",").join(", "));
+      }));
       box.appendChild(wrap);
     });
   }, function () { box.innerHTML = "<p>couldn't load explore right now.</p>"; });
 }
-function poemRead(k, p) {
+function poemRead(k, p, toComments) {
   var r = document.getElementById("poem-reader"); if (!r) { return; }
+  poemReaderKey = k; poemReaderPost = p;
   r.className = "";
   document.getElementById("poem-reader-title").textContent = censor(String(p.title || "untitled"));
-  document.getElementById("poem-reader-meta").textContent =
-    (p.kind === "story" ? "story" : "poem") + " by " + String(p.name || "Reader") +
-    (p.ts ? " - " + new Date(p.ts).toLocaleDateString() : "");
+  document.getElementById("poem-reader-meta").textContent = poemMetaText(p);
+  document.getElementById("poem-reader-tags").textContent = poemTagsText(p);
   document.getElementById("poem-reader-body").textContent = censor(String(p.body || ""));
+  document.getElementById("poem-comment-msg").textContent = "";
   var act = document.getElementById("poem-reader-actions"); act.innerHTML = "";
   act.appendChild(b3Btn("download .txt", "mini secondary", function () {
-    poemDownload(censor(String(p.title || "untitled")), p.kind, String(p.name || "Reader"), p.ts, censor(String(p.body || "")));
+    poemDownload(censor(String(p.title || "untitled")), p.kind, String(p.name || "Reader"),
+      p.ts, censor(String(p.body || "")), poemTagsParse(p.tags).split(",").join(", "));
   }));
   if (p.uid && p.uid === myUid()) {
     act.appendChild(b3Btn("delete mine", "mini secondary", function () {
       askConfirm("Delete your published writing?", function () {
         db.ref("writings/" + k).remove(function (err) {
           if (err) { flashNotice("couldn't delete."); return; }
-          r.className = "hidden"; flashNotice("deleted."); poemLoadExplore();
+          poemCloseReader(); flashNotice("deleted."); poemLoadExplore();
         });
       });
     }));
@@ -13379,29 +13495,181 @@ function poemRead(k, p) {
         "writings", "poems + stories");
     }));
   }
-  try { r.scrollIntoView(); } catch (e) {}
+  poemLoadComments(k);
+  r.scrollTop = 0;
+  if (toComments) {
+    setTimeout(function () {
+      var c = document.getElementById("poem-comments-list");
+      if (c && c.scrollIntoView) { try { c.scrollIntoView(); } catch (e) {} }
+    }, 60);
+  }
+}
+function poemCloseReader() {
+  var r = document.getElementById("poem-reader");
+  if (r) { r.className = "hidden"; }
+  poemReaderKey = null; poemReaderPost = null;
+}
+function poemLoadComments(k) {
+  var box = document.getElementById("poem-comments-list");
+  if (!box) { return; }
+  box.innerHTML = "<p>loading comments...</p>";
+  db.ref("writingComments/" + k).orderByChild("ts").limitToLast(100).once("value", function (snap) {
+    if (poemReaderKey !== k) { return; }
+    var data = snap.val() || {}, keys = Object.keys(data);
+    keys.sort(function (a, b) { return (data[a].ts || 0) - (data[b].ts || 0); });
+    box.innerHTML = "";
+    if (!keys.length) { box.innerHTML = "<p>no comments yet. be kind!</p>"; return; }
+    keys.forEach(function (cid) {
+      var c = data[cid] || {};
+      var row = document.createElement("div"); row.className = "req-row";
+      var head = document.createElement("div"); head.style.fontSize = "14px";
+      head.textContent = String(c.name || "Reader") +
+        (c.ts ? " - " + new Date(c.ts).toLocaleDateString() : "");
+      var txt = document.createElement("p"); txt.style.whiteSpace = "pre-wrap";
+      txt.textContent = censor(String(c.text || ""));
+      row.appendChild(head); row.appendChild(txt);
+      if (myUid() && (c.uid === myUid() || (typeof canModerate === "function" && canModerate()))) {
+        row.appendChild(b3Btn("delete", "mini secondary", function () {
+          askConfirm("Delete this comment?", function () {
+            db.ref("writingComments/" + k + "/" + cid).remove(function (err) {
+              if (err) { flashNotice("couldn't delete comment."); return; }
+              poemLoadComments(k);
+            });
+          });
+        }));
+      } else if (myUid()) {
+        row.appendChild(b3Btn("report", "mini secondary", function () {
+          submitReport(cid, { text: String(c.text || ""), name: c.name || "Reader", uid: c.uid || "" },
+            "writings/" + k, "poem/story comment");
+        }));
+      }
+      box.appendChild(row);
+    });
+  }, function () {
+    if (poemReaderKey === k) { box.innerHTML = "<p>comments are not turned on yet.</p>"; }
+  });
+}
+function poemPostComment() {
+  var k = poemReaderKey;
+  var input = document.getElementById("poem-comment-input");
+  var msg = document.getElementById("poem-comment-msg");
+  var text = (input.value || "").replace(/^\s+|\s+$/g, "");
+  if (!k) { return; }
+  if (!myUid()) { msg.textContent = "sign in to comment."; return; }
+  if (!text) { msg.textContent = "write a comment first!"; return; }
+  if (typeof filterHit === "function" && filterHit(text)) { msg.textContent = "keep it clean!"; return; }
+  msg.textContent = "posting...";
+  db.ref("users/" + myUid() + "/name").once("value", function (snap) {
+    var name = snap.val() || displayName();
+    db.ref("writingComments/" + k).push({
+      uid: myUid(), name: name, text: text.substring(0, 500), ts: Date.now()
+    }, function (err) {
+      if (err) { msg.textContent = "couldn't post - comments may not be turned on yet."; return; }
+      input.value = ""; msg.textContent = "posted!";
+      poemLoadComments(k);
+    });
+  }, function () { msg.textContent = "couldn't post - try again in a bit."; });
+}
+function poemPublishData(title, body, kind, tags, msg, doneNote) {
+  if (!myUid()) { msg.textContent = "sign in to publish."; return; }
+  if (!body) { msg.textContent = "write something first!"; return; }
+  if (typeof filterHit === "function" && filterHit(title + " " + tags + " " + body)) {
+    msg.textContent = "keep it clean!"; return;
+  }
+  var cut = body.length > 8000;
+  msg.textContent = "publishing...";
+  db.ref("users/" + myUid() + "/name").once("value", function (snap) {
+    var name = snap.val() || displayName();
+    var rec = {
+      uid: myUid(), name: name, title: (title || "untitled").substring(0, 80),
+      body: body.substring(0, 8000), ts: Date.now(), kind: kind
+    };
+    if (tags) { rec.tags = tags; }
+    db.ref("writings").push(rec, function (err) {
+      if (err) { msg.textContent = "couldn't publish - try again in a bit."; return; }
+      msg.textContent = "published to explore!" +
+        (cut ? " (only the first 8000 characters fit, so the end was cut)" : "") +
+        (doneNote || "");
+      poemTab("explore");
+    });
+  }, function () { msg.textContent = "couldn't publish - try again in a bit."; });
 }
 function poemPublish() {
   var title = document.getElementById("poem-title").value.replace(/^\s+|\s+$/g, "");
   var body = document.getElementById("poem-body").value.replace(/^\s+|\s+$/g, "");
   var kindEl = document.getElementById("poem-kind");
   var kind = kindEl && kindEl.value === "story" ? "story" : "poem";
-  var msg = document.getElementById("poem-msg");
-  if (!myUid()) { msg.textContent = "sign in to publish."; return; }
-  if (!body) { msg.textContent = "write something first!"; return; }
-  if (typeof filterHit === "function" && filterHit(title + " " + body)) { msg.textContent = "keep it clean!"; return; }
-  msg.textContent = "publishing...";
-  db.ref("users/" + myUid() + "/name").once("value", function (snap) {
-    var name = snap.val() || displayName();
-    db.ref("writings").push({
-      uid: myUid(), name: name, title: title || "untitled",
-      body: body.substring(0, 4000), ts: Date.now(), kind: kind
-    }, function (err) {
-      if (err) { msg.textContent = "couldn't publish - try again in a bit."; return; }
-      msg.textContent = "published to explore!";
-      poemTab("explore");
+  var tags = poemTagsParse(document.getElementById("poem-tags").value);
+  poemPublishData(title, body, kind, tags, document.getElementById("poem-msg"), "");
+}
+/* ----- publish from an existing doc (write over many sittings) ----- */
+function poemLoadDocPicker() {
+  var sel = document.getElementById("poem-doc-pick");
+  if (!sel) { return; }
+  if (!myUid()) { sel.innerHTML = "<option value=\"\">sign in to pick a doc</option>"; return; }
+  sel.innerHTML = "<option value=\"\">loading your docs...</option>";
+  db.ref("userDocs/" + myUid()).once("value", function (snap) {
+    var ids = [], v = snap.val() || {}, id;
+    for (id in v) { if (v.hasOwnProperty(id)) { ids.push(id); } }
+    poemDocCache = {};
+    if (!ids.length) {
+      sel.innerHTML = "<option value=\"\">no docs yet - make one in the docs app</option>";
+      return;
+    }
+    var left = ids.length;
+    ids.forEach(function (did) {
+      db.ref("docs/" + did).once("value", function (ds) {
+        var d = ds.val();
+        if (d && d.owner === myUid()) { poemDocCache[did] = d; }
+        if (--left === 0) { poemRenderDocPicker(); }
+      }, function () { if (--left === 0) { poemRenderDocPicker(); } });
     });
-  }, function () { msg.textContent = "couldn't publish - try again in a bit."; });
+  }, function () {
+    sel.innerHTML = "<option value=\"\">couldn't load your docs</option>";
+  });
+}
+function poemRenderDocPicker() {
+  var sel = document.getElementById("poem-doc-pick");
+  if (!sel) { return; }
+  var ids = Object.keys(poemDocCache);
+  ids.sort(function (a, b) { return (poemDocCache[b].updated || 0) - (poemDocCache[a].updated || 0); });
+  sel.innerHTML = "";
+  if (!ids.length) {
+    sel.innerHTML = "<option value=\"\">no docs of your own yet</option>";
+    return;
+  }
+  ids.forEach(function (did) {
+    var d = poemDocCache[did];
+    var opt = document.createElement("option");
+    opt.value = did;
+    var words = String(d.body || "").replace(/^\s+|\s+$/g, "");
+    opt.textContent = (d.title || "untitled") + " (" + (words ? words.split(/\s+/).length : 0) + " words)";
+    sel.appendChild(opt);
+  });
+}
+function poemPickedDoc() {
+  var sel = document.getElementById("poem-doc-pick");
+  return sel && sel.value ? poemDocCache[sel.value] : null;
+}
+function poemDocLoad() {
+  var msg = document.getElementById("poem-msg");
+  var d = poemPickedDoc();
+  if (!d) { msg.textContent = "pick a doc first!"; return; }
+  document.getElementById("poem-title").value = String(d.title || "").substring(0, 80);
+  document.getElementById("poem-body").value = String(d.body || "").substring(0, 8000);
+  msg.textContent = "doc loaded - check the title and tags, then publish!" +
+    (String(d.body || "").length > 8000 ? " (doc is long, only the first 8000 characters fit)" : "");
+}
+function poemDocPublish() {
+  var msg = document.getElementById("poem-msg");
+  var d = poemPickedDoc();
+  if (!d) { msg.textContent = "pick a doc first!"; return; }
+  var title = document.getElementById("poem-title").value.replace(/^\s+|\s+$/g, "") ||
+    String(d.title || "").replace(/^\s+|\s+$/g, "");
+  var kindEl = document.getElementById("poem-kind");
+  var kind = kindEl && kindEl.value === "story" ? "story" : "poem";
+  var tags = poemTagsParse(document.getElementById("poem-tags").value);
+  poemPublishData(title, String(d.body || "").replace(/^\s+|\s+$/g, ""), kind, tags, msg, "");
 }
 
 /* ----- games + text: floating chat button on game screens ----- */
@@ -13591,7 +13859,10 @@ function b3Invite() {
     if (!body) { msg.textContent = "write something first!"; return; }
     if (typeof filterHit === "function" && filterHit(title + " " + body)) { msg.textContent = "keep it clean!"; return; }
     var list = poemLoadAll();
-    list.unshift({ title: title || "untitled", body: body, at: Date.now() });
+    var kindEl2 = document.getElementById("poem-kind");
+    list.unshift({ title: title || "untitled", body: body, at: Date.now(),
+      kind: kindEl2 && kindEl2.value === "story" ? "story" : "poem",
+      tags: poemTagsParse(document.getElementById("poem-tags").value) });
     if (list.length > 30) { list.length = 30; }
     try { lsSet("readium_poems", JSON.stringify(list)); } catch (e) {}
     msg.textContent = "saved!";
@@ -13603,11 +13874,21 @@ function b3Invite() {
     var body = document.getElementById("poem-body").value.replace(/^\s+|\s+$/g, "");
     var kindEl = document.getElementById("poem-kind");
     if (!body) { document.getElementById("poem-msg").textContent = "write something first!"; return; }
-    poemDownload(title || "untitled", kindEl ? kindEl.value : "poem", "", Date.now(), body);
+    poemDownload(title || "untitled", kindEl ? kindEl.value : "poem", "", Date.now(), body,
+      poemTagsParse(document.getElementById("poem-tags").value).split(",").join(", "));
   });
   on("poem-tab-write", function () { poemTab("write"); });
   on("poem-tab-explore", function () { poemTab("explore"); });
   on("poem-explore-refresh", poemLoadExplore);
+  on("poem-tag-clear", function () {
+    var f = document.getElementById("poem-tag-filter");
+    if (f) { f.value = ""; }
+    poemLoadExplore();
+  });
+  on("poem-doc-load-btn", poemDocLoad);
+  on("poem-doc-publish-btn", poemDocPublish);
+  on("poem-reader-close", poemCloseReader);
+  on("poem-comment-post", poemPostComment);
   on("recovery-save-btn", b3SaveRecovery);
   on("forgot-btn", function () {
     var box = document.getElementById("forgot-box");
@@ -20434,7 +20715,7 @@ function alcRenderRecipes() {
     // everyone can create polls now
     document.getElementById("poll-create").className = "";
     if (pollRef) { pollRef.off(); }
-    pollRef = db.ref("polls").orderByChild("createdAt");
+    pollRef = db.ref("polls").orderByChild("createdAt").limitToLast(50); /* bw-trim */
     pollRef.on("value", function (snap) { renderPolls(snap.val()); });
     // mark seen
     try {
@@ -22138,7 +22419,7 @@ function alcRenderRecipes() {
     // third query: every DONE item, so older completed suggestions stay
     // on the done tab (and stay votable) instead of vanishing once they
     // fall out of the 100 newest. (2026-11-25, suggestion #39)
-    suggestDoneRef = db.ref("suggestions").orderByChild("done").equalTo(true);
+    suggestDoneRef = db.ref("suggestions").orderByChild("done").equalTo(true).limitToLast(100); /* bw-trim */
     suggestDoneRef.on("value", function (snap) {
       suggestDoneData = snap.val() || {};
       mergeSuggestData();
