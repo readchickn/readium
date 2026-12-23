@@ -1,0 +1,21 @@
+name: tmp-replace-109
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          if [ -f index-countdown81.html ]; then
+            mv index-countdown81.html index.html
+            rm -f .github/workflows/tmp-replace-108.yml
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add -A
+            git commit -m "main: countdown realtime"
+            git push
+          fi
