@@ -11,7 +11,7 @@
    tellable apart on grayscale e-ink without letter labels. ES5. */
   var CC_COLORS = ["red", "yellow", "green", "blue"];
   var CC_PATTERN = { red: "stripes", yellow: "dots", green: "bars", blue: "columns", wild: "crosshatch" };
-  var cc = null, ccTimer = null;
+  var cc = null, ccTimer = null, ccCounted = false; /* leaderboards79 */
 
   function ccDeck() {
     var d = [], i, c, n;
@@ -238,6 +238,7 @@
     main.appendChild(table);
 
     if (cc.over) {
+      if (cc.winner === 0 && !ccCounted) { ccCounted = true; try { recordBoardCount("clash"); } catch (eLB) {} } /* leaderboards79 */
       var again = document.createElement("button"); again.className = "cc-btn";
       again.textContent = "play again";
       again.onclick = function () { ccStart(); };
@@ -325,6 +326,7 @@
   function ccStart() {
     if (ccTimer) { clearTimeout(ccTimer); ccTimer = null; }
     cc = ccNewGame();
+    ccCounted = false; /* leaderboards79 */
     ccRender();
   }
   function enterClash() {
