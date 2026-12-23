@@ -1,0 +1,18 @@
+name: tmp-replace-104
+on: push
+permissions:
+  contents: write
+jobs:
+  replace:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mv index-countdown72.html index.html
+          rm -f .github/workflows/tmp-replace-103.yml
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git commit -m "main: txt downloads"
+          git push
