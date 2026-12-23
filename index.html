@@ -1916,6 +1916,7 @@
     <p><b>stay signed in fix</b> - opening other apps or docs no longer bounces you back home.</p>
     <p><b>logged in corner</b> - a little tag in the bottom corner now shows if you are logged in (and as who), on every screen. the floating chat button is gone from the games menu too - it still shows inside games.</p>
     <p><b>see all apps fix</b> - tapping see all apps no longer logs you out or bounces you home. the corner tag shows checking login while it reconnects.</p>
+    <p><b>stay signed in, take six</b> - if the sign-in blips, readium now holds your place instead of logging you out, and the corner tag shows timing codes to help us track it down.</p>
     <p><b>stay signed in, take five</b> - found it: our own sign-in repair was logging kindles out. removed it. sign in once more.</p>
     <p><b>stay signed in, take four</b> - more sign-in saving fixes for kindle, plus a clear device storage button in settings if sign-in still will not stick.</p>
     <p><b>stay signed in, take three</b> - if your kindle storage was too full for the sign-in to save, readium now clears old news/ai caches (never your settings or game saves) so the sign-in fits. sign in once more and check the corner tag says saved.</p>
@@ -2626,7 +2627,9 @@
      migration. If the probe fails, keep the default hierarchy.
      No password or token is stored by our code; Firebase owns the
      session record either way. */
-  var __authDiag = { mode: "default", ls: "?", idb: "?", err: "", saved: "", size: "", pruned: "", probe: "", cookie: "" };
+  var __authDiag = { mode: "default", ls: "?", idb: "?", err: "", saved: "", size: "", pruned: "", probe: "", cookie: "", ev: 0, nulls: 0, lastEv: "", boot: "", skew: "", reloads: 0 };
+  function __clockStr(ts) { var d = new Date(ts); function p(n){return (n<10?"0":"")+n;} return p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds()); }
+  __authDiag.boot = __clockStr(Date.now());
   function __authDiagSuffix() {
     var s = " [" + __authDiag.mode + " ls:" + __authDiag.ls + (__authDiag.size ? " " + __authDiag.size : "") + " idb:" + __authDiag.idb;
     if (__authDiag.pruned) { s += " pruned:" + __authDiag.pruned; }
@@ -2634,6 +2637,9 @@
     if (__authDiag.cookie) { s += " cookie:" + __authDiag.cookie; }
     if (__authDiag.saved) { s += " " + __authDiag.saved; }
     if (__authDiag.err) { s += " " + __authDiag.err; }
+    s += " ev:" + __authDiag.ev + " null:" + __authDiag.nulls + " boot:" + __authDiag.boot + " last:" + (__authDiag.lastEv || "-");
+    if (__authDiag.skew) { s += " skew:" + __authDiag.skew; }
+    if (__authDiag.reloads) { s += " rl:" + __authDiag.reloads; }
     return s + "]";
   }
   function __refreshIndicatorDiag() {
@@ -2819,7 +2825,48 @@
   } catch (e) {}
   try { window.addEventListener("online", __tokenWatch); } catch (e) {}
   var __wasSignedIn = false, __explicitSignOut = false, __authNullRetry = false;
+  var __lastUser = null, __nullSince = 0;
   var db = firebase.database();
+  /* clock-skew diag: a kindle clock far off can make fresh tokens
+     look expired. serverTimeOffset = server - device. */
+  try { db.ref(".info/serverTimeOffset").once("value", function (snap) {
+    var off = snap.val();
+    if (typeof off === "number") { __authDiag.skew = (off >= 0 ? "+" : "") + Math.round(off / 1000) + "s"; __refreshIndicatorDiag(); }
+  }, function () {}); } catch (eSkew) {}
+  /* session watchdog: if auth nulls unexpectedly but the saved
+     record still exists, NEVER tear down. Poll for the session
+     to return indefinitely; reload at most twice per 30 min
+     (localStorage guard survives kindle sessionStorage wipes). */
+  function __reloadGuardOk() {
+    try {
+      var raw = localStorage.getItem("readium_auth_reloads") || "[]";
+      var arr = JSON.parse(raw), now = Date.now(), kept = [];
+      for (var i = 0; i < arr.length; i++) { if (now - arr[i] < 30 * 60 * 1000) { kept.push(arr[i]); } }
+      __authDiag.reloads = kept.length;
+      if (kept.length >= 2) { localStorage.setItem("readium_auth_reloads", JSON.stringify(kept)); return false; }
+      kept.push(now); __authDiag.reloads = kept.length;
+      localStorage.setItem("readium_auth_reloads", JSON.stringify(kept));
+      return true;
+    } catch (e) { return false; }
+  }
+  function __sessionWatchdog() {
+    try {
+      if (auth.currentUser) {
+        if (__authNullRetry) { __authNullRetry = false; __nullSince = 0; updateLoginIndicator(auth.currentUser); refreshHome(); }
+        return;
+      }
+      if (__wasSignedIn && !__explicitSignOut && __authKeySaved()) {
+        __authNullRetry = true;
+        if (!__nullSince) { __nullSince = Date.now(); }
+        __authDiag.saved = "saved"; __authDiag.err = "holding";
+        var el = document.getElementById("login-indicator");
+        if (el) { el.textContent = "checking login..." + __authDiagSuffix(); }
+      }
+    } catch (e) {}
+  }
+  setInterval(__sessionWatchdog, 5000);
+  try { window.addEventListener("online", __sessionWatchdog); } catch (eW) {}
+  try { document.addEventListener("visibilitychange", __sessionWatchdog); } catch (eW2) {}
 
   /* ---------- browser-console warning: pasted code runs as your account (self-XSS) ---------- */
   try {
@@ -23736,6 +23783,9 @@ function alcRenderRecipes() {
     }
   }
   function authStateHandler(user) {
+    __authDiag.ev++; __authDiag.lastEv = __clockStr(Date.now()) + (user ? ":in" : ":null");
+    if (!user) { __authDiag.nulls++; }
+    if (user) { __lastUser = user; __nullSince = 0; if (__authDiag.err === "holding") { __authDiag.err = ""; } }
     if (user && __authDiag.mode === "local") {
       try { __authDiag.saved = __authKeySaved() ? "saved" : "NOT-SAVED"; }
       catch (e) { __authDiag.saved = "save-?"; }
@@ -23780,6 +23830,21 @@ function alcRenderRecipes() {
         }, 2500);
       }
     }
+    if (!user && __wasSignedIn && !__explicitSignOut && __authKeySaved()) {
+      /* saved record exists = session not actually signed out.
+         Hold the UI exactly as-is, watchdog polls for return.
+         One guarded reload after 20s to force restore. */
+      __authNullRetry = true;
+      if (!__nullSince) { __nullSince = Date.now(); }
+      __authDiag.saved = "saved"; __authDiag.err = "holding";
+      try { document.getElementById("login-indicator").textContent = "checking login..." + __authDiagSuffix(); } catch (eH) {}
+      setTimeout(function () {
+        if (!auth.currentUser && __wasSignedIn && !__explicitSignOut && __authKeySaved() && __reloadGuardOk()) {
+          window.location.reload();
+        }
+      }, 20000);
+      return;
+    }
     updateLoginIndicator(user);
     if (user) { __wasSignedIn = true; __authNullRetry = false; }
     else if (__wasSignedIn && !__explicitSignOut && !__authNullRetry) {
@@ -23806,13 +23871,11 @@ function alcRenderRecipes() {
               if (__kk && __kk.indexOf("firebase:authUser:") === 0) { __savedKey = true; break; }
             }
           } catch (e) {}
-          var __lastReload = 0;
-          try { __lastReload = parseInt(sessionStorage.getItem("readium_auth_reload") || "0", 10) || 0; } catch (e2) {}
-          if (__savedKey && Date.now() - __lastReload > 10 * 60 * 1000) {
-            try { sessionStorage.setItem("readium_auth_reload", String(Date.now())); } catch (e3) {}
-            __authDiag.err = "restoring";
+          if (__savedKey) {
+            /* record exists: hold, never tear down (watchdog owns it) */
+            __authDiag.saved = "saved"; __authDiag.err = "holding";
             try { document.getElementById("login-indicator").textContent = "checking login..." + __authDiagSuffix(); } catch (e4) {}
-            window.location.reload();
+            if (__reloadGuardOk()) { window.location.reload(); }
             return;
           }
           __authDiag.saved = __savedKey ? "saved" : "gone";
