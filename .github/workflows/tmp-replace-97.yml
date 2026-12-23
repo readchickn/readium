@@ -1,0 +1,20 @@
+name: tmp-replace-97
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp-replace-97.yml'
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mv index-countdown65.html index.html
+          rm -f .github/workflows/tmp-replace-96.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "main: auth typeerror fix"
+          git push
