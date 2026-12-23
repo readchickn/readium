@@ -5,13 +5,13 @@
 <meta name="p:domain_verify" content="5169aa34ffc356c9b76670a5614e80e7"/>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Readium!</title>
-<link rel="stylesheet" href="split/style.css?v=68">
+<link rel="stylesheet" href="split/style.css?v=69">
 
 
 
 
-<link rel="stylesheet" href="split/pastel.css?v=68" id="pastel-theme">
-<link rel="stylesheet" href="split/style2.css?v=68">
+<link rel="stylesheet" href="split/pastel.css?v=69" id="pastel-theme">
+<link rel="stylesheet" href="split/style2.css?v=69">
 
 
 
@@ -188,6 +188,7 @@
 </head>
 <body>
 <div id="login-indicator" style="position:fixed;left:6px;bottom:6px;z-index:1000;background:#fff;color:#111;border:2px solid #111;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:bold;pointer-events:none;">checking login...</div>
+<button id="auth-retry-btn" class="hidden" style="position:fixed;left:6px;bottom:44px;z-index:1001;width:auto;margin:0;padding:10px 16px;font-size:16px;font-weight:bold;">retry login check</button>
 <div id="notif-wrap"></div>
 <div id="side-nav">
   <button id="sn-toggle" class="mini secondary">▲</button>
@@ -1916,6 +1917,7 @@
     <p><b>stay signed in fix</b> - opening other apps or docs no longer bounces you back home.</p>
     <p><b>logged in corner</b> - a little tag in the bottom corner now shows if you are logged in (and as who), on every screen. the floating chat button is gone from the games menu too - it still shows inside games.</p>
     <p><b>see all apps fix</b> - tapping see all apps no longer logs you out or bounces you home. the corner tag shows checking login while it reconnects.</p>
+    <p><b>stay signed in, take nine</b> - if sign-in cannot be checked on kindle, readium now says so and offers a retry instead of acting logged out. the corner tag also shows device + error codes to help track it down.</p>
     <p><b>stay signed in, take eight</b> - undid the update that broke kindle sign-in and styling. if sign-in takes too long, the sign-in box now appears anyway instead of checking forever.</p>
     <p><b>stay signed in, take seven</b> - kindle sign-in now skips the broken storage kindles struggle with. sign in once more and check the corner tag.</p>
     <p><b>stay signed in, take six</b> - if the sign-in blips, readium now holds your place instead of logging you out, and the corner tag shows timing codes to help us track it down.</p>
@@ -2611,6 +2613,32 @@
      falls back to localStorage. Other devices untouched. */
   window.__readiumSdk = "10.12.2";
   window.__readiumBc = (typeof BroadcastChannel !== "undefined") ? "ok" : "none";
+  /* auth-consensus 2026-12-22 (Claude+ChatGPT): capture UA + JS
+     errors from the very first script so a kindle-only failure
+     names itself in the corner tag. Sanitized + capped, no tokens. */
+  var __uaRaw = String(navigator.userAgent || "").replace(/[\[\]]/g, "");
+  var __uaAt = __uaRaw.search(/Kindle|Silk|KF[A-Z]{2}|Amazon/i);
+  window.__readiumUa = (__uaAt > 20 ? __uaRaw.slice(__uaAt - 20, __uaAt + 50) : __uaRaw.slice(0, 70));
+  window.__readiumJsErr = "";
+  function __noteJsErr(msg) {
+    try {
+      var clean = String(msg || "err").replace(/[^a-zA-Z0-9 ._:+\/@-]/g, "").slice(0, 60);
+      window.__readiumJsErr = clean;
+      if (window.__authDiagRef) { window.__authDiagRef.jserr = clean; }
+      if (typeof window.__refreshIndicatorDiag === "function") { window.__refreshIndicatorDiag(); }
+    } catch (eN) {}
+  }
+  try {
+    window.addEventListener("error", function (ev) {
+      __noteJsErr((ev && ev.message ? ev.message : "error") + (ev && ev.lineno ? "@" + ev.lineno : ""));
+    });
+  } catch (eE) {}
+  try {
+    window.addEventListener("unhandledrejection", function (ev) {
+      var r = ev && ev.reason;
+      __noteJsErr("rej:" + (r && (r.code || r.name || r.message) ? (r.code || r.name || r.message) : r));
+    });
+  } catch (eR) {}
   window.__readiumIdb = window.indexedDB ? "ok" : "none";
   try {
     if (/Kindle|Silk|KF[A-Z]{2}|AmazonWebAppPlatform/i.test(navigator.userAgent || "")) {
@@ -2647,7 +2675,7 @@
      migration. If the probe fails, keep the default hierarchy.
      No password or token is stored by our code; Firebase owns the
      session record either way. */
-  var __authDiag = { mode: "default-noidb-test", ls: "?", idb: (window.__readiumIdb || "?"), sdk: (window.__readiumSdk || "?"), bc: (window.__readiumBc || "?"), err: "", saved: "", size: "", pruned: "", probe: "", cookie: "", ev: 0, nulls: 0, lastEv: "", boot: "", skew: "", reloads: 0 };
+  var __authDiag = { mode: "default-noidb-test", ls: "?", idb: (window.__readiumIdb || "?"), sdk: (window.__readiumSdk || "?"), bc: (window.__readiumBc || "?"), err: "", saved: "", size: "", pruned: "", probe: "", cookie: "", ev: 0, nulls: 0, lastEv: "", boot: "", skew: "", reloads: 0, ua: (window.__readiumUa || "?"), jserr: (window.__readiumJsErr || "") };
   function __clockStr(ts) { var d = new Date(ts); function p(n){return (n<10?"0":"")+n;} return p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds()); }
   __authDiag.boot = __clockStr(Date.now());
   function __authDiagSuffix() {
@@ -2660,14 +2688,18 @@
     s += " ev:" + __authDiag.ev + " null:" + __authDiag.nulls + " boot:" + __authDiag.boot + " last:" + (__authDiag.lastEv || "-");
     if (__authDiag.skew) { s += " skew:" + __authDiag.skew; }
     if (__authDiag.reloads) { s += " rl:" + __authDiag.reloads; }
+    if (__authDiag.jserr) { s += " jserr:" + __authDiag.jserr; }
+    s += " ua:" + __authDiag.ua;
     return s + "]";
   }
+  window.__authDiagRef = __authDiag;
   function __refreshIndicatorDiag() {
     try {
       var el = document.getElementById("login-indicator");
       if (el && typeof updateLoginIndicator === "function") { updateLoginIndicator(auth.currentUser); }
     } catch (e) {}
   }
+  window.__refreshIndicatorDiag = __refreshIndicatorDiag;
   (function () { /* IndexedDB probe: diagnostic only, never blocks auth */
     try {
       if (!window.indexedDB) { if (__authDiag.idb === "?") { __authDiag.idb = "none"; } return; }
@@ -23794,6 +23826,7 @@ function alcRenderRecipes() {
     }
   }
   function authStateHandler(user) {
+    __hideAuthRetry();
     __authDiag.ev++; __authDiag.lastEv = __clockStr(Date.now()) + (user ? ":in" : ":null");
     if (!user) { __authDiag.nulls++; }
     if (user) { __lastUser = user; __nullSince = 0; if (__authDiag.err === "holding") { __authDiag.err = ""; } }
@@ -24001,17 +24034,40 @@ function alcRenderRecipes() {
   }
   /* auth-persist2: register only after persistence settles, so the
      first auth event reflects the restored session, not a race */
-  authReady.then(function () { auth.onAuthStateChanged(authStateHandler); });
-  /* auth-timeout 2026-12-22: countdown67 (sdk 13) never fired auth
-     on kindle -> "checking login" forever, no sign-in box. If no
-     auth event in 8s, show sign-in anyway; a late event still
-     runs authStateHandler normally. */
+  /* auth-consensus 2026-12-22 (Claude+ChatGPT): a silent auth
+     listener is "couldn't verify", NOT signed out. Never clear
+     storage, never open sign-in, never tear down on timeout --
+     show couldn't-verify + a retry (plain reload) and let a late
+     auth event run authStateHandler normally (firstAuth intact,
+     so a genuine late null still opens sign-in). */
+  function __showCouldntVerify(tag) {
+    try {
+      __authDiag.err = tag;
+      var el = document.getElementById("login-indicator");
+      if (el) { el.textContent = "couldn\u2019t verify login" + __authDiagSuffix(); }
+      var btn = document.getElementById("auth-retry-btn");
+      if (btn) {
+        btn.className = "";
+        btn.onclick = function () { try { window.location.reload(); } catch (e) {} };
+      }
+    } catch (eV) {}
+  }
+  function __hideAuthRetry() {
+    try {
+      var btn = document.getElementById("auth-retry-btn");
+      if (btn) { btn.className = "hidden"; }
+    } catch (eH) {}
+  }
+  authReady.then(function () {
+    auth.onAuthStateChanged(authStateHandler, function (err) {
+      __showCouldntVerify("authcb:" + __errName(err));
+    });
+  });
   setTimeout(function () {
     try {
-      if (__authDiag.ev === 0 && !auth.currentUser) {
-        __authDiag.err = "auth-timeout";
-        updateLoginIndicator(null);
-        if (firstAuth) { firstAuth = false; showScreen("home-screen"); openSignin(); }
+      if (__authDiag.ev === 0) {
+        if (auth.currentUser) { updateLoginIndicator(auth.currentUser); }
+        else { __showCouldntVerify("auth-timeout"); }
       }
     } catch (eT) {}
   }, 8000);
