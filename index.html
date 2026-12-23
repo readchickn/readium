@@ -187,6 +187,7 @@
 </style>
 </head>
 <body>
+<div id="login-indicator" style="position:fixed;left:6px;bottom:6px;z-index:1000;background:#fff;color:#111;border:2px solid #111;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:bold;pointer-events:none;">checking login...</div>
 <div id="notif-wrap"></div>
 <div id="side-nav">
   <button id="sn-toggle" class="mini secondary">▲</button>
@@ -1907,6 +1908,7 @@
     <p><b>docs file upload</b> - upload small files (txt, md, pdf, png, jpg, gif - up to 200kb, 10 max) into docs, then download them onto your kindle or any device. uploaded files have their own tab, with a refresh button if a file does not show up right away.<!-- docs-upload-changelog --></p>
     <p><b>sign-in fix</b> - fixed getting logged out when opening other apps or docs. sign in once more and it should stay signed in.</p>
     <p><b>stay signed in fix</b> - opening other apps or docs no longer bounces you back home.</p>
+    <p><b>logged in corner</b> - a little tag in the bottom corner now shows if you are logged in (and as who), on every screen. the floating chat button is gone from the games menu too - it still shows inside games.</p>
     <p><b>poems + stories</b> - new app to write poems and tiny stories, save them, and publish them to the explore tab.</p>
     <p><b>chat while you play</b> - game screens have a chat button now, and chat has a back-to-game button.</p>
     <p><b>more alchemy</b> - 37 new recipes to discover, plus a world map in outbreak that darkens as it spreads.</p>
@@ -12985,7 +12987,7 @@ function poemPublish() {
 }
 
 /* ----- games + text: floating chat button on game screens ----- */
-var B3_GAME_SCREENS = ["games-screen", "gametitle-screen", "gamemenu-screen", "2048-screen",
+var B3_GAME_SCREENS = ["gametitle-screen", "gamemenu-screen", "2048-screen",
   "wyr-screen", "alc-screen", "cookie-screen", "snake-screen", "starfall-screen",
   "gamble-screen", "critter-screen", "critter-pvp-screen", "sol-screen", "gol-screen",
   "life-screen", "trail-screen", "fishing-screen", "outbreak-screen", "ttt-screen",
@@ -23469,7 +23471,30 @@ function alcRenderRecipes() {
       db.ref("xpGrants/" + uid + "/" + snap.key + "/seen").set(true);
     });
   }
+  function updateLoginIndicator(user) {
+    var el = document.getElementById("login-indicator");
+    if (!el) { return; }
+    if (user) {
+      var nm = "";
+      try { nm = (user.displayName || "").trim(); } catch (e) {}
+      el.textContent = "\u25cf logged in" + (nm ? ": " + nm : "");
+      if (!nm && typeof db !== "undefined") {
+        var uid0 = user.uid;
+        try {
+          db.ref("users/" + uid0 + "/name").once("value", function (snap) {
+            var n2 = snap.val();
+            if (n2 && auth.currentUser && auth.currentUser.uid === uid0) {
+              el.textContent = "\u25cf logged in: " + n2;
+            }
+          }, function () {});
+        } catch (e2) {}
+      }
+    } else {
+      el.textContent = "\u25cb logged out";
+    }
+  }
   function authStateHandler(user) {
+    updateLoginIndicator(user);
     if (user) { __wasSignedIn = true; __authNullRetry = false; }
     else if (__wasSignedIn && !__explicitSignOut && !__authNullRetry) {
       __authNullRetry = true;
