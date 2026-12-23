@@ -121,7 +121,7 @@
     docHideShare(); docDetach(); docCurrentId = null; docPendingRemote = null;
     docEl("doc-edit-view").className = "doc-hidden";
     docEl("doc-list-view").className = "";
-    docLoadList();
+    docLoadList(); docFilesLoad();
   }
   function docRenderEditors(d) {
     var box = docEl("doc-editors"); box.innerHTML = "";
@@ -243,7 +243,7 @@
     docDetach(); docCurrentId = null;
     docEl("doc-edit-view").className = "doc-hidden";
     docEl("doc-list-view").className = "";
-    docMigrateThenLoad();
+    docMigrateThenLoad(); docFilesLoad();
   }
   document.getElementById("apps-docs-btn").onclick = function () { enterDocs(); };
   docEl("docs-back-btn").onclick = function () { docDetach(); showScreen("apps-screen"); };
@@ -476,3 +476,201 @@
     }
   };
 
+
+/* docs-upload-v1 -- small file upload in docs.
+   Meta: docFiles/<uid>/<id> {name,mime,size,at}
+   Payload: docFileData/<uid>/<id> = base64 string (no data: prefix).
+   Split so listing files never downloads the payloads.
+   Limits: <=200KB (204800 bytes), txt/md/pdf/png/jpg/gif, max 10/user.
+   Own-only in rules (docfiles-rules-needed.md); until those rules publish
+   this degrades to a friendly "not available yet" message. */
+var DOCFILE_MAX_BYTES = 204800, DOCFILE_MAX_COUNT = 10;
+var DOCFILE_MIME = { txt: "text/plain", md: "text/markdown", pdf: "application/pdf",
+                     png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif" };
+var docFilesCache = {}, docFileBusy = false;
+function docFileExt(name) {
+  var m = /\.([A-Za-z0-9]+)$/.exec(String(name || ""));
+  return m ? m[1].toLowerCase() : "";
+}
+function docFileCleanName(name) {
+  name = String(name || "file").split(/[\\/]/).pop().replace(/^\s+|\s+$/g, "");
+  if (name.length > 80) {
+    var ext = docFileExt(name);
+    name = name.substring(0, 80 - ext.length - 1) + "." + ext;
+  }
+  return name || "file";
+}
+function docFileKb(size) {
+  if (!size && size !== 0) { return "? kb"; }
+  return (size < 1024 ? size + " b" : Math.round(size / 102.4) / 10 + " kb");
+}
+function docFilesMsg(t) { var m = docEl("doc-files-msg"); if (m) { m.textContent = t || ""; } }
+function docFilesSetup() {
+  if (docEl("doc-files-panel")) { return; }
+  var panel = document.createElement("div");
+  panel.id = "doc-files-panel"; panel.className = "doc-panel";
+  var h = document.createElement("p"); h.className = "doc-note";
+  var b = document.createElement("b"); b.textContent = "your files: ";
+  h.appendChild(b);
+  h.appendChild(document.createTextNode(
+    "upload a small file here, then download it onto your kindle or any device. " +
+    "txt, md, pdf, png, jpg or gif - up to 200kb each, 10 files max. files are private to your account."));
+  panel.appendChild(h);
+  var row = document.createElement("div"); row.className = "doc-row";
+  var input = document.createElement("input");
+  input.id = "doc-file-input"; input.type = "file";
+  input.setAttribute("accept", ".txt,.md,.pdf,.png,.jpg,.jpeg,.gif");
+  var up = document.createElement("button");
+  up.id = "doc-file-upload-btn"; up.className = "doc-btn"; up.textContent = "upload file";
+  row.appendChild(input); row.appendChild(up);
+  panel.appendChild(row);
+  var msg = document.createElement("p");
+  msg.id = "doc-files-msg"; msg.className = "doc-note"; msg.style.fontWeight = "bold";
+  panel.appendChild(msg);
+  var list = document.createElement("div"); list.id = "doc-files-list";
+  panel.appendChild(list);
+  var anchor = docEl("doc-list");
+  anchor.parentNode.insertBefore(panel, anchor.nextSibling);
+  up.onclick = function () { docFileUpload(); };
+}
+function docFilesRender() {
+  var list = docEl("doc-files-list"); if (!list) { return; }
+  list.innerHTML = "";
+  var ids = [], id;
+  for (id in docFilesCache) { if (docFilesCache.hasOwnProperty(id)) { ids.push(id); } }
+  ids.sort(function (a, b2) { return (docFilesCache[b2].at || 0) - (docFilesCache[a].at || 0); });
+  if (!ids.length) {
+    var p = document.createElement("p"); p.className = "doc-note";
+    p.textContent = "no files yet.";
+    list.appendChild(p); return;
+  }
+  ids.forEach(function (fid) {
+    var f = docFilesCache[fid];
+    var row = document.createElement("div"); row.className = "doc-row";
+    var label = document.createElement("span");
+    label.textContent = (f.name || "file") + " (" + docFileKb(f.size) + ", " + fmtMsgStamp(f.at) + ") ";
+    var dl = document.createElement("button");
+    dl.className = "doc-btn"; dl.textContent = "download";
+    dl.onclick = function () { docFileDownload(fid); };
+    var del = document.createElement("button");
+    del.className = "doc-btn doc-btn2"; del.textContent = "delete";
+    del.onclick = function () { docFileDelete(fid); };
+    row.appendChild(label); row.appendChild(dl); row.appendChild(del);
+    list.appendChild(row);
+  });
+}
+function docFilesLoad() {
+  docFilesSetup();
+  var uid = myUid();
+  if (!uid) { docFilesCache = {}; docFilesRender(); return; }
+  db.ref("docFiles/" + uid).once("value", function (snap) {
+    docFilesCache = snap.val() || {};
+    docFilesRender();
+  }, function () {
+    docFilesCache = {}; docFilesRender();
+    docFilesMsg("file upload is not available yet - check back soon.");
+  });
+}
+function docFileUpload() {
+  var uid = myUid();
+  if (!uid) { docFilesMsg("sign in to upload files."); return; }
+  if (docFileBusy) { return; }
+  var input = docEl("doc-file-input");
+  var file = input && input.files && input.files[0];
+  if (!file) { docFilesMsg("pick a file first."); return; }
+  var name = docFileCleanName(file.name);
+  var ext = docFileExt(name);
+  if (!DOCFILE_MIME[ext]) {
+    docFilesMsg("only txt, md, pdf, png, jpg and gif files can be uploaded."); return;
+  }
+  if (!file.size) { docFilesMsg("that file is empty."); return; }
+  if (file.size > DOCFILE_MAX_BYTES) {
+    docFilesMsg("that file is " + docFileKb(file.size) + " - the limit is 200kb."); return;
+  }
+  docFileBusy = true;
+  docFilesMsg("uploading " + name + "...");
+  db.ref("docFiles/" + uid).once("value", function (snap) {
+    var existing = snap.val() || {}, count = 0, k;
+    for (k in existing) { if (existing.hasOwnProperty(k)) { count++; } }
+    if (count >= DOCFILE_MAX_COUNT) {
+      docFileBusy = false;
+      docFilesMsg("you already have " + DOCFILE_MAX_COUNT + " files - delete one first.");
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data = String(reader.result || "");
+      var comma = data.indexOf(",");
+      if (comma >= 0) { data = data.substring(comma + 1); }
+      if (!data || data.length > 273068) {
+        docFileBusy = false;
+        docFilesMsg("that file is too big to upload (200kb limit)."); return;
+      }
+      var id = db.ref("docFiles/" + uid).push().key;
+      var meta = { name: name, mime: DOCFILE_MIME[ext], size: file.size, at: Date.now() };
+      var up = {};
+      up["docFiles/" + uid + "/" + id] = meta;
+      up["docFileData/" + uid + "/" + id] = data;
+      db.ref().update(up, function (err) {
+        docFileBusy = false;
+        if (err) {
+          docFilesMsg("upload did not work - file upload may not be available yet."); return;
+        }
+        try { input.value = ""; } catch (e) {}
+        docFilesMsg(name + " uploaded! open docs on your kindle and tap download.");
+        docFilesLoad();
+      });
+    };
+    reader.onerror = function () {
+      docFileBusy = false;
+      docFilesMsg("could not read that file on this device.");
+    };
+    reader.readAsDataURL(file);
+  }, function () {
+    docFileBusy = false;
+    docFilesMsg("file upload is not available yet - check back soon.");
+  });
+}
+function docFileDownload(fid) {
+  var uid = myUid(), f = docFilesCache[fid];
+  if (!uid || !f) { return; }
+  docFilesMsg("getting " + (f.name || "file") + "...");
+  db.ref("docFileData/" + uid + "/" + fid).once("value", function (snap) {
+    var data = snap.val();
+    if (!data || typeof data !== "string") {
+      docFilesMsg("that file's data is missing - try uploading it again."); return;
+    }
+    var name = docFileCleanName(f.name);
+    var mime = DOCFILE_MIME[docFileExt(name)] || f.mime || "application/octet-stream";
+    try {
+      var bin = atob(data), bytes = new Uint8Array(bin.length), i;
+      for (i = 0; i < bin.length; i++) { bytes[i] = bin.charCodeAt(i); }
+      var blob = new Blob([bytes], { type: mime });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 4000);
+      docFilesMsg("downloading " + name + " to this device.");
+    } catch (e2) {
+      /* kindle/older browsers: open the data uri so it can be saved/opened */
+      window.open("data:" + mime + ";base64," + data, "_blank");
+      docFilesMsg("opened " + name + " - save it from there if it did not download.");
+    }
+  }, function () { docFilesMsg("could not download that file."); });
+}
+function docFileDelete(fid) {
+  var uid = myUid(), f = docFilesCache[fid];
+  if (!uid || !f) { return; }
+  askConfirm("delete \"" + (f.name || "file") + "\"? this cannot be undone.", function () {
+    var up = {};
+    up["docFiles/" + uid + "/" + fid] = null;
+    up["docFileData/" + uid + "/" + fid] = null;
+    db.ref().update(up, function (err) {
+      if (err) { docFilesMsg("could not delete that file."); return; }
+      docFilesMsg("deleted."); docFilesLoad();
+    });
+  });
+}
+docFilesSetup();
