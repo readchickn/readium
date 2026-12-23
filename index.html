@@ -211,7 +211,6 @@
   <p id="season-strip" style="font-size:16px;margin:2px 0"></p><!-- batch3-season-strip -->
   <p class="subtext" id="home-tagline">December event is LIVE!!! -chickn</p>
   <p id="home-streak" style="font-size:16px"></p>
-  <div id="daily-box" class="hidden" style="border:2px solid #191a17;padding:8px;margin:8px 0;text-align:left;"></div><!-- batch2-home-daily -->
   <div id="home-widgets" class="hidden"></div>
   <button id="tagline-edit-btn" class="mini secondary hidden">edit tagline</button>
   <button id="messages-btn">messages<span id="home-msg-badge" class="notif-badge hidden"></span></button>
@@ -1101,6 +1100,7 @@
   <button id="edit-pfp-btn" class="secondary">edit picture</button>
   <h2 id="my-name"></h2>
   <p>joined: <span id="my-joined"></span></p>
+  <div id="daily-box" class="hidden" style="border:2px solid #191a17;padding:8px;margin:8px 0;text-align:left;"></div><!-- daily-profile -->
   <h2>badges</h2>
   <div id="my-badges"><p>no badges yet — win events to earn them!</p></div>
   <p>helpful reports: <b id="my-helpful">0</b></p>
@@ -1860,7 +1860,7 @@
     <p><b>more alchemy</b> - 37 new recipes to discover, plus a world map in outbreak that darkens as it spreads.</p>
     <p><b>polls + neighborhood sort</b> - search polls, filter pinned/mine, and sort the neighborhood by most comments.</p>
     <p><b>gambling</b> - bets up to 25 xp and a shorter 15 second pause.</p>
-    <p><b>daily freebie + daily quests</b> - home now has a free daily claim (xp, plus candy canes while the december event runs) and three little daily quests that pay xp. both reset at midnight central time.</p>
+    <p><b>daily freebie + daily quests</b> - your profile now has a free daily claim (xp, plus candy canes while the december event runs) and three little daily quests that pay xp. both reset at midnight central time.</p>
     <p><b>close a dm</b> - the dm menu has "delete chat" to take a chat off your list. you can message them again anytime, and it pops back if they message you.</p>
     <p><b>pin to-do + timer to home</b> - in lifestyle, pin your to-do list or focus timer and they show right on home. the timer also got 5, 10 and 25 minute buttons.</p>
     <p><b>calculator got better</b> - percent, plus/minus, backspace, square and square root buttons, and it shows your last calculation.</p>
@@ -7184,6 +7184,7 @@
       });
       refreshHome();
       showScreen("profile-screen");
+      if (typeof dailyLoad === "function") { try { dailyLoad(); } catch (eD2) {} } /* daily-profile-hook */
       renderMyBadges();
       db.ref("users/" + u.uid + "/helpfulReports").once("value", function (snap) {
         document.getElementById("my-helpful").textContent = snap.val() || 0;
