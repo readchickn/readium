@@ -5,13 +5,13 @@
 <meta name="p:domain_verify" content="5169aa34ffc356c9b76670a5614e80e7"/>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Readium!</title>
-<link rel="stylesheet" href="split/style.css?v=85">
+<link rel="stylesheet" href="split/style.css?v=86">
 
 
 
 
-<link rel="stylesheet" href="split/pastel.css?v=85" id="pastel-theme">
-<link rel="stylesheet" href="split/style2.css?v=85">
+<link rel="stylesheet" href="split/pastel.css?v=86" id="pastel-theme">
+<link rel="stylesheet" href="split/style2.css?v=86">
 
 
 
@@ -1935,6 +1935,7 @@
     <p><b>the december event ends tonight</b> - santa's workshop closes at midnight tonight (dec 28). spend your candy canes while you can! &#9734;</p>
 </div>
 <h2>dec 23, 2026</h2>
+    <p><b>neighborhood line breaks</b> - pressing enter in a neighborhood post now keeps the line break instead of squishing everything together.</p><!-- hood-newlines86-changelog -->
     <p><b>more leaderboards</b> - life sim, game of life, 2048, would you rather, island maker, card clash, outbreak, oregon trail, dino runner, and crossy roads now have leaderboards too. tap the trophy button in each game!</p><!-- leaderboards79-changelog -->
     <p><b>christmas countdown</b> - home now counts down the days, hours, minutes, and seconds until christmas.</p><!-- christmas-countdown76-changelog -->
 <h2>dec 22, 2026</h2><!-- batch2-changelog -->
@@ -12120,6 +12121,7 @@ function lhWbInit() {
     head.appendChild(ts);
     wrap.appendChild(head);
     var body = document.createElement("p");
+    body.style.whiteSpace = "pre-wrap"; body.style.wordWrap = "break-word"; /* hood-newlines86 */
     appendEmojiText(body, censor(p.text || ""));
     wrap.appendChild(body);
     if (p.art && typeof p.art === "string" && p.art.length === 256 && typeof pfpImg === "function") { wrap.appendChild(pfpImg(p.art, 8)); } /* batch3-hood-art-render */
@@ -12239,6 +12241,7 @@ function lhWbInit() {
         appendNameBadges(nm, c.uid, c.name);
         nm.appendChild(document.createTextNode(": "));
         var tx = document.createElement("span");
+        tx.style.whiteSpace = "pre-wrap"; tx.style.wordWrap = "break-word"; /* hood-newlines86 */
         tx.textContent = censor(c.text || "");
         d.appendChild(nm);
 
@@ -12376,11 +12379,7 @@ function lhWbInit() {
     backupSetting("readium_hood_sort", hoodSort);
     hoodRenderFeed();
   };
-  document.getElementById("hood-input").onkeydown = function (e) {
-    if ((e.keyCode === 13 || e.key === "Enter") && !e.shiftKey) {
-      if (getSendOnEnter()) { e.preventDefault(); hoodPost(); }
-    }
-  };
+  /* hood-newlines86: enter inserts a line break in the post box; tap post to post */
   document.getElementById("hood-home-btn").onclick = goHome;
 
   function applyTheme() {
@@ -21050,6 +21049,7 @@ function alcRenderRecipes() {
         appendNameBadges(nm, c.uid, c.name);
         nm.appendChild(document.createTextNode(": "));
         var tx = document.createElement("span");
+        tx.style.whiteSpace = "pre-wrap"; tx.style.wordWrap = "break-word"; /* hood-newlines86 */
         tx.textContent = censor(c.text || "");
         d.appendChild(nm);
         d.appendChild(tx);
@@ -23987,6 +23987,7 @@ function alcRenderRecipes() {
     head.appendChild(ts);
     wrap.appendChild(head);
     var body = document.createElement("p");
+    body.style.whiteSpace = "pre-wrap"; body.style.wordWrap = "break-word"; /* hood-newlines86 */
     appendEmojiText(body, censor(p.text || ""));
     wrap.appendChild(body);
     var row = document.createElement("div");
