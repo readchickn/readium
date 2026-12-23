@@ -5,13 +5,13 @@
 <meta name="p:domain_verify" content="5169aa34ffc356c9b76670a5614e80e7"/>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Readium!</title>
-<link rel="stylesheet" href="split/style.css?v=79">
+<link rel="stylesheet" href="split/style.css?v=81">
 
 
 
 
-<link rel="stylesheet" href="split/pastel.css?v=79" id="pastel-theme">
-<link rel="stylesheet" href="split/style2.css?v=79">
+<link rel="stylesheet" href="split/pastel.css?v=81" id="pastel-theme">
+<link rel="stylesheet" href="split/style2.css?v=81">
 
 
 
@@ -1936,7 +1936,7 @@
 </div>
 <h2>dec 23, 2026</h2>
     <p><b>more leaderboards</b> - life sim, game of life, 2048, would you rather, island maker, card clash, outbreak, oregon trail, dino runner, and crossy roads now have leaderboards too. tap the trophy button in each game!</p><!-- leaderboards79-changelog -->
-    <p><b>christmas countdown</b> - home now counts down the days and hours until christmas.</p><!-- christmas-countdown76-changelog -->
+    <p><b>christmas countdown</b> - home now counts down the days, hours, minutes, and seconds until christmas.</p><!-- christmas-countdown76-changelog -->
 <h2>dec 22, 2026</h2><!-- batch2-changelog -->
     <p><b>poems + stories upgrade</b> - explore now shows the whole poem or story right there, and read opens a clean reader window. you can comment on writing, add tags, download it as a .txt, and publish straight from one of your docs.</p><!-- poems74-changelog -->
     <p><b>account deletion + extra large text</b> - deleting your account in settings now asks for your password and really removes your data. text size in settings also has a new extra large option.</p><!-- improvements73-changelog -->
@@ -13719,16 +13719,18 @@ var christmasCountdownTimer = null;
 function christmasCountdown() {
   var el = document.getElementById("christmas-countdown");
   if (!el) { return; }
-  if (!christmasCountdownTimer) { christmasCountdownTimer = setInterval(christmasCountdown, 60000); }
+  if (!christmasCountdownTimer) { christmasCountdownTimer = setInterval(christmasCountdown, 1000); }
   var now = new Date();
   if (now.getMonth() !== 11 || now.getDate() > 25) { el.className = "hidden"; el.textContent = ""; return; }
   el.className = "";
-  if (now.getDate() === 25) { el.textContent = "\u2603 merry christmas! \u2603"; return; }
+  if (now.getDate() === 25) { el.textContent = "merry christmas!"; return; }
   var target = new Date(now.getFullYear(), 11, 25);
   var ms = target - now;
   var days = Math.floor(ms / 86400000);
   var hours = Math.floor((ms % 86400000) / 3600000);
-  el.textContent = (days === 0 && hours === 0) ? "\u2603 less than an hour until christmas \u2603" : "\u2603 " + days + (days === 1 ? " day" : " days") + ", " + hours + (hours === 1 ? " hour" : " hours") + " until christmas \u2603";
+  var minutes = Math.floor((ms % 3600000) / 60000);
+  var seconds = Math.floor((ms % 60000) / 1000);
+  el.textContent = days + (days === 1 ? " day" : " days") + ", " + hours + (hours === 1 ? " hour" : " hours") + ", " + minutes + (minutes === 1 ? " minute" : " minutes") + ", " + seconds + (seconds === 1 ? " second" : " seconds") + " until christmas";
 }
 /* ----- social xp: neighborhood posts pay, capped per day ----- */
 function socialXpPost() {
