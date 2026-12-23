@@ -1910,6 +1910,7 @@
     <p><b>stay signed in fix</b> - opening other apps or docs no longer bounces you back home.</p>
     <p><b>logged in corner</b> - a little tag in the bottom corner now shows if you are logged in (and as who), on every screen. the floating chat button is gone from the games menu too - it still shows inside games.</p>
     <p><b>see all apps fix</b> - tapping see all apps no longer logs you out or bounces you home. the corner tag shows checking login while it reconnects.</p>
+    <p><b>stay signed in, take two</b> - sign-in now saves the way kindle browsers actually keep it, so it should stick between visits. the corner tag shows a little code next to logged in/out - if it still logs you out, tell us exactly what that code says.</p>
     <p><b>poems + stories</b> - new app to write poems and tiny stories, save them, and publish them to the explore tab.</p>
     <p><b>chat while you play</b> - game screens have a chat button now, and chat has a back-to-game button.</p>
     <p><b>more alchemy</b> - 37 new recipes to discover, plus a world map in outbreak that darkens as it spreads.</p>
@@ -2605,15 +2606,98 @@
   };
   firebase.initializeApp(firebaseConfig);
   var auth = firebase.auth();
-  /* auth-persist fix 2026-12-22: do NOT call setPersistence(LOCAL).
-     Firebase default already persists the session (IndexedDB, with
-     localStorage fallback). Explicit LOCAL switches the backend to
-     localStorage only, which kindle browsers clear / run out of quota
-     on, so the session vanished on the next page reload (tapping
-     other-apps/docs reloads the page on kindle memory pressure) and
-     it looked like a logout. Storage is per-origin, so the http->https
-     switch still meant one fresh sign-in on https. */
-  var authReady = Promise.resolve();
+  /* auth-persist2 2026-12-22: logout even before any click (kindle,
+     https). Default persistence picks IndexedDB first; kindle
+     IndexedDB is present-but-unreliable, so the session does not
+     survive reload. localStorage is the supported kindle backend, so
+     use explicit Persistence.LOCAL when a write/read probe passes --
+     and gate EVERYTHING on it settling: sign-in (authReady.then) and
+     onAuthStateChanged registration. countdown57 set LOCAL without
+     gating the listener, so a null event could tear down mid-
+     migration. If the probe fails, keep the default hierarchy.
+     No password or token is stored by our code; Firebase owns the
+     session record either way. */
+  var __authDiag = { mode: "default", ls: "?", idb: "?", err: "", saved: "" };
+  function __authDiagSuffix() {
+    var s = " [" + __authDiag.mode + " ls:" + __authDiag.ls + " idb:" + __authDiag.idb;
+    if (__authDiag.saved) { s += " " + __authDiag.saved; }
+    if (__authDiag.err) { s += " " + __authDiag.err; }
+    return s + "]";
+  }
+  function __refreshIndicatorDiag() {
+    try {
+      var el = document.getElementById("login-indicator");
+      if (el && typeof updateLoginIndicator === "function") { updateLoginIndicator(auth.currentUser); }
+    } catch (e) {}
+  }
+  (function () { /* IndexedDB probe: diagnostic only, never blocks auth */
+    try {
+      if (!window.indexedDB) { __authDiag.idb = "none"; return; }
+      var done = false;
+      var req = window.indexedDB.open("readium-auth-probe", 1);
+      var to = setTimeout(function () {
+        if (!done) { done = true; __authDiag.idb = "timeout"; __refreshIndicatorDiag(); }
+      }, 3000);
+      req.onsuccess = function () {
+        if (done) { return; } done = true; clearTimeout(to);
+        __authDiag.idb = "ok";
+        try { req.result.close(); } catch (e) {}
+        __refreshIndicatorDiag();
+      };
+      req.onerror = function () {
+        if (done) { return; } done = true; clearTimeout(to);
+        __authDiag.idb = "err"; __refreshIndicatorDiag();
+      };
+      req.onblocked = function () {
+        if (done) { return; } done = true; clearTimeout(to);
+        __authDiag.idb = "blocked"; __refreshIndicatorDiag();
+      };
+    } catch (e) { __authDiag.idb = "err"; }
+  })();
+  var __lsOk = false;
+  try {
+    localStorage.setItem("readium_ls_probe", "1");
+    __lsOk = localStorage.getItem("readium_ls_probe") === "1";
+    localStorage.removeItem("readium_ls_probe");
+  } catch (e) { __lsOk = false; }
+  __authDiag.ls = __lsOk ? "ok" : "fail";
+  var authReady;
+  if (__lsOk && firebase.auth.Auth && firebase.auth.Auth.Persistence) {
+    __authDiag.mode = "local";
+    authReady = auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+      .then(function () { __refreshIndicatorDiag(); })
+      .catch(function (err) {
+        __authDiag.mode = "default";
+        __authDiag.err = (err && err.code) ? err.code : "persist-err";
+        __refreshIndicatorDiag();
+      });
+  } else {
+    authReady = Promise.resolve();
+  }
+  /* token watchdog: surface refresh errors in the indicator,
+     never sign out on a refresh hiccup */
+  function __tokenWatch() {
+    try {
+      var u = auth.currentUser;
+      if (!u) { return; }
+      u.getIdToken(false).then(function () {
+        if (__authDiag.err) { __authDiag.err = ""; __refreshIndicatorDiag(); }
+      }).catch(function (err) {
+        __authDiag.err = (err && err.code) ? err.code : "token-err";
+        __refreshIndicatorDiag();
+      });
+    } catch (e) {}
+  }
+  setInterval(__tokenWatch, 10 * 60 * 1000);
+  try {
+    window.addEventListener("storage", function (ev) {
+      if (ev && ev.key && ev.key.indexOf("firebase:authUser:") === 0) {
+        __authDiag.err = ev.newValue ? "xtab-change" : "xtab-signout";
+        __refreshIndicatorDiag();
+      }
+    });
+  } catch (e) {}
+  try { window.addEventListener("online", __tokenWatch); } catch (e) {}
   var __wasSignedIn = false, __explicitSignOut = false, __authNullRetry = false;
   var db = firebase.database();
 
@@ -3135,10 +3219,13 @@
   function isOnlineListOn() {
     try { return localStorage.getItem("readium_online_list") === "1"; } catch (e) { return false; }
   }
+  var __presenceUid = null;
   function startPresence() {
     var u = auth.currentUser;
     if (!u) { return; }
+    if (__presenceUid === u.uid && presenceHeartbeat) { return; }
     stopPresence();
+    __presenceUid = u.uid;
     presenceRef = db.ref("presence/" + u.uid);
     var ref = presenceRef;
     var uid = u.uid;
@@ -3160,6 +3247,7 @@
     }, 60000);
   }
   function stopPresence() {
+    __presenceUid = null;
     if (presenceHeartbeat) { clearInterval(presenceHeartbeat); presenceHeartbeat = null; }
     try { db.ref(".info/connected").off(); } catch (e) {}
     if (presenceRef) {
@@ -4455,7 +4543,9 @@
           return;
         }
         var vAuth = getLinkVerifyAuth();
-        vAuth.signInWithEmailAndPassword(loginEmail(otherName), otherPw).then(function () {
+        vAuth.setPersistence(firebase.auth.Auth.Persistence.NONE).then(function () {
+          return vAuth.signInWithEmailAndPassword(loginEmail(otherName), otherPw);
+        }).then(function () {
           return vAuth.signOut();
         }).then(function () {
           // password checked out — write both directions with the main session
@@ -23501,23 +23591,33 @@ function alcRenderRecipes() {
     if (user) {
       var nm = "";
       try { nm = (user.displayName || "").trim(); } catch (e) {}
-      el.textContent = "\u25cf logged in" + (nm ? ": " + nm : "");
+      el.textContent = "\u25cf logged in" + (nm ? ": " + nm : "") + __authDiagSuffix();
       if (!nm && typeof db !== "undefined") {
         var uid0 = user.uid;
         try {
           db.ref("users/" + uid0 + "/name").once("value", function (snap) {
             var n2 = snap.val();
             if (n2 && auth.currentUser && auth.currentUser.uid === uid0) {
-              el.textContent = "\u25cf logged in: " + n2;
+              el.textContent = "\u25cf logged in: " + n2 + __authDiagSuffix();
             }
           }, function () {});
         } catch (e2) {}
       }
     } else {
-      el.textContent = "\u25cb logged out";
+      el.textContent = "\u25cb logged out" + __authDiagSuffix();
     }
   }
   function authStateHandler(user) {
+    if (user && __authDiag.mode === "local") {
+      try {
+        var __found = false;
+        for (var __i = 0; __i < localStorage.length; __i++) {
+          var __k = localStorage.key(__i);
+          if (__k && __k.indexOf("firebase:authUser:") === 0) { __found = true; break; }
+        }
+        __authDiag.saved = __found ? "saved" : "NOT-SAVED";
+      } catch (e) { __authDiag.saved = "save-?"; }
+    }
     updateLoginIndicator(user);
     if (user) { __wasSignedIn = true; __authNullRetry = false; }
     else if (__wasSignedIn && !__explicitSignOut && !__authNullRetry) {
@@ -23537,6 +23637,23 @@ function alcRenderRecipes() {
           refreshHome();
         } else if (++__nullTries >= 12) {
           clearInterval(__nullIv);
+          var __savedKey = false;
+          try {
+            for (var __j = 0; __j < localStorage.length; __j++) {
+              var __kk = localStorage.key(__j);
+              if (__kk && __kk.indexOf("firebase:authUser:") === 0) { __savedKey = true; break; }
+            }
+          } catch (e) {}
+          var __lastReload = 0;
+          try { __lastReload = parseInt(sessionStorage.getItem("readium_auth_reload") || "0", 10) || 0; } catch (e2) {}
+          if (__savedKey && Date.now() - __lastReload > 10 * 60 * 1000) {
+            try { sessionStorage.setItem("readium_auth_reload", String(Date.now())); } catch (e3) {}
+            __authDiag.err = "restoring";
+            try { document.getElementById("login-indicator").textContent = "checking login..." + __authDiagSuffix(); } catch (e4) {}
+            window.location.reload();
+            return;
+          }
+          __authDiag.saved = __savedKey ? "saved" : "gone";
           authStateHandler(null);
         }
       }, 1000);
@@ -23646,7 +23763,9 @@ function alcRenderRecipes() {
       }
     }
   }
-  auth.onAuthStateChanged(authStateHandler);
+  /* auth-persist2: register only after persistence settles, so the
+     first auth event reflects the restored session, not a race */
+  authReady.then(function () { auth.onAuthStateChanged(authStateHandler); });
 
   showScreen("home-screen");
   refreshHome();
