@@ -5,13 +5,13 @@
 <meta name="p:domain_verify" content="5169aa34ffc356c9b76670a5614e80e7"/>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Readium!</title>
-<link rel="stylesheet" href="split/style.css?v=71">
+<link rel="stylesheet" href="split/style.css?v=72">
 
 
 
 
-<link rel="stylesheet" href="split/pastel.css?v=71" id="pastel-theme">
-<link rel="stylesheet" href="split/style2.css?v=71">
+<link rel="stylesheet" href="split/pastel.css?v=72" id="pastel-theme">
+<link rel="stylesheet" href="split/style2.css?v=72">
 
 
 
@@ -1825,7 +1825,8 @@
   <div><label style="font-size:16px">kind: <select id="poem-kind"><option value="poem">poem</option><option value="story">story</option></select></label></div>
   <textarea id="poem-body" maxlength="4000" rows="8" placeholder="write here..." autocomplete="off" style="width:96%"></textarea>
   <div><button id="poem-save-btn">save</button>
-  <button id="poem-publish-btn" class="secondary">publish to explore</button></div>
+  <button id="poem-publish-btn" class="secondary">publish to explore</button>
+  <button id="poem-download-btn" class="secondary">download .txt</button></div>
   <p id="poem-msg" style="font-size:16px"></p>
   <h2>my saved writing</h2>
   <div id="poem-list" style="text-align:left"></div>
@@ -1907,6 +1908,7 @@
     <p><b>the december event ends tonight</b> - santa's workshop closes at midnight tonight (dec 28). spend your candy canes while you can! &#9734;</p>
 </div>
 <h2>dec 22, 2026</h2><!-- batch2-changelog -->
+    <p><b>download .txt</b> - poems, stories, and maps directions now have a download .txt button, so you can save them as a file.</p><!-- txt-download-changelog -->
     <p><b>yahtzee + island maker</b> - two new games! yahtzee dice with a full scorecard, and an island maker you can build and share with a code.<!-- batch3-changelog --></p>
     <p><b>weather + news</b> - two new apps! weather shows your city's forecast (search once, it saves on your device), and news has headlines by category from the bbc and npr.<!-- weather-news-changelog --></p>
     <p><b>dino runner + crossy roads</b> - two new games! jump cacti and duck birds as the dino, then hop across roads and rivers. big buttons, works with arrow keys too.<!-- dino-crossy-changelog --></p>
@@ -13260,6 +13262,25 @@ function islRandom() {
 }
 function enterIsland() { showScreen("island-screen"); islRender(); }
 /* ----- poems + stories (local library + explore shelf) ----- */
+
+/* ----- download .txt (poems/stories; maps has its own copy) ----- */
+function txtSlug(t){return String(t||"untitled").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").substring(0,40)||"untitled";}
+function txtDownload(name,text){
+  try{
+    var blob=new Blob([text],{type:"text/plain;charset=utf-8"});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a");a.href=url;a.download=name;
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){try{URL.revokeObjectURL(url);}catch(e){}},4000);
+    if(typeof flashNotice==="function"){flashNotice("downloading "+name);}
+  }catch(e){
+    window.open("data:text/plain;charset=utf-8,"+encodeURIComponent(text),"_blank");
+  }
+}
+function poemDownload(title,kind,by,ts,body){
+  var head=(title||"untitled")+"\n"+(kind==="story"?"story":"poem")+(by?" by "+by:"")+(ts?" - "+new Date(ts).toLocaleDateString():"")+"\n\n";
+  txtDownload(txtSlug(title)+".txt",head+String(body||"")+"\n");
+}
 function poemLoadAll() {
   try { return JSON.parse(lsGet("readium_poems") || "[]"); } catch (e) { return []; }
 }
@@ -13284,6 +13305,9 @@ function poemRenderList() {
     wrap.appendChild(b3Btn("open", "mini secondary", function () {
       document.getElementById("poem-title").value = p.title || "";
       document.getElementById("poem-body").value = p.body || "";
+    }));
+    wrap.appendChild(b3Btn("download .txt", "mini secondary", function () {
+      poemDownload(p.title, p.kind, "", p.at, p.body);
     }));
     wrap.appendChild(b3Btn("delete", "mini secondary", function () {
       var l = poemLoadAll(); l.splice(idx, 1);
@@ -13337,6 +13361,9 @@ function poemRead(k, p) {
     (p.ts ? " - " + new Date(p.ts).toLocaleDateString() : "");
   document.getElementById("poem-reader-body").textContent = censor(String(p.body || ""));
   var act = document.getElementById("poem-reader-actions"); act.innerHTML = "";
+  act.appendChild(b3Btn("download .txt", "mini secondary", function () {
+    poemDownload(censor(String(p.title || "untitled")), p.kind, String(p.name || "Reader"), p.ts, censor(String(p.body || "")));
+  }));
   if (p.uid && p.uid === myUid()) {
     act.appendChild(b3Btn("delete mine", "mini secondary", function () {
       askConfirm("Delete your published writing?", function () {
@@ -13571,6 +13598,13 @@ function b3Invite() {
     poemRenderList();
   });
   on("poem-publish-btn", poemPublish);
+  on("poem-download-btn", function () {
+    var title = document.getElementById("poem-title").value.replace(/^\s+|\s+$/g, "");
+    var body = document.getElementById("poem-body").value.replace(/^\s+|\s+$/g, "");
+    var kindEl = document.getElementById("poem-kind");
+    if (!body) { document.getElementById("poem-msg").textContent = "write something first!"; return; }
+    poemDownload(title || "untitled", kindEl ? kindEl.value : "poem", "", Date.now(), body);
+  });
   on("poem-tab-write", function () { poemTab("write"); });
   on("poem-tab-explore", function () { poemTab("explore"); });
   on("poem-explore-refresh", poemLoadExplore);
