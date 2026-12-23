@@ -3623,3 +3623,261 @@ petSprites["ghost"] = pixelSprite(GHOST_ROWS, { g: "#e2e2e2", k: "#111111", K: "
 petSprites["turkeyleg"] = pixelSprite(TURKEY_ROWS, { b: "#a0622d", w: "#f5f5f5" });
 petNames["ghost"] = "ghost";
 petNames["turkeyleg"] = "turkey leg";
+
+/* ---------- dino runner + crossy roads (2026-12-22) ----------
+   Original text-glyph games. Local best scores; +5 xp once a day
+   each for a good run (grantXp cooldown), so no farming. */
+function dcEl(id) { return document.getElementById(id); }
+function dcBest(key) { try { return parseInt(lsGet(key) || "0", 10) || 0; } catch (e) { return 0; } }
+function dcSaveBest(key, v) { try { lsSet(key, String(v)); } catch (e) {} }
+
+/* ----- dino runner ----- */
+var dinoTimer = null, dinoScore = 0, dinoY = 0, dinoVy = 0, dinoDuck = false;
+var dinoObs = [], dinoGap = 0, dinoOver = true, dinoLeg = 0;
+var DINO_W = 30, DINO_X = 3;
+function dinoStop() { if (dinoTimer) { clearInterval(dinoTimer); dinoTimer = null; } }
+function dinoSpeed() { return Math.max(170, 320 - Math.floor(dinoScore / 50) * 18); }
+function dinoCells() {
+  var feet = 5 - dinoY, cells = [], x;
+  for (x = DINO_X; x < DINO_X + 3; x++) { cells.push(x + "," + feet); }
+  if (!dinoDuck && dinoY === 0 || dinoY > 0) {
+    for (x = DINO_X; x < DINO_X + 3; x++) { cells.push(x + "," + (feet - 1)); }
+  }
+  return cells;
+}
+function dinoRender() {
+  var rows = [], r, c;
+  for (r = 0; r < 7; r++) { var row = []; for (c = 0; c < DINO_W; c++) { row.push(" "); } rows.push(row); }
+  for (c = 0; c < DINO_W; c++) { rows[6][c] = (c + dinoScore) % 7 === 0 ? "-" : "─"; }
+  var i, o;
+  for (i = 0; i < dinoObs.length; i++) {
+    o = dinoObs[i];
+    if (o.x < 0 || o.x >= DINO_W) { continue; }
+    if (o.kind === "bird") { rows[4][o.x] = "~"; if (o.x + 1 < DINO_W) { rows[4][o.x + 1] = "⌒"; } }
+    else if (o.kind === "rock") { rows[5][o.x] = "▲"; }
+    else { rows[5][o.x] = "Ψ"; if (o.tall) { rows[4][o.x] = "Ψ"; } }
+  }
+  var feet = 5 - dinoY;
+  if (dinoDuck && dinoY === 0) {
+    rows[feet][DINO_X] = "█"; rows[feet][DINO_X + 1] = "█"; rows[feet][DINO_X + 2] = "▸";
+  } else {
+    rows[feet - 1][DINO_X + 1] = "█"; rows[feet - 1][DINO_X + 2] = "▸";
+    rows[feet][DINO_X] = "█"; rows[feet][DINO_X + 1] = "█"; rows[feet][DINO_X + 2] = "█";
+    if (dinoY === 0) { rows[feet][DINO_X + (dinoLeg ? 0 : 2)] = " "; }
+  }
+  var out = [];
+  for (r = 0; r < 7; r++) { out.push(rows[r].join("")); }
+  dcEl("dino-board").textContent = out.join("\n");
+  dcEl("dino-score").textContent = "score: " + dinoScore + "   best: " +
+    Math.max(dcBest("readium_dino_best"), dinoScore);
+}
+function dinoGameOver() {
+  dinoOver = true; dinoStop();
+  var best = dcBest("readium_dino_best");
+  if (dinoScore > best) { dcSaveBest("readium_dino_best", dinoScore); best = dinoScore; }
+  dcEl("dino-msg").textContent = "crash! score " + dinoScore + " - best " + best + ". tap new run!";
+  if (dinoScore >= 100 && typeof grantXp === "function") { grantXp(5, "dino", 86400000); }
+  dinoRender();
+}
+function dinoTick() {
+  var scr = dcEl("dino-screen");
+  if (!scr || scr.className === "hidden") { dinoStop(); return; }
+  dinoScore++; dinoLeg = dinoLeg ? 0 : 1; /* duck persists until jump: kindle taps are slow */
+  if (dinoVy !== 0 || dinoY > 0) {
+    dinoY += dinoVy; dinoVy -= 1;
+    if (dinoY <= 0) { dinoY = 0; dinoVy = 0; }
+    if (dinoY > 3) { dinoY = 3; }
+  }
+  var i;
+  for (i = dinoObs.length - 1; i >= 0; i--) {
+    dinoObs[i].x -= 1;
+    if (dinoObs[i].x < -1) { dinoObs.splice(i, 1); }
+  }
+  dinoGap -= 1;
+  if (dinoGap <= 0) {
+    var roll = Math.random();
+    if (roll < 0.22 && dinoScore > 60) { dinoObs.push({ x: DINO_W - 1, kind: "bird" }); }
+    else if (roll < 0.45) { dinoObs.push({ x: DINO_W - 1, kind: "rock" }); }
+    else { dinoObs.push({ x: DINO_W - 1, kind: "cactus", tall: Math.random() < 0.4 }); }
+    dinoGap = 9 + Math.floor(Math.random() * 8) - Math.min(3, Math.floor(dinoScore / 150));
+  }
+  var cells = dinoCells(), hit = false;
+  for (i = 0; i < dinoObs.length && !hit; i++) {
+    var o = dinoObs[i], oc = [];
+    if (o.kind === "bird") { oc = [o.x + ",4", (o.x + 1) + ",4"]; }
+    else if (o.kind === "rock") { oc = [o.x + ",5"]; }
+    else { oc = [o.x + ",5"]; if (o.tall) { oc.push(o.x + ",4"); } }
+    for (var j = 0; j < oc.length; j++) { if (cells.indexOf(oc[j]) >= 0) { hit = true; } }
+  }
+  if (hit) { dinoGameOver(); return; }
+  dinoRender();
+  if (dinoScore % 50 === 0) { dinoStop(); dinoTimer = setInterval(dinoTick, dinoSpeed()); }
+}
+function dinoJump() {
+  if (dinoOver) { dinoNew(); return; }
+  if (dinoY === 0) { dinoVy = 2; dinoY = 2; dinoDuck = false; dinoRender(); }
+}
+function dinoDuckNow() {
+  if (dinoOver) { return; }
+  if (dinoY > 0) { dinoY = 0; dinoVy = 0; }
+  dinoDuck = true; dinoRender();
+}
+function dinoNew() {
+  dinoStop();
+  dinoScore = 0; dinoY = 0; dinoVy = 0; dinoDuck = false;
+  dinoObs = []; dinoGap = 14; dinoOver = false;
+  dcEl("dino-msg").textContent = "run!";
+  dinoRender();
+  dinoTimer = setInterval(dinoTick, dinoSpeed());
+}
+function enterDino() {
+  showScreen("dino-screen");
+  if (dinoOver) { dinoScore = 0; dinoObs = []; dinoY = 0; dinoRender();
+    dcEl("dino-msg").textContent = "tap new run, or jump to start!"; }
+  else if (!dinoTimer) { dinoTimer = setInterval(dinoTick, dinoSpeed()); }
+}
+
+/* ----- crossy roads ----- */
+var crossyTimer = null, crossyOver = true, crossyScore = 0;
+var crossyX = 5, crossyRow = 0, crossyLanes = {};
+var CROSSY_W = 11, CROSSY_VIEW = 9;
+function crossyStop() { if (crossyTimer) { clearInterval(crossyTimer); crossyTimer = null; } }
+function crossyLane(r) {
+  if (crossyLanes[r]) { return crossyLanes[r]; }
+  var lane;
+  if (r <= 1) { lane = { type: "grass", trees: {} }; }
+  else {
+    var roll = Math.random(), prev = crossyLane(r - 1), prev2 = r >= 2 ? crossyLane(r - 2) : null;
+    var type = roll < 0.38 ? "grass" : (roll < 0.72 ? "road" : "river");
+    if (prev.type === type && prev2 && prev2.type === type && type !== "grass") { type = "grass"; }
+    lane = { type: type, dir: Math.random() < 0.5 ? 1 : -1,
+             speed: 1, off: Math.floor(Math.random() * 14), trees: {} };
+    if (type === "grass") {
+      for (var x = 0; x < CROSSY_W; x++) { if (Math.random() < 0.16) { lane.trees[x] = 1; } }
+    }
+  }
+  crossyLanes[r] = lane;
+  return lane;
+}
+function crossyMovers(r) {
+  /* returns {x: glyph} for cars/logs on lane r at current offset */
+  var lane = crossyLane(r), out = {}, span = CROSSY_W + 6, i, x;
+  if (lane.type === "road") {
+    for (i = 0; i < 3; i++) {
+      x = ((lane.off + i * 5) % span) - 3;
+      out[x] = "▬"; out[x + 1] = "▬";
+    }
+  } else if (lane.type === "river") {
+    for (i = 0; i < 2; i++) {
+      x = ((lane.off + i * 8) % span) - 3;
+      out[x] = "═"; out[x + 1] = "═"; out[x + 2] = "═";
+    }
+  }
+  return out;
+}
+function crossyRender() {
+  var top = crossyRow + 5, out = [], r, x;
+  for (r = top; r > top - CROSSY_VIEW; r--) {
+    if (r < 0) { out.push(""); continue; }
+    var lane = crossyLane(r), movers = crossyMovers(r), line = "";
+    for (x = 0; x < CROSSY_W; x++) {
+      var ch;
+      if (r === crossyRow && x === crossyX) { ch = "♟"; }
+      else if (movers[x]) { ch = movers[x]; }
+      else if (lane.type === "river") { ch = "~"; }
+      else if (lane.type === "road") { ch = (x % 2 === 0) ? "-" : "·"; }
+      else if (lane.trees[x]) { ch = "♣"; }
+      else { ch = ","; }
+      line += ch + " ";
+    }
+    out.push(line);
+  }
+  dcEl("crossy-board").textContent = out.join("\n");
+  dcEl("crossy-score").textContent = "score: " + crossyScore + "   best: " +
+    Math.max(dcBest("readium_crossy_best"), crossyScore);
+}
+function crossyGameOver(why) {
+  crossyOver = true; crossyStop();
+  var best = dcBest("readium_crossy_best");
+  if (crossyScore > best) { dcSaveBest("readium_crossy_best", crossyScore); best = crossyScore; }
+  dcEl("crossy-msg").textContent = why + " score " + crossyScore + " - best " + best + ". tap new game!";
+  if (crossyScore >= 10 && typeof grantXp === "function") { grantXp(5, "crossy", 86400000); }
+  crossyRender();
+}
+function crossyCheck() {
+  var lane = crossyLane(crossyRow), movers = crossyMovers(crossyRow);
+  if (lane.type === "road" && movers[crossyX]) { crossyGameOver("splat! a car got you."); return false; }
+  if (lane.type === "river" && !movers[crossyX]) { crossyGameOver("splash! you fell in."); return false; }
+  return true;
+}
+function crossyTick() {
+  var scr = dcEl("crossy-screen");
+  if (!scr || scr.className === "hidden") { crossyStop(); return; }
+  var span = CROSSY_W + 6;
+  for (var r in crossyLanes) {
+    var lane = crossyLanes[r];
+    if (lane.type === "road" || lane.type === "river") {
+      lane.off = ((lane.off + lane.dir) % span + span) % span;
+    }
+  }
+  var lane2 = crossyLane(crossyRow);
+  if (lane2.type === "river") {
+    crossyX += lane2.dir;
+    if (crossyX < 0 || crossyX >= CROSSY_W) { crossyGameOver("the log carried you away!"); return; }
+  }
+  if (!crossyCheck()) { return; }
+  crossyRender();
+}
+function crossyMove(dx, dr) {
+  if (crossyOver) { crossyNew(); return; }
+  var nx = crossyX + dx, nr = crossyRow + dr;
+  if (nx < 0 || nx >= CROSSY_W || nr < 0) { return; }
+  var lane = crossyLane(nr);
+  if (lane.type === "grass" && lane.trees[nx]) { return; }
+  crossyX = nx; crossyRow = nr;
+  if (crossyRow > crossyScore) { crossyScore = crossyRow; }
+  if (!crossyCheck()) { return; }
+  crossyRender();
+}
+function crossyNew() {
+  crossyStop();
+  crossyScore = 0; crossyX = 5; crossyRow = 0; crossyLanes = {}; crossyOver = false;
+  crossyLane(0); crossyLane(1);
+  dcEl("crossy-msg").textContent = "hop!";
+  crossyRender();
+  crossyTimer = setInterval(crossyTick, 450);
+}
+function enterCrossy() {
+  showScreen("crossy-screen");
+  if (crossyOver) { crossyScore = 0; crossyX = 5; crossyRow = 0; crossyLanes = {};
+    crossyRender(); dcEl("crossy-msg").textContent = "tap new game, or hop up to start!"; }
+  else if (!crossyTimer) { crossyTimer = setInterval(crossyTick, 450); }
+}
+
+/* ----- wiring ----- */
+(function () {
+  function on(id, fn) { var el = dcEl(id); if (el) { el.onclick = fn; } }
+  on("dino-jump-btn", dinoJump);
+  on("dino-duck-btn", dinoDuckNow);
+  on("dino-new-btn", dinoNew);
+  on("dino-back-btn", function () { dinoStop(); enterGames(); });
+  on("crossy-up-btn", function () { crossyMove(0, 1); });
+  on("crossy-down-btn", function () { crossyMove(0, -1); });
+  on("crossy-left-btn", function () { crossyMove(-1, 0); });
+  on("crossy-right-btn", function () { crossyMove(1, 0); });
+  on("crossy-new-btn", crossyNew);
+  on("crossy-back-btn", function () { crossyStop(); enterGames(); });
+  document.addEventListener("keydown", function (e) {
+    var ds = dcEl("dino-screen"), cs = dcEl("crossy-screen");
+    if (ds && ds.className !== "hidden") {
+      if (e.key === " " || e.key === "ArrowUp") { dinoJump(); e.preventDefault(); }
+      else if (e.key === "ArrowDown") { dinoDuckNow(); e.preventDefault(); }
+    } else if (cs && cs.className !== "hidden") {
+      if (e.key === "ArrowUp" || e.key === "w") { crossyMove(0, 1); e.preventDefault(); }
+      else if (e.key === "ArrowDown" || e.key === "s") { crossyMove(0, -1); e.preventDefault(); }
+      else if (e.key === "ArrowLeft" || e.key === "a") { crossyMove(-1, 0); e.preventDefault(); }
+      else if (e.key === "ArrowRight" || e.key === "d") { crossyMove(1, 0); e.preventDefault(); }
+    }
+  });
+})();
+/* /dino-crossy */
