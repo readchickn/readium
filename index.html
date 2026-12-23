@@ -1808,14 +1808,30 @@
 </div>
 <div id="poems-screen" class="hidden">
   <h1>poems + stories</h1>
-  <p style="font-size:16px">write a poem or a tiny story. save it here, or post it to the neighborhood.</p>
+  <div><button id="poem-tab-write">write</button>
+  <button id="poem-tab-explore" class="secondary">explore</button></div>
+  <div id="poem-write-pane">
+  <p style="font-size:16px">write a poem or a tiny story. save it here, or publish it to explore for everyone to read.</p>
   <input id="poem-title" type="text" maxlength="60" placeholder="title" autocomplete="off">
-  <textarea id="poem-body" maxlength="900" rows="8" placeholder="write here..." autocomplete="off" style="width:96%"></textarea>
+  <div><label style="font-size:16px">kind: <select id="poem-kind"><option value="poem">poem</option><option value="story">story</option></select></label></div>
+  <textarea id="poem-body" maxlength="4000" rows="8" placeholder="write here..." autocomplete="off" style="width:96%"></textarea>
   <div><button id="poem-save-btn">save</button>
-  <button id="poem-post-btn" class="secondary">post to neighborhood</button></div>
+  <button id="poem-publish-btn" class="secondary">publish to explore</button></div>
   <p id="poem-msg" style="font-size:16px"></p>
   <h2>my saved writing</h2>
   <div id="poem-list" style="text-align:left"></div>
+  </div>
+  <div id="poem-explore-pane" class="hidden">
+  <p style="font-size:16px">poems and stories published by readers.</p>
+  <div><button id="poem-explore-refresh" class="secondary">refresh</button></div>
+  <div id="poem-explore-list" style="text-align:left"></div>
+  <div id="poem-reader" class="hidden" style="text-align:left">
+    <h2 id="poem-reader-title"></h2>
+    <p id="poem-reader-meta" style="font-size:14px"></p>
+    <p id="poem-reader-body" style="white-space:pre-wrap"></p>
+    <div id="poem-reader-actions"></div>
+  </div>
+  </div>
   <button id="poem-back-btn" class="secondary">back to apps</button>
 </div>
 <!-- /batch3-screens -->
@@ -1886,7 +1902,7 @@
     <p><b>weather + news</b> - two new apps! weather shows your city's forecast (search once, it saves on your device), and news has headlines by category from the bbc and npr.<!-- weather-news-changelog --></p>
     <p><b>dino runner + crossy roads</b> - two new games! jump cacti and duck birds as the dino, then hop across roads and rivers. big buttons, works with arrow keys too.<!-- dino-crossy-changelog --></p>
     <p><b>docs file upload</b> - upload small files (txt, md, pdf, png, jpg, gif - up to 200kb, 10 max) into docs, then download them onto your kindle or any device.<!-- docs-upload-changelog --></p>
-    <p><b>poems + stories</b> - new app to write poems and tiny stories, save them, and post them to the neighborhood.</p>
+    <p><b>poems + stories</b> - new app to write poems and tiny stories, save them, and publish them to the explore tab.</p>
     <p><b>chat while you play</b> - game screens have a chat button now, and chat has a back-to-game button.</p>
     <p><b>more alchemy</b> - 37 new recipes to discover, plus a world map in outbreak that darkens as it spreads.</p>
     <p><b>polls + neighborhood sort</b> - search polls, filter pinned/mine, and sort the neighborhood by most comments.</p>
@@ -6678,7 +6694,7 @@
           }
           askConfirm("Delete this message?", function () {
             var rp = String(r.refPath || "");
-            var okPath = rp.indexOf("rooms/") === 0 || rp.indexOf("dms/") === 0 || rp.indexOf("hoodPosts") === 0 || rp.indexOf("suggestions") === 0;
+            var okPath = rp.indexOf("rooms/") === 0 || rp.indexOf("dms/") === 0 || rp.indexOf("hoodPosts") === 0 || rp.indexOf("suggestions") === 0 || rp === "writings";
             if (!okPath) { flashNotice("can't delete from that location."); return; }
             if (!r.msgId || String(r.msgId).indexOf("/") !== -1) { flashNotice("can't delete that message."); return; }
             db.ref(r.refPath).child(r.msgId).remove(function (err) {
@@ -12760,7 +12776,7 @@ function islRandom() {
   document.getElementById("isl-msg").textContent = "a new island appears!";
 }
 function enterIsland() { showScreen("island-screen"); islRender(); }
-/* ----- poems + stories (local library, post to neighborhood) ----- */
+/* ----- poems + stories (local library + explore shelf) ----- */
 function poemLoadAll() {
   try { return JSON.parse(lsGet("readium_poems") || "[]"); } catch (e) { return []; }
 }
@@ -12794,7 +12810,90 @@ function poemRenderList() {
     box.appendChild(wrap);
   });
 }
-function enterPoems() { showScreen("poems-screen"); poemRenderList(); }
+function enterPoems() { showScreen("poems-screen"); poemTab("write"); poemRenderList(); }
+/* ----- poems explore tab (writings shelf) ----- */
+function poemTab(which) {
+  var w = document.getElementById("poem-write-pane"), e = document.getElementById("poem-explore-pane");
+  var bw = document.getElementById("poem-tab-write"), be = document.getElementById("poem-tab-explore");
+  if (!w || !e) { return; }
+  var explore = which === "explore";
+  w.className = explore ? "hidden" : ""; e.className = explore ? "" : "hidden";
+  if (bw) { bw.className = explore ? "secondary" : ""; }
+  if (be) { be.className = explore ? "" : "secondary"; }
+  if (explore) { poemLoadExplore(); }
+}
+function poemLoadExplore() {
+  var box = document.getElementById("poem-explore-list");
+  if (!box) { return; }
+  if (!myUid()) { box.innerHTML = "<p>sign in to explore published writing.</p>"; return; }
+  box.innerHTML = "<p>loading...</p>";
+  db.ref("writings").orderByChild("ts").limitToLast(50).once("value", function (snap) {
+    var data = snap.val() || {}, keys = Object.keys(data);
+    keys.sort(function (a, b) { return (data[b].ts || 0) - (data[a].ts || 0); });
+    box.innerHTML = "";
+    if (!keys.length) { box.innerHTML = "<p>nothing published yet. be the first!</p>"; return; }
+    keys.forEach(function (k) {
+      var p = data[k] || {};
+      var wrap = document.createElement("div"); wrap.className = "req-row";
+      var t = document.createElement("b"); t.textContent = censor(String(p.title || "untitled"));
+      var meta = document.createElement("div"); meta.style.fontSize = "14px";
+      meta.textContent = (p.kind === "story" ? "story" : "poem") + " by " + String(p.name || "Reader") +
+        (p.ts ? " - " + new Date(p.ts).toLocaleDateString() : "");
+      wrap.appendChild(t); wrap.appendChild(meta);
+      wrap.appendChild(b3Btn("read", "mini secondary", function () { poemRead(k, p); }));
+      box.appendChild(wrap);
+    });
+  }, function () { box.innerHTML = "<p>couldn't load explore right now.</p>"; });
+}
+function poemRead(k, p) {
+  var r = document.getElementById("poem-reader"); if (!r) { return; }
+  r.className = "";
+  document.getElementById("poem-reader-title").textContent = censor(String(p.title || "untitled"));
+  document.getElementById("poem-reader-meta").textContent =
+    (p.kind === "story" ? "story" : "poem") + " by " + String(p.name || "Reader") +
+    (p.ts ? " - " + new Date(p.ts).toLocaleDateString() : "");
+  document.getElementById("poem-reader-body").textContent = censor(String(p.body || ""));
+  var act = document.getElementById("poem-reader-actions"); act.innerHTML = "";
+  if (p.uid && p.uid === myUid()) {
+    act.appendChild(b3Btn("delete mine", "mini secondary", function () {
+      askConfirm("Delete your published writing?", function () {
+        db.ref("writings/" + k).remove(function (err) {
+          if (err) { flashNotice("couldn't delete."); return; }
+          r.className = "hidden"; flashNotice("deleted."); poemLoadExplore();
+        });
+      });
+    }));
+  } else if (myUid()) {
+    act.appendChild(b3Btn("report", "mini secondary", function () {
+      submitReport(k, { text: String(p.title || "") + " " + String(p.body || ""), name: p.name || "Reader", uid: p.uid || "" },
+        "writings", "poems + stories");
+    }));
+  }
+  try { r.scrollIntoView(); } catch (e) {}
+}
+function poemPublish() {
+  var title = document.getElementById("poem-title").value.replace(/^\s+|\s+$/g, "");
+  var body = document.getElementById("poem-body").value.replace(/^\s+|\s+$/g, "");
+  var kindEl = document.getElementById("poem-kind");
+  var kind = kindEl && kindEl.value === "story" ? "story" : "poem";
+  var msg = document.getElementById("poem-msg");
+  if (!myUid()) { msg.textContent = "sign in to publish."; return; }
+  if (!body) { msg.textContent = "write something first!"; return; }
+  if (typeof filterHit === "function" && filterHit(title + " " + body)) { msg.textContent = "keep it clean!"; return; }
+  msg.textContent = "publishing...";
+  db.ref("users/" + myUid() + "/name").once("value", function (snap) {
+    var name = snap.val() || displayName();
+    db.ref("writings").push({
+      uid: myUid(), name: name, title: title || "untitled",
+      body: body.substring(0, 4000), ts: Date.now(), kind: kind
+    }, function (err) {
+      if (err) { msg.textContent = "couldn't publish - try again in a bit."; return; }
+      msg.textContent = "published to explore!";
+      poemTab("explore");
+    });
+  }, function () { msg.textContent = "couldn't publish - try again in a bit."; });
+}
+
 /* ----- games + text: floating chat button on game screens ----- */
 var B3_GAME_SCREENS = ["games-screen", "gametitle-screen", "gamemenu-screen", "2048-screen",
   "wyr-screen", "alc-screen", "cookie-screen", "snake-screen", "starfall-screen",
@@ -12988,18 +13087,10 @@ function b3Invite() {
     msg.textContent = "saved!";
     poemRenderList();
   });
-  on("poem-post-btn", function () {
-    var title = document.getElementById("poem-title").value.replace(/^\s+|\s+$/g, "");
-    var body = document.getElementById("poem-body").value.replace(/^\s+|\s+$/g, "");
-    var msg = document.getElementById("poem-msg");
-    if (!body) { msg.textContent = "write something first!"; return; }
-    var text = (title ? title + "\n" : "") + body;
-    if (text.length > 500) { msg.textContent = "too long for the neighborhood (500 characters max) — trim it or save it here."; return; }
-    var hood = document.getElementById("hood-input");
-    if (hood) { hood.value = text; }
-    if (typeof enterHood === "function") { enterHood(); }
-    flashNotice("your writing is in the neighborhood box — tap post!");
-  });
+  on("poem-publish-btn", poemPublish);
+  on("poem-tab-write", function () { poemTab("write"); });
+  on("poem-tab-explore", function () { poemTab("explore"); });
+  on("poem-explore-refresh", poemLoadExplore);
   on("recovery-save-btn", b3SaveRecovery);
   on("forgot-btn", function () {
     var box = document.getElementById("forgot-box");
