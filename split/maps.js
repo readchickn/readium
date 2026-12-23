@@ -85,6 +85,18 @@
     else { t = (type || "Continue") + (mod ? " " + mod : "") + road; }
     return t.replace(/\s+/g, " ").trim();
   }
+  function mpDownloadTxt(name, text) {
+    try {
+      var blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a"); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 4000);
+      mpMsg("downloading " + name);
+    } catch (e) {
+      window.open("data:text/plain;charset=utf-8," + encodeURIComponent(text), "_blank");
+    }
+  }
   function mpRoute() {
     if (mapsBusy) { return; }
     var from = (mpEl("maps-from").value || "").trim();
@@ -115,18 +127,26 @@
           var fa = document.createElement("p"); fa.className = "mp-place"; fa.textContent = "from: " + a.name;
           var fb = document.createElement("p"); fb.className = "mp-place"; fb.textContent = "to: " + b.name;
           out.appendChild(fa); out.appendChild(fb);
+          var lines = [h.firstChild.textContent, "from: " + a.name, "to: " + b.name, ""];
           var ol = document.createElement("ol"); ol.className = "mp-steps";
           (r.legs || []).forEach(function (leg) {
             (leg.steps || []).forEach(function (st) {
               var li = document.createElement("li");
               li.textContent = mpStepText(st) +
                 (st.distance > 0 ? " — " + mpDist(st.distance) : "");
+              lines.push((lines.length - 3) + ". " + li.textContent);
               ol.appendChild(li);
             });
           });
           out.appendChild(ol);
           var note = document.createElement("p"); note.className = "mp-note";
           note.textContent = "directions from OpenStreetMap. check before you go!";
+          lines.push("", note.textContent);
+          var dl = document.createElement("button");
+          dl.textContent = "download directions .txt";
+          dl.style.cssText = "display:block;width:100%;min-height:48px;margin:8px 0;";
+          dl.onclick = function () { mpDownloadTxt("directions.txt", lines.join("\n") + "\n"); };
+          out.appendChild(dl);
           out.appendChild(note);
         });
       });
