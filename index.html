@@ -5,13 +5,13 @@
 <meta name="p:domain_verify" content="5169aa34ffc356c9b76670a5614e80e7"/>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Readium!</title>
-<link rel="stylesheet" href="split/style.css?v=76">
+<link rel="stylesheet" href="split/style.css?v=79">
 
 
 
 
-<link rel="stylesheet" href="split/pastel.css?v=76" id="pastel-theme">
-<link rel="stylesheet" href="split/style2.css?v=76">
+<link rel="stylesheet" href="split/pastel.css?v=79" id="pastel-theme">
+<link rel="stylesheet" href="split/style2.css?v=79">
 
 
 
@@ -208,7 +208,6 @@
   </div>
   <img id="home-logo" src="christmas-logo.gif" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
   <div class="logo-bar" style="display:none"></div>
-  <p id="season-strip" style="font-size:16px;margin:2px 0"></p><!-- batch3-season-strip -->
   <p id="christmas-countdown" class="hidden" style="font-size:18px;font-weight:bold;margin:4px 0"></p><!-- christmas-countdown76 -->
   <p class="subtext" id="home-tagline">December event is LIVE!!! -chickn</p>
   <p id="home-streak" style="font-size:16px"></p>
@@ -1517,6 +1516,7 @@
 <!-- CARD CLASH -->
 <div id="clash-screen" class="hidden">
   <h1>card clash</h1>
+  <div id="scoreboard-clash" style="margin-top:14px"></div>
   <div class="doc-row"><button id="clash-back-btn" class="doc-btn doc-btn2">&larr; games</button></div>
   <p id="clash-msg"></p>
   <div id="clash-main"></div>
@@ -1658,6 +1658,7 @@
   </div>
   <div style="text-align:center;"><button id="2048-new-btn">new game</button></div>
   <p id="2048-msg" style="text-align:center;font-weight:bold;"></p>
+  <div id="scoreboard-g2048" style="margin-top:14px"></div>
   <button id="2048-back-btn" class="secondary">back</button>
 </div>
 
@@ -1692,6 +1693,7 @@
     <button id="wyr-add-btn" class="secondary">add question</button>
     <p id="wyr-add-msg" style="font-size:16px"></p>
   </div>
+  <div id="scoreboard-wyr" style="margin-top:14px"></div>
   <button id="wyr-back-btn" class="secondary">back</button>
 </div>
 
@@ -1805,6 +1807,7 @@
   <button id="yz-roll-btn">roll dice</button>
   <button id="yz-new-btn" class="secondary">new game</button>
   <div id="yz-card" style="margin:10px 0;text-align:left"></div>
+  <div id="winboard-yahtzee" style="margin-top:14px"></div>
   <button id="yz-back-btn" class="secondary">back to games</button>
 </div>
 <div id="island-screen" class="hidden">
@@ -1817,6 +1820,7 @@
   <button id="isl-clear-btn" class="secondary">clear</button>
   <button id="isl-share-btn" class="secondary">copy share code</button>
   <div style="margin:8px 0"><input id="isl-code" type="text" placeholder="paste a share code" autocomplete="off" style="width:70%"><button id="isl-load-btn" class="secondary">load</button></div>
+  <div id="scoreboard-island" style="margin-top:14px"></div>
   <button id="isl-back-btn" class="secondary">back to games</button>
 </div>
 <div id="poems-screen" class="hidden">
@@ -1878,6 +1882,7 @@
     <button id="dino-duck-btn" class="secondary" style="width:130px;height:64px;font-size:20px;">duck v</button>
   </div>
   <button id="dino-new-btn">new run</button>
+  <div id="scoreboard-dino" style="margin-top:14px"></div>
   <button id="dino-back-btn" class="secondary">back to games</button>
 </div>
 <div id="crossy-screen" class="hidden">
@@ -1891,6 +1896,7 @@
     <div><button id="crossy-left-btn" style="width:64px;height:64px;font-size:24px;">&lt;</button><button id="crossy-down-btn" style="width:64px;height:64px;font-size:24px;">v</button><button id="crossy-right-btn" style="width:64px;height:64px;font-size:24px;">&gt;</button></div>
   </div>
   <button id="crossy-new-btn">new game</button>
+  <div id="scoreboard-crossy" style="margin-top:14px"></div>
   <button id="crossy-back-btn" class="secondary">back to games</button>
 </div>
 <!-- /dino-crossy-screens -->
@@ -1929,6 +1935,7 @@
     <p><b>the december event ends tonight</b> - santa's workshop closes at midnight tonight (dec 28). spend your candy canes while you can! &#9734;</p>
 </div>
 <h2>dec 23, 2026</h2>
+    <p><b>more leaderboards</b> - life sim, game of life, 2048, would you rather, island maker, card clash, outbreak, oregon trail, dino runner, and crossy roads now have leaderboards too. tap the trophy button in each game!</p><!-- leaderboards79-changelog -->
     <p><b>christmas countdown</b> - home now counts down the days and hours until christmas.</p><!-- christmas-countdown76-changelog -->
 <h2>dec 22, 2026</h2><!-- batch2-changelog -->
     <p><b>poems + stories upgrade</b> - explore now shows the whole poem or story right there, and read opens a clean reader window. you can comment on writing, add tags, download it as a .txt, and publish straight from one of your docs.</p><!-- poems74-changelog -->
@@ -2284,6 +2291,7 @@
     <button class="mini secondary gol-stamp" data-p="beacon">beacon</button>
     <button class="mini secondary gol-stamp" data-p="pulsar">pulsar</button>
   </div>
+  <div id="scoreboard-gol" style="margin-top:14px"></div>
   <button id="gol-back-btn" class="secondary">back</button>
 </div>
 
@@ -2323,6 +2331,7 @@
     <p id="life-dead-summary"></p>
     <button id="life-again-btn">new life</button>
   </div>
+  <div id="scoreboard-lifesim" style="margin-top:14px"></div>
   <button id="life-home-btn" class="secondary">home</button>
 </div>
 
@@ -2334,6 +2343,7 @@
   <div id="trail-start">
     <p style="font-size:16px;">lead a wagon party 2,000 miles from Independence, Missouri to Oregon City, 1848. pick your party, pick a job, buy supplies, and try not to die of dysentery.</p>
     <p id="trail-best-line" style="font-size:14px;"></p>
+    <div id="scoreboard-trail" style="margin-top:14px"></div>
     <h2>your party</h2>
     <p>party size:
       <button id="trail-size-4" class="mini secondary">4 people</button>
@@ -2434,6 +2444,7 @@
   <div id="outbreak-start">
     <p style="font-size:16px;">you are a virus. infect the whole world before the cure is finished. pick your virus, name it, pick where patient zero starts, then tap next day to spread and spend DNA on upgrades.</p>
     <p id="outbreak-best-line" style="font-size:14px;"></p>
+    <div id="scoreboard-outbreak" style="margin-top:14px"></div>
     <div id="outbreak-step-1">
     <h2>virus type</h2>
     <p><button id="outbreak-type-cold" class="mini secondary">cold — starts with coughing, +10 DNA</button>
@@ -3643,8 +3654,10 @@
     try { window.scrollTo(0, 0); } catch (e) {}
     // refresh the "most wins" board when a game screen opens
     try {
-      var wbGames = { "ttt-screen": "ttt", "c4-screen": "c4", "chess-screen": "chess", "sol-screen": "sol", "critter-screen": "critter", "pic-screen": "pic", "starfall-screen": "starfall" };
+      var wbGames = { "ttt-screen": "ttt", "c4-screen": "c4", "chess-screen": "chess", "sol-screen": "sol", "critter-screen": "critter", "pic-screen": "pic", "starfall-screen": "starfall", "yahtzee-screen": "yahtzee" };
       if (wbGames[id]) { loadWinBoard(wbGames[id]); }
+      var sbGames = { "life-screen": "lifesim", "gol-screen": "gol", "2048-screen": "g2048", "wyr-screen": "wyr", "island-screen": "island", "clash-screen": "clash", "outbreak-screen": "outbreak", "trail-screen": "trail", "dino-screen": "dino", "crossy-screen": "crossy" }; /* leaderboards79 */
+      if (sbGames[id] && typeof loadScoreBoard === "function") { loadScoreBoard(sbGames[id]); }
     } catch (e3) {}
     __lastShowAt = Date.now();
     /* apps-logout-fix: never assign location.hash -- on kindle that
@@ -13274,7 +13287,7 @@ function islBlank() {
   for (var i = 0; i < 144; i++) { g.push("~"); }
   return g;
 }
-function islSave() { try { lsSet("readium_island", islGrid.join("")); } catch (e) {} }
+function islSave() { try { lsSet("readium_island", islGrid.join("")); } catch (e) {} try { var _n = 0; for (var _i = 0; _i < islGrid.length; _i++) { if (islGrid[_i] !== "~") { _n++; } } recordBoardBest("island", _n); } catch (eLB) {} } /* leaderboards79: biggest island = non-water tiles */
 function islLoad() {
   if (islGrid) { return; }
   islGrid = islBlank();
@@ -13701,20 +13714,7 @@ function b3EnsureFloatBtns() {
     document.body.appendChild(b3BackToGameBtn);
   }
 }
-/* ----- season strip on home (text only until Mia makes season art) ----- */
-function b3SeasonStrip() {
-  var el = document.getElementById("season-strip");
-  if (!el) { return; }
-  var m = new Date().getMonth();
-  var seasons = [
-    "❄ winter on readium ❄", "❄ winter on readium ❄", "✿ spring on readium ✿",
-    "✿ spring on readium ✿", "✿ spring on readium ✿", "☀ summer on readium ☀",
-    "☀ summer on readium ☀", "☀ summer on readium ☀", "🍂 fall on readium 🍂",
-    "🎃 fall on readium 🎃", "🍂 fall on readium 🍂", "🎄 december on readium 🎄"
-  ];
-  el.textContent = seasons[m];
-  christmasCountdown();
-}
+function b3SeasonStrip() { christmasCountdown(); }
 var christmasCountdownTimer = null;
 function christmasCountdown() {
   var el = document.getElementById("christmas-countdown");
@@ -14189,7 +14189,7 @@ function xpWinOnce(game, noXp) {
     } catch (e) {}
   }
 }
-var WINBOARD_TITLES = { ttt: "tic tac toe", c4: "connect four", chess: "chess", sol: "solitaire", critter: "critter catch", pic: "pictionary", starfall: "starfall" };
+var WINBOARD_TITLES = { ttt: "tic tac toe", c4: "connect four", chess: "chess", sol: "solitaire", critter: "critter catch", pic: "pictionary", starfall: "starfall", yahtzee: "yahtzee" };
 function loadWinBoard(game) {
   var box = document.getElementById("winboard-" + game);
   if (!box) { return; }
@@ -14223,6 +14223,88 @@ function openWinBoardPopup(game) {
     for (var i = 0; i < rows.length; i++) {
       var p = document.createElement("p");
       p.textContent = (i + 1) + ". " + rows[i].name + " \u2014 " + rows[i].count + " win" + (rows[i].count === 1 ? "" : "s");
+      if (rows[i].uid === me) { p.style.fontWeight = "bold"; }
+      list.appendChild(p);
+    }
+  }, function (err) { list.innerHTML = "<p>could not load.</p>"; });
+}
+/* leaderboards79: shared boards for games that had none.
+   Best-score games -> gameScores/<game>/<uid> {name, score} (keeps max).
+   Count games -> gameWins/<game>/<uid> {name, count} (existing node). */
+var SCOREBOARD_DEFS = {
+  lifesim: { title: "life sim", label: "longest life", unit: " years", node: "gameScores", empty: "nobody has finished a life yet \u2014 be the first!" },
+  gol: { title: "game of life", label: "most generations", unit: " gens", node: "gameScores", empty: "no generations yet \u2014 press play!" },
+  g2048: { title: "2048", label: "best score", unit: " pts", node: "gameScores", empty: "no scores yet \u2014 be the first!" },
+  wyr: { title: "would you rather", label: "most votes", unit: " votes", node: "gameWins", empty: "no votes yet \u2014 pick one!" },
+  island: { title: "island maker", label: "biggest island", unit: " tiles", node: "gameScores", empty: "no islands yet \u2014 build one!" },
+  clash: { title: "card clash", label: "most wins", unit: " wins", node: "gameWins", empty: "nobody has beaten the bots yet \u2014 be the first!" },
+  outbreak: { title: "outbreak", label: "most wins", unit: " wins", node: "gameWins", empty: "nobody has infected the world yet \u2014 be the first!" },
+  trail: { title: "oregon trail", label: "most arrivals", unit: " arrivals", node: "gameWins", empty: "nobody has reached oregon city yet \u2014 be the first!" },
+  dino: { title: "dino runner", label: "best score", unit: " pts", node: "gameScores", empty: "no runs yet \u2014 be the first!" },
+  crossy: { title: "crossy roads", label: "best score", unit: " pts", node: "gameScores", empty: "no hops yet \u2014 be the first!" }
+};
+var __sbSent = {};
+function recordBoardBest(game, value) {
+  value = Math.floor(Number(value) || 0);
+  if (!game || value <= 0 || !auth.currentUser) { return; }
+  if ((__sbSent[game] || 0) >= value) { return; }
+  __sbSent[game] = value;
+  try {
+    var nm = displayName();
+    db.ref("gameScores/" + game + "/" + auth.currentUser.uid).transaction(function (cur) {
+      var best = (cur && typeof cur.score === "number") ? cur.score : 0;
+      if (value <= best) { return; }
+      return { name: nm, score: value };
+    });
+  } catch (e) {}
+}
+function recordBoardCount(game) {
+  if (!game || !auth.currentUser) { return; }
+  try {
+    var nm = displayName();
+    db.ref("gameWins/" + game + "/" + auth.currentUser.uid).transaction(function (cur) {
+      var n = (cur && typeof cur.count === "number") ? cur.count : 0;
+      return { name: nm, count: n + 1 };
+    });
+  } catch (e) {}
+}
+function loadScoreBoard(game) {
+  var def = SCOREBOARD_DEFS[game];
+  var box = document.getElementById("scoreboard-" + game);
+  if (!def || !box) { return; }
+  box.innerHTML = "";
+  var b = document.createElement("button");
+  b.className = "mini secondary";
+  b.textContent = "";
+  b.appendChild(emojiImgEl("1f3c6", 18));
+  b.appendChild(document.createTextNode(" " + def.label));
+  b.onclick = function () { openScoreBoardPopup(game); };
+  box.appendChild(b);
+}
+function openScoreBoardPopup(game) {
+  var def = SCOREBOARD_DEFS[game];
+  if (!def) { return; }
+  boardPopupKind = "scores";
+  openBoardPopup(def.label + " \u2014 " + def.title);
+  var list = document.getElementById("board-popup-list");
+  list.innerHTML = "<p>loading...</p>";
+  var field = def.node === "gameWins" ? "count" : "score";
+  db.ref(def.node + "/" + game).once("value", function (snap) {
+    var v = snap.val() || {};
+    var rows = [];
+    for (var uid in v) {
+      if (!v.hasOwnProperty(uid)) { continue; }
+      var r = v[uid] || {};
+      if (r[field] > 0) { rows.push({ uid: uid, name: r.name || "someone", val: r[field] }); }
+    }
+    rows.sort(function (a, b2) { return b2.val - a.val; });
+    rows = rows.slice(0, 10);
+    list.innerHTML = "";
+    if (!rows.length) { list.innerHTML = "<p>" + def.empty + "</p>"; return; }
+    var me = myUid();
+    for (var i = 0; i < rows.length; i++) {
+      var p = document.createElement("p");
+      p.textContent = (i + 1) + ". " + rows[i].name + " \u2014 " + rows[i].val + def.unit;
       if (rows[i].uid === me) { p.style.fontWeight = "bold"; }
       list.appendChild(p);
     }
@@ -15726,6 +15808,7 @@ function flairName(name, rec) {
       grantXp(_lifeXp, "lifesim", 0);
     }
     lifeRibbonsAdd(ribbon);
+    try { recordBoardBest("lifesim", life.age); } catch (eLB) {} /* leaderboards79 */
     lifeLog("died of " + cause + " at age " + life.age + ".");
     lifeSave();
     document.getElementById("life-start").className = "hidden";
@@ -17474,6 +17557,7 @@ function flairName(name, rec) {
     if (!trail.xpGiven) {
       trail.xpGiven = true;
       try { grantXp(25, "trailwin", 30000); } catch (e) {}
+      try { recordBoardCount("trail"); } catch (eLB) {} /* leaderboards79 */
     }
     trailLog("reached Oregon City!");
     trailSave();
@@ -17670,6 +17754,7 @@ function flairName(name, rec) {
       if (!outbreak.xpGiven) {
         outbreak.xpGiven = true;
         try { grantXp(25, "outbreakwin", 3600000); } catch (e) {}
+        try { recordBoardCount("outbreak"); } catch (eLB) {} /* leaderboards79 */
       }
       var best = outbreakBestLoad();
       if (!best || outbreak.day < best) { outbreakBestSave(outbreak.day); }
