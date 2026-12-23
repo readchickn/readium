@@ -5,13 +5,13 @@
 <meta name="p:domain_verify" content="5169aa34ffc356c9b76670a5614e80e7"/>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Readium!</title>
-<link rel="stylesheet" href="split/style.css">
+<link rel="stylesheet" href="split/style.css?v=68">
 
 
 
 
-<link rel="stylesheet" href="split/pastel.css" id="pastel-theme">
-<link rel="stylesheet" href="split/style2.css">
+<link rel="stylesheet" href="split/pastel.css?v=68" id="pastel-theme">
+<link rel="stylesheet" href="split/style2.css?v=68">
 
 
 
@@ -1916,6 +1916,7 @@
     <p><b>stay signed in fix</b> - opening other apps or docs no longer bounces you back home.</p>
     <p><b>logged in corner</b> - a little tag in the bottom corner now shows if you are logged in (and as who), on every screen. the floating chat button is gone from the games menu too - it still shows inside games.</p>
     <p><b>see all apps fix</b> - tapping see all apps no longer logs you out or bounces you home. the corner tag shows checking login while it reconnects.</p>
+    <p><b>stay signed in, take eight</b> - undid the update that broke kindle sign-in and styling. if sign-in takes too long, the sign-in box now appears anyway instead of checking forever.</p>
     <p><b>stay signed in, take seven</b> - kindle sign-in now skips the broken storage kindles struggle with. sign in once more and check the corner tag.</p>
     <p><b>stay signed in, take six</b> - if the sign-in blips, readium now holds your place instead of logging you out, and the corner tag shows timing codes to help us track it down.</p>
     <p><b>stay signed in, take five</b> - found it: our own sign-in repair was logging kindles out. removed it. sign in once more.</p>
@@ -2608,7 +2609,7 @@
      can null the session spontaneously. On kindle/silk only, hide
      window.indexedDB BEFORE the firebase scripts load so auth
      falls back to localStorage. Other devices untouched. */
-  window.__readiumSdk = "13.5.1";
+  window.__readiumSdk = "10.12.2";
   window.__readiumBc = (typeof BroadcastChannel !== "undefined") ? "ok" : "none";
   window.__readiumIdb = window.indexedDB ? "ok" : "none";
   try {
@@ -2620,9 +2621,9 @@
     }
   } catch (eI3) { window.__readiumIdb = "disable-err"; }
 </script>
-<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
   var firebaseConfig = {
     apiKey: "AIzaSyBM8k1SltnksCRZ5NvgggfQ952H3DZIyDY",
@@ -24001,6 +24002,19 @@ function alcRenderRecipes() {
   /* auth-persist2: register only after persistence settles, so the
      first auth event reflects the restored session, not a race */
   authReady.then(function () { auth.onAuthStateChanged(authStateHandler); });
+  /* auth-timeout 2026-12-22: countdown67 (sdk 13) never fired auth
+     on kindle -> "checking login" forever, no sign-in box. If no
+     auth event in 8s, show sign-in anyway; a late event still
+     runs authStateHandler normally. */
+  setTimeout(function () {
+    try {
+      if (__authDiag.ev === 0 && !auth.currentUser) {
+        __authDiag.err = "auth-timeout";
+        updateLoginIndicator(null);
+        if (firstAuth) { firstAuth = false; showScreen("home-screen"); openSignin(); }
+      }
+    } catch (eT) {}
+  }, 8000);
 
   showScreen("home-screen");
   refreshHome();
