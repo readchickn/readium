@@ -1910,6 +1910,7 @@
     <p><b>stay signed in fix</b> - opening other apps or docs no longer bounces you back home.</p>
     <p><b>logged in corner</b> - a little tag in the bottom corner now shows if you are logged in (and as who), on every screen. the floating chat button is gone from the games menu too - it still shows inside games.</p>
     <p><b>see all apps fix</b> - tapping see all apps no longer logs you out or bounces you home. the corner tag shows checking login while it reconnects.</p>
+    <p><b>stay signed in, take three</b> - if your kindle storage was too full for the sign-in to save, readium now clears old news/ai caches (never your settings or game saves) so the sign-in fits. sign in once more and check the corner tag says saved.</p>
     <p><b>stay signed in, take two</b> - sign-in now saves the way kindle browsers actually keep it, so it should stick between visits. the corner tag shows a little code next to logged in/out - if it still logs you out, tell us exactly what that code says.</p>
     <p><b>poems + stories</b> - new app to write poems and tiny stories, save them, and publish them to the explore tab.</p>
     <p><b>chat while you play</b> - game screens have a chat button now, and chat has a back-to-game button.</p>
@@ -2617,9 +2618,10 @@
      migration. If the probe fails, keep the default hierarchy.
      No password or token is stored by our code; Firebase owns the
      session record either way. */
-  var __authDiag = { mode: "default", ls: "?", idb: "?", err: "", saved: "" };
+  var __authDiag = { mode: "default", ls: "?", idb: "?", err: "", saved: "", size: "", pruned: "" };
   function __authDiagSuffix() {
-    var s = " [" + __authDiag.mode + " ls:" + __authDiag.ls + " idb:" + __authDiag.idb;
+    var s = " [" + __authDiag.mode + " ls:" + __authDiag.ls + (__authDiag.size ? " " + __authDiag.size : "") + " idb:" + __authDiag.idb;
+    if (__authDiag.pruned) { s += " pruned:" + __authDiag.pruned; }
     if (__authDiag.saved) { s += " " + __authDiag.saved; }
     if (__authDiag.err) { s += " " + __authDiag.err; }
     return s + "]";
@@ -2654,6 +2656,68 @@
       };
     } catch (e) { __authDiag.idb = "err"; }
   })();
+  /* auth-notsaved 2026-12-22: corner said NOT-SAVED on kindle --
+     1-byte ls probe passed but the ~2KB firebase:authUser record
+     never landed. Likely near-full localStorage (whiteboard PNG,
+     flipbook/poxel galleries, news/ai/wiki caches) silently
+     rejecting the write; laptop quota is far bigger, so it worked
+     there. Measure + prune disposable caches before choosing
+     persistence; settings and game saves are never touched. */
+  function __lsAudit() {
+    var total = 0, items = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k) { continue; }
+        var v = localStorage.getItem(k) || "";
+        var n = k.length + v.length;
+        total += n;
+        items.push({ k: k, n: n });
+      }
+    } catch (e) {}
+    return { total: total, items: items };
+  }
+  function __lsPrune(aggressive) {
+    var a = __lsAudit();
+    __authDiag.size = Math.round(a.total / 1000) + "k";
+    if (a.total <= 300000 && !aggressive) { return a.total; }
+    var freed = 0, i, it;
+    var disposable = function (k) {
+      return k.indexOf("news_cache_") === 0 || k === "wiki_recent" ||
+        k.indexOf("ai_chat_") === 0 || k === "pin_oauth_state";
+    };
+    for (i = 0; i < a.items.length; i++) {
+      it = a.items[i];
+      if (disposable(it.k)) {
+        try { localStorage.removeItem(it.k); freed += it.n; } catch (e) {}
+      }
+    }
+    var total = a.total - freed;
+    if (total > 900000 || (aggressive && total > 700000)) {
+      /* creation blobs only, largest first; never readium_* saves */
+      var blobs = a.items.filter(function (x) {
+        return x.k === "lh_whiteboard" ||
+          x.k.indexOf("flipbook_gallery") === 0 ||
+          x.k.indexOf("poxel_gallery") === 0;
+      }).sort(function (x, y) { return y.n - x.n; });
+      for (i = 0; i < blobs.length && total > 700000; i++) {
+        try { localStorage.removeItem(blobs[i].k); freed += blobs[i].n; total -= blobs[i].n; } catch (e2) {}
+      }
+    }
+    if (freed > 0) { __authDiag.pruned = Math.round(freed / 1000) + "k"; }
+    __authDiag.size = Math.round(total / 1000) + "k";
+    return total;
+  }
+  function __authKeySaved() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf("firebase:authUser:") === 0) { return true; }
+      }
+    } catch (e) {}
+    return false;
+  }
+  try { __lsPrune(false); } catch (ePrune) {}
   var __lsOk = false;
   try {
     localStorage.setItem("readium_ls_probe", "1");
@@ -23609,14 +23673,39 @@ function alcRenderRecipes() {
   }
   function authStateHandler(user) {
     if (user && __authDiag.mode === "local") {
-      try {
-        var __found = false;
-        for (var __i = 0; __i < localStorage.length; __i++) {
-          var __k = localStorage.key(__i);
-          if (__k && __k.indexOf("firebase:authUser:") === 0) { __found = true; break; }
-        }
-        __authDiag.saved = __found ? "saved" : "NOT-SAVED";
-      } catch (e) { __authDiag.saved = "save-?"; }
+      try { __authDiag.saved = __authKeySaved() ? "saved" : "NOT-SAVED"; }
+      catch (e) { __authDiag.saved = "save-?"; }
+      if (__authDiag.saved === "NOT-SAVED") {
+        /* write may land async on a slow kindle; recheck, and if it
+           truly did not land, free space and force a rewrite */
+        var __uidS = user.uid;
+        setTimeout(function () {
+          if (!auth.currentUser || auth.currentUser.uid !== __uidS) { return; }
+          if (__authKeySaved()) {
+            __authDiag.saved = "saved"; updateLoginIndicator(auth.currentUser); return;
+          }
+          try { __lsPrune(true); } catch (eP) {}
+          try {
+            auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+              .then(function () { return auth.currentUser.getIdToken(true); })
+              .then(function () {
+                __authDiag.saved = __authKeySaved() ? "saved" : "NOT-SAVED";
+                updateLoginIndicator(auth.currentUser);
+              })
+              .catch(function (err) {
+                __authDiag.err = (err && err.code) ? err.code : "rewrite-err";
+                updateLoginIndicator(auth.currentUser);
+              });
+          } catch (eR) {}
+          setTimeout(function () {
+            if (auth.currentUser && auth.currentUser.uid === __uidS) {
+              __authDiag.saved = __authKeySaved() ? "saved" : "NOT-SAVED";
+              try { __lsAudit(); __authDiag.size = Math.round(__lsAudit().total / 1000) + "k"; } catch (eA) {}
+              updateLoginIndicator(auth.currentUser);
+            }
+          }, 6000);
+        }, 2500);
+      }
     }
     updateLoginIndicator(user);
     if (user) { __wasSignedIn = true; __authNullRetry = false; }
