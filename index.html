@@ -1627,7 +1627,7 @@
 <button id="g-tile-2048" class="tile"><img loading="lazy" class="g-logo-img" src="split/2048.png" alt="2048"></button>
 <button id="g-tile-outbreak" class="tile"><img loading="lazy" class="g-logo-img" src="split/outbreak.png" alt="outbreak"></button>
 <button id="g-tile-fishing" class="tile"><img loading="lazy" class="g-logo-img" src="split/img.png"></button>
-<!-- batch3-game-tiles --><button id="g-tile-yahtzee" class="tile"><span class="row-name">yahtzee</span><span class="row-sub">dice + scorecard</span></button><button id="g-tile-island" class="tile"><span class="row-name">island maker</span><span class="row-sub">build + share</span></button><button id="g-tile-clash" class="tile"><img loading="lazy" class="g-logo-img" src="split/uno.png" alt="card clash"></button>
+<!-- batch3-game-tiles --><button id="g-tile-yahtzee" class="tile"><span class="row-name">yahtzee</span><span class="row-sub">dice + scorecard</span></button><button id="g-tile-island" class="tile"><span class="row-name">island maker</span><span class="row-sub">build + share</span></button><!-- dino-crossy-tiles --><button id="g-tile-dino" class="tile"><span class="row-name">dino runner</span><span class="row-sub">jump the cacti</span></button><button id="g-tile-crossy" class="tile"><span class="row-name">crossy roads</span><span class="row-sub">hop, dodge, float</span></button><button id="g-tile-clash" class="tile"><img loading="lazy" class="g-logo-img" src="split/uno.png" alt="card clash"></button>
 <button id="g-tile-wyr" class="tile"><img loading="lazy" class="g-logo-img" src="split/would-you-rather.jpg" alt="would you rather"></button>
   <h2>open games</h2>
   <div id="open-games"><p>loading...</p></div>
@@ -1819,6 +1819,35 @@
   <button id="poem-back-btn" class="secondary">back to apps</button>
 </div>
 <!-- /batch3-screens -->
+<!-- dino-crossy-screens -->
+<div id="dino-screen" class="hidden">
+  <h1>dino runner</h1>
+  <p style="font-size:16px">jump the cacti and rocks, duck under the birds! tap jump or press space / up. down ducks.</p>
+  <p id="dino-score" style="font-size:18px;font-weight:bold;">score: 0</p>
+  <pre id="dino-board" style="font-family:monospace;font-size:20px;line-height:1.15;text-align:left;margin:8px 0;"></pre>
+  <p id="dino-msg" style="font-size:16px;font-weight:bold;"></p>
+  <div style="text-align:center;margin:10px 0;">
+    <button id="dino-jump-btn" style="width:130px;height:64px;font-size:20px;">jump ^</button>
+    <button id="dino-duck-btn" class="secondary" style="width:130px;height:64px;font-size:20px;">duck v</button>
+  </div>
+  <button id="dino-new-btn">new run</button>
+  <button id="dino-back-btn" class="secondary">back to games</button>
+</div>
+<div id="crossy-screen" class="hidden">
+  <h1>crossy roads</h1>
+  <p style="font-size:16px">hop as far as you can! dodge the cars, ride the logs, don't fall in the river. arrow buttons or keys.</p>
+  <p id="crossy-score" style="font-size:18px;font-weight:bold;">score: 0</p>
+  <pre id="crossy-board" style="font-family:monospace;font-size:22px;line-height:1.15;text-align:left;margin:8px 0;"></pre>
+  <p id="crossy-msg" style="font-size:16px;font-weight:bold;"></p>
+  <div style="text-align:center;margin:10px 0;">
+    <div><button id="crossy-up-btn" style="width:64px;height:64px;font-size:24px;">^</button></div>
+    <div><button id="crossy-left-btn" style="width:64px;height:64px;font-size:24px;">&lt;</button><button id="crossy-down-btn" style="width:64px;height:64px;font-size:24px;">v</button><button id="crossy-right-btn" style="width:64px;height:64px;font-size:24px;">&gt;</button></div>
+  </div>
+  <button id="crossy-new-btn">new game</button>
+  <button id="crossy-back-btn" class="secondary">back to games</button>
+</div>
+<!-- /dino-crossy-screens -->
+
 
 <!-- POLLS -->
 <div id="poll-screen" class="hidden">
@@ -1855,6 +1884,7 @@
 <h2>dec 22, 2026</h2><!-- batch2-changelog -->
     <p><b>yahtzee + island maker</b> - two new games! yahtzee dice with a full scorecard, and an island maker you can build and share with a code.<!-- batch3-changelog --></p>
     <p><b>weather + news</b> - two new apps! weather shows your city's forecast (search once, it saves on your device), and news has headlines by category from the bbc and npr.<!-- weather-news-changelog --></p>
+    <p><b>dino runner + crossy roads</b> - two new games! jump cacti and duck birds as the dino, then hop across roads and rivers. big buttons, works with arrow keys too.<!-- dino-crossy-changelog --></p>
     <p><b>poems + stories</b> - new app to write poems and tiny stories, save them, and post them to the neighborhood.</p>
     <p><b>chat while you play</b> - game screens have a chat button now, and chat has a back-to-game button.</p>
     <p><b>more alchemy</b> - 37 new recipes to discover, plus a world map in outbreak that darkens as it spreads.</p>
@@ -3222,7 +3252,7 @@
     return u ? (u.displayName || "Reader") : "Reader";
   }
   function showScreen(id) {
-    var screens = ["home-screen", "msgs-screen", "mentions-screen", "hood-screen", "suggest-screen", "store-screen", "board-screen", "create-screen", "join-screen", "dm-screen", "dash-screen", "profile-screen", "settings-screen", "pfp-screen", "chat-screen", "games-screen", "gamemenu-screen", "life-screen", "trail-screen", "ttt-screen", "c4-screen", "chess-screen", "pic-screen", "gol-screen", "sol-screen", "log-screen", "poll-screen", "apps-screen", "muse-screen", "mhapply-screen", "chatbot-screen", "critter-screen", "critter-pvp-screen", "alc-screen", "gamble-screen", "gametitle-screen", "event-screen", "feast-screen", "dec-screen", "jan-screen", "donate-screen", "poxel-screen", "lifehub-screen", "pinterest-screen", "docs-screen", "ai-screen", "reddit-screen", "maps-screen", "wiki-screen", "clash-screen", "cookie-screen", "flipbook-screen", "snake-screen", "starfall-screen", "2048-screen", "pet-screen", "pet-room-screen", "outbreak-screen", "fishing-screen", "wyr-screen", "countdown-screen", "yahtzee-screen", "island-screen", "poems-screen", "weather-screen", "news-screen"] /* batch3-show-screens */;
+    var screens = ["home-screen", "msgs-screen", "mentions-screen", "hood-screen", "suggest-screen", "store-screen", "board-screen", "create-screen", "join-screen", "dm-screen", "dash-screen", "profile-screen", "settings-screen", "pfp-screen", "chat-screen", "games-screen", "gamemenu-screen", "life-screen", "trail-screen", "ttt-screen", "c4-screen", "chess-screen", "pic-screen", "gol-screen", "sol-screen", "log-screen", "poll-screen", "apps-screen", "muse-screen", "mhapply-screen", "chatbot-screen", "critter-screen", "critter-pvp-screen", "alc-screen", "gamble-screen", "gametitle-screen", "event-screen", "feast-screen", "dec-screen", "jan-screen", "donate-screen", "poxel-screen", "lifehub-screen", "pinterest-screen", "docs-screen", "ai-screen", "reddit-screen", "maps-screen", "wiki-screen", "clash-screen", "cookie-screen", "flipbook-screen", "snake-screen", "starfall-screen", "2048-screen", "pet-screen", "pet-room-screen", "outbreak-screen", "fishing-screen", "wyr-screen", "countdown-screen", "yahtzee-screen", "island-screen", "poems-screen", "weather-screen", "news-screen", "dino-screen", "crossy-screen"] /* batch3-show-screens */;
     for (var i = 0; i < screens.length; i++) {
       var el = document.getElementById(screens[i]);
       if (el) { var __fx = (screens[i] === "jan-screen" || screens[i] === "countdown-screen") ? "janfx-root" : ""; el.className = (screens[i] === id) ? __fx : (__fx ? __fx + " hidden" : "hidden"); }
@@ -11974,6 +12004,15 @@ function lhWbInit() {
   function showGameTitle(g) {
     loadSplit("games.js", function () { showGameTitle(g); });
   }
+  /* dino-crossy-stubs: real code in split/games.js */
+  function enterDino() {
+    showScreen("dino-screen");
+    loadSplit("games.js", function () { enterDino(); });
+  }
+  function enterCrossy() {
+    showScreen("crossy-screen");
+    loadSplit("games.js", function () { enterCrossy(); });
+  }
   function g48Move(dir) {
     loadSplit("games.js", function () { g48Move(dir); });
   }
@@ -12127,7 +12166,7 @@ function xpLabelForKey(key) {
   var k = String(key || "");
   if (k.indexOf("fishfirst-") === 0) { return "first " + k.slice(10) + " caught today"; }
   if (k.indexOf("mate1-") === 0) { return "solved a chess puzzle"; }
-  var labels = { msg: "sent a chat message", comment: "left a comment", hoodpost: "posted in the neighborhood", gamewin: "won a game", fishcatch: "caught a fish", lifesim: "finished a life in life sim", "lifesim-year": "grew up in life sim", trailwin: "finished the oregon trail", outbreakwin: "beat outbreak", outbreakfirst: "infected your first region in outbreak", outbreakall: "infected all 8 regions in outbreak", suggestpost: "posted a suggestion", feastgrat: "posted on the gratitude wall" };
+  var labels = { msg: "sent a chat message", comment: "left a comment", hoodpost: "posted in the neighborhood", gamewin: "won a game", fishcatch: "caught a fish", lifesim: "finished a life in life sim", "lifesim-year": "grew up in life sim", trailwin: "finished the oregon trail", outbreakwin: "beat outbreak", outbreakfirst: "infected your first region in outbreak", outbreakall: "infected all 8 regions in outbreak", suggestpost: "posted a suggestion", feastgrat: "posted on the gratitude wall", dino: "ran far in dino runner", crossy: "crossed far in crossy roads" };
   return labels[k] || "earned xp";
 }
 function bumpXpDown(path, n) {
@@ -12760,7 +12799,7 @@ var B3_GAME_SCREENS = ["games-screen", "gametitle-screen", "gamemenu-screen", "2
   "wyr-screen", "alc-screen", "cookie-screen", "snake-screen", "starfall-screen",
   "gamble-screen", "critter-screen", "critter-pvp-screen", "sol-screen", "gol-screen",
   "life-screen", "trail-screen", "fishing-screen", "outbreak-screen", "ttt-screen",
-  "c4-screen", "chess-screen", "pic-screen", "clash-screen", "yahtzee-screen", "island-screen"];
+  "c4-screen", "chess-screen", "pic-screen", "clash-screen", "yahtzee-screen", "island-screen", "dino-screen", "crossy-screen"];
 var b3LastGameScreen = null, b3ChatBtn = null, b3BackToGameBtn = null;
 function b3EnsureFloatBtns() {
   if (!b3ChatBtn) {
@@ -12910,6 +12949,8 @@ function b3Invite() {
 (function () {
   function on(id, fn) { var el = document.getElementById(id); if (el) { el.onclick = fn; } }
   on("g-tile-yahtzee", enterYahtzee);
+  on("g-tile-dino", function () { enterDino(); });
+  on("g-tile-crossy", function () { enterCrossy(); });
   on("g-tile-island", enterIsland);
   on("apps-poems-btn", enterPoems);
   on("apps-invite-btn", b3Invite);
