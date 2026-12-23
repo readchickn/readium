@@ -1,0 +1,21 @@
+name: tmp-replace-95
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp-replace-95.yml'
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace index.html
+        run: |
+          mv index-countdown63.html index.html
+          rm -f .github/workflows/tmp-replace-94.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "main: auth notsaved prune"
+          git push
