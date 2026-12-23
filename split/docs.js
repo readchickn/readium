@@ -119,9 +119,8 @@
   function docDetach() { if (docRef) { docRef.off(); docRef = null; } }
   function docShowList() {
     docHideShare(); docDetach(); docCurrentId = null; docPendingRemote = null;
-    docEl("doc-edit-view").className = "doc-hidden";
-    docEl("doc-list-view").className = "";
-    docLoadList(); docFilesLoad();
+    docTab("docs");
+    docLoadList();
   }
   function docRenderEditors(d) {
     var box = docEl("doc-editors"); box.innerHTML = "";
@@ -162,6 +161,8 @@
     var uid = myUid(); if (!uid) { return; }
     docHideShare(); docDetach(); docCurrentId = id; docDirty = false; docPendingRemote = null;
     docEl("doc-list-view").className = "doc-hidden";
+    docEl("doc-files-view").className = "doc-hidden";
+    docEl("docs-tabs").className = "doc-hidden";
     docEl("doc-edit-view").className = "";
     docEl("doc-code").textContent = id;
     docEl("doc-saved").textContent = "loading...";
@@ -238,12 +239,24 @@
       window.open("data:" + mime + ";charset=utf-8," + encodeURIComponent(content), "_blank");
     }
   }
+  function docTab(which) {
+    var files = which === "files";
+    docEl("doc-list-view").className = files ? "doc-hidden" : "";
+    docEl("doc-files-view").className = files ? "" : "doc-hidden";
+    docEl("doc-edit-view").className = "doc-hidden";
+    docEl("docs-tabs").className = "doc-row";
+    docEl("docs-tab-docs").className = files ? "doc-btn doc-btn2" : "doc-btn";
+    docEl("docs-tab-files").className = files ? "doc-btn" : "doc-btn doc-btn2";
+    docEl("doc-new-btn").style.display = files ? "none" : "";
+    if (files) { docFilesLoad(); }
+  }
+  docEl("docs-tab-docs").onclick = function () { docTab("docs"); };
+  docEl("docs-tab-files").onclick = function () { docTab("files"); };
   function enterDocs() {
     showScreen("docs-screen"); docHideShare(); docMsg("");
     docDetach(); docCurrentId = null;
-    docEl("doc-edit-view").className = "doc-hidden";
-    docEl("doc-list-view").className = "";
-    docMigrateThenLoad(); docFilesLoad();
+    docTab("docs");
+    docMigrateThenLoad();
   }
   document.getElementById("apps-docs-btn").onclick = function () { enterDocs(); };
   docEl("docs-back-btn").onclick = function () { docDetach(); showScreen("apps-screen"); };
@@ -510,7 +523,7 @@ function docFilesSetup() {
   var panel = document.createElement("div");
   panel.id = "doc-files-panel"; panel.className = "doc-panel";
   var h = document.createElement("p"); h.className = "doc-note";
-  var b = document.createElement("b"); b.textContent = "your files: ";
+  var b = document.createElement("b"); b.textContent = "uploaded files: ";
   h.appendChild(b);
   h.appendChild(document.createTextNode(
     "upload a small file here, then download it onto your kindle or any device. " +
@@ -522,16 +535,19 @@ function docFilesSetup() {
   input.setAttribute("accept", ".txt,.md,.pdf,.png,.jpg,.jpeg,.gif");
   var up = document.createElement("button");
   up.id = "doc-file-upload-btn"; up.className = "doc-btn"; up.textContent = "upload file";
-  row.appendChild(input); row.appendChild(up);
+  var refresh = document.createElement("button");
+  refresh.id = "doc-files-refresh-btn"; refresh.className = "doc-btn doc-btn2";
+  refresh.textContent = "refresh";
+  row.appendChild(input); row.appendChild(up); row.appendChild(refresh);
   panel.appendChild(row);
   var msg = document.createElement("p");
   msg.id = "doc-files-msg"; msg.className = "doc-note"; msg.style.fontWeight = "bold";
   panel.appendChild(msg);
   var list = document.createElement("div"); list.id = "doc-files-list";
   panel.appendChild(list);
-  var anchor = docEl("doc-list");
-  anchor.parentNode.insertBefore(panel, anchor.nextSibling);
+  docEl("doc-files-view").appendChild(panel);
   up.onclick = function () { docFileUpload(); };
+  refresh.onclick = function () { docFilesLoad(true); };
 }
 function docFilesRender() {
   var list = docEl("doc-files-list"); if (!list) { return; }
@@ -559,13 +575,25 @@ function docFilesRender() {
     list.appendChild(row);
   });
 }
-function docFilesLoad() {
+function docFilesLoad(manual) {
   docFilesSetup();
   var uid = myUid();
-  if (!uid) { docFilesCache = {}; docFilesRender(); return; }
+  if (!uid) {
+    docFilesCache = {}; docFilesRender();
+    if (manual) { docFilesMsg("sign in to see your uploaded files."); }
+    return;
+  }
+  if (manual) { docFilesMsg("refreshing your files..."); }
   db.ref("docFiles/" + uid).once("value", function (snap) {
     docFilesCache = snap.val() || {};
     docFilesRender();
+    if (manual) {
+      var count = 0, k;
+      for (k in docFilesCache) {
+        if (docFilesCache.hasOwnProperty(k)) { count++; }
+      }
+      docFilesMsg("files refreshed - " + count + (count === 1 ? " file." : " files."));
+    }
   }, function () {
     docFilesCache = {}; docFilesRender();
     docFilesMsg("file upload is not available yet - check back soon.");
