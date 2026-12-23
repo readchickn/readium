@@ -5,13 +5,13 @@
 <meta name="p:domain_verify" content="5169aa34ffc356c9b76670a5614e80e7"/>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Readium!</title>
-<link rel="stylesheet" href="split/style.css?v=83">
+<link rel="stylesheet" href="split/style.css?v=85">
 
 
 
 
-<link rel="stylesheet" href="split/pastel.css?v=83" id="pastel-theme">
-<link rel="stylesheet" href="split/style2.css?v=83">
+<link rel="stylesheet" href="split/pastel.css?v=85" id="pastel-theme">
+<link rel="stylesheet" href="split/style2.css?v=85">
 
 
 
@@ -2880,7 +2880,21 @@
   /* auth-idb-disable: NO setPersistence call this test -- default
      hierarchy with kindle IDB hidden lands on localStorage.
      (linkVerify secondary app still pins Persistence.NONE.) */
-  var authReady = Promise.resolve();
+  /* auth85: explicit LOCAL at init ONLY (never after sign-in).
+     Kindle IDB is hidden above, so LOCAL = localStorage. Default
+     hierarchy could land on in-memory when IDB detection fails,
+     losing kindle sessions. Gate listener+signin on it settling,
+     but never hang: 4s timeout resolves anyway. */
+  var authReady = (function () {
+    try {
+      if (!__lsOk) { return Promise.resolve(); }
+      return Promise.race([
+        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL),
+        new Promise(function (res) { setTimeout(res, 4000); })
+      ]).then(function () { __authDiag.mode = "local-init"; },
+              function () { __authDiag.mode = "local-init-failed"; });
+    } catch (e) { return Promise.resolve(); }
+  })();
   /* token watchdog: surface refresh errors in the indicator,
      never sign out on a refresh hiccup */
   function __tokenWatch() {
@@ -2942,6 +2956,10 @@
         __authDiag.saved = "saved"; __authDiag.err = "holding";
         var el = document.getElementById("login-indicator");
         if (el) { el.textContent = "checking login..." + __authDiagSuffix(); }
+        /* auth85: don't hold forever with no way in */
+        if (__nullSince && Date.now() - __nullSince > 15000 && typeof openSignin === "function") {
+          try { openSignin(); } catch (eO) {}
+        }
       }
     } catch (e) {}
   }
@@ -4450,6 +4468,7 @@
 
   document.getElementById("login-btn").onclick = function () {
     clearError();
+    try { __wasSignedIn = false; __authNullRetry = false; __nullSince = 0; } catch (eH) {}
     var username = readUsername();
     var password = readPassword();
     if (!validUsername(username)) { showError("Enter your username (3-20 characters)."); return; }
@@ -24530,6 +24549,9 @@ function alcRenderRecipes() {
         btn.className = "";
         btn.onclick = function () { try { window.location.reload(); } catch (e) {} };
       }
+      /* auth85: corner tag removed in 70 -> this was invisible and
+         kindle users were stuck with no sign-in. Open sign-in. */
+      try { if (!auth.currentUser) { openSignin(); showError("could not verify your saved login - sign in again."); } } catch (eS) {}
     } catch (eV) {}
   }
   function __hideAuthRetry() {
