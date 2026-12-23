@@ -5,13 +5,13 @@
 <meta name="p:domain_verify" content="5169aa34ffc356c9b76670a5614e80e7"/>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Readium!</title>
-<link rel="stylesheet" href="split/style.css?v=75">
+<link rel="stylesheet" href="split/style.css?v=76">
 
 
 
 
-<link rel="stylesheet" href="split/pastel.css?v=75" id="pastel-theme">
-<link rel="stylesheet" href="split/style2.css?v=75">
+<link rel="stylesheet" href="split/pastel.css?v=76" id="pastel-theme">
+<link rel="stylesheet" href="split/style2.css?v=76">
 
 
 
@@ -209,6 +209,7 @@
   <img id="home-logo" src="christmas-logo.gif" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
   <div class="logo-bar" style="display:none"></div>
   <p id="season-strip" style="font-size:16px;margin:2px 0"></p><!-- batch3-season-strip -->
+  <p id="christmas-countdown" class="hidden" style="font-size:18px;font-weight:bold;margin:4px 0"></p><!-- christmas-countdown76 -->
   <p class="subtext" id="home-tagline">December event is LIVE!!! -chickn</p>
   <p id="home-streak" style="font-size:16px"></p>
   <div id="home-widgets" class="hidden"></div>
@@ -1927,6 +1928,8 @@
 <h2>dec 28, 2026</h2>
     <p><b>the december event ends tonight</b> - santa's workshop closes at midnight tonight (dec 28). spend your candy canes while you can! &#9734;</p>
 </div>
+<h2>dec 23, 2026</h2>
+    <p><b>christmas countdown</b> - home now counts down the days and hours until christmas.</p><!-- christmas-countdown76-changelog -->
 <h2>dec 22, 2026</h2><!-- batch2-changelog -->
     <p><b>poems + stories upgrade</b> - explore now shows the whole poem or story right there, and read opens a clean reader window. you can comment on writing, add tags, download it as a .txt, and publish straight from one of your docs.</p><!-- poems74-changelog -->
     <p><b>account deletion + extra large text</b> - deleting your account in settings now asks for your password and really removes your data. text size in settings also has a new extra large option.</p><!-- improvements73-changelog -->
@@ -13710,6 +13713,22 @@ function b3SeasonStrip() {
     "🎃 fall on readium 🎃", "🍂 fall on readium 🍂", "🎄 december on readium 🎄"
   ];
   el.textContent = seasons[m];
+  christmasCountdown();
+}
+var christmasCountdownTimer = null;
+function christmasCountdown() {
+  var el = document.getElementById("christmas-countdown");
+  if (!el) { return; }
+  if (!christmasCountdownTimer) { christmasCountdownTimer = setInterval(christmasCountdown, 60000); }
+  var now = new Date();
+  if (now.getMonth() !== 11 || now.getDate() > 25) { el.className = "hidden"; el.textContent = ""; return; }
+  el.className = "";
+  if (now.getDate() === 25) { el.textContent = "\u2603 merry christmas! \u2603"; return; }
+  var target = new Date(now.getFullYear(), 11, 25);
+  var ms = target - now;
+  var days = Math.floor(ms / 86400000);
+  var hours = Math.floor((ms % 86400000) / 3600000);
+  el.textContent = (days === 0 && hours === 0) ? "\u2603 less than an hour until christmas \u2603" : "\u2603 " + days + (days === 1 ? " day" : " days") + ", " + hours + (hours === 1 ? " hour" : " hours") + " until christmas \u2603";
 }
 /* ----- social xp: neighborhood posts pay, capped per day ----- */
 function socialXpPost() {
