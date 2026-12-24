@@ -1,0 +1,19 @@
+name: tmp-replace-119
+on:
+  push:
+    paths: [index-countdown93.html]
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mv index-countdown93.html index.html
+          rm .github/workflows/tmp-replace-118.yml
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add index.html index-countdown93.html .github/workflows/tmp-replace-118.yml
+          git commit -m "main: kindle logout fix"
+          git push
