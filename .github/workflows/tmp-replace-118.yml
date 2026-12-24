@@ -1,0 +1,21 @@
+name: tmp-replace-118
+on:
+  push:
+    paths:
+      - 'index-countdown92.html'
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace index.html
+        run: |
+          mv index-countdown92.html index.html
+          rm .github/workflows/tmp-replace-117.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html index-countdown92.html .github/workflows/tmp-replace-117.yml
+          git commit -m "main: invite fix"
+          git push
