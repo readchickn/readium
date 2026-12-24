@@ -287,11 +287,11 @@ var SPOTS = {
     dist: 60, tensionPerReel: 7, decayPerSec: 6, fightMin: 5, fightMax: 12,
     common: [
       { name: "bluegill", min: 8, max: 20 }, { name: "minnow", min: 5, max: 10 },
-      { name: "perch", min: 10, max: 25 }, { name: "catfish", min: 20, max: 60 }
+      { name: "perch", min: 10, max: 25 }, { name: "catfish", min: 20, max: 60 }, { name: "sunfish", min: 10, max: 22 }, { name: "bullhead", min: 15, max: 35 }
     ],
     uncommon: [
       { name: "bass", min: 25, max: 50 }, { name: "trout", min: 20, max: 45 },
-      { name: "crappie", min: 15, max: 30 }
+      { name: "crappie", min: 15, max: 30 }, { name: "walleye", min: 30, max: 60 }
     ],
     rare: [
       { name: "koi", min: 30, max: 60 }, { name: "golden carp", min: 25, max: 50 },
@@ -306,10 +306,10 @@ var SPOTS = {
     dist: 80, tensionPerReel: 9, decayPerSec: 5, fightMin: 7, fightMax: 15,
     common: [
       { name: "dace", min: 8, max: 15 }, { name: "chub", min: 10, max: 25 },
-      { name: "grayling", min: 15, max: 30 }
+      { name: "grayling", min: 15, max: 30 }, { name: "pike", min: 40, max: 90 }
     ],
     uncommon: [
-      { name: "rainbow trout", min: 25, max: 55 }, { name: "brown trout", min: 25, max: 50 }
+      { name: "rainbow trout", min: 25, max: 55 }, { name: "brown trout", min: 25, max: 50 }, { name: "eel", min: 40, max: 80 }
     ],
     rare: [
       { name: "salmon", min: 50, max: 90 }, { name: "steelhead", min: 50, max: 85 }
@@ -319,20 +319,20 @@ var SPOTS = {
     ]
   },
   ocean: {
-    name: "ocean", biteMin: 4, biteMax: 10, biteWindow: 2000,
-    dist: 120, tensionPerReel: 8, decayPerSec: 6, fightMin: 6, fightMax: 12,
+    name: "ocean", biteMin: 3, biteMax: 8, biteWindow: 2600,
+    dist: 100, tensionPerReel: 6, decayPerSec: 8, fightMin: 4, fightMax: 9, /* fishing96 ocean easier */
     common: [
       { name: "sardine", min: 10, max: 20 }, { name: "mackerel", min: 20, max: 40 },
-      { name: "herring", min: 15, max: 30 }
+      { name: "herring", min: 15, max: 30 }, { name: "sea bass", min: 30, max: 70 }, { name: "flounder", min: 25, max: 55 }
     ],
     uncommon: [
-      { name: "tuna", min: 60, max: 120 }, { name: "cod", min: 40, max: 90 }
+      { name: "tuna", min: 60, max: 120 }, { name: "cod", min: 40, max: 90 }, { name: "mahi mahi", min: 70, max: 140 }, { name: "barracuda", min: 60, max: 130 }
     ],
     rare: [
-      { name: "marlin", min: 150, max: 250 }, { name: "swordfish", min: 150, max: 300 }
+      { name: "marlin", min: 150, max: 250 }, { name: "swordfish", min: 150, max: 300 }, { name: "bluefin tuna", min: 120, max: 250 }
     ],
     legendary: [
-      { name: "giant squid", min: 200, max: 400 }, { name: "the old boot", min: 30, max: 40 }
+      { name: "giant squid", min: 200, max: 400 }, { name: "anglerfish", min: 80, max: 160 }, { name: "the old boot", min: 30, max: 40 }
     ]
   }
 };
@@ -347,7 +347,13 @@ var UPGRADES = [
   { id: "finder", name: "fish finder", price: 150, desc: "shows a hint about what is biting while you wait." },
   { id: "reel", name: "faster reel", price: 200, desc: "each tap pulls the fish in further." },
   { id: "gloves", name: "fishing gloves", price: 150, desc: "when a fish fights back, the tension spike is half as big." },
-  { id: "arms", name: "stronger arms", price: 250, desc: "every reel tap pulls the fish in even further. stacks with the faster reel." }
+  { id: "arms", name: "stronger arms", price: 250, desc: "every reel tap pulls the fish in even further. stacks with the faster reel." },
+  { id: "lure", name: "lucky lure", price: 300, desc: "rare and shiny fish bite more often." },
+  { id: "chair", name: "comfy chair", price: 150, desc: "bait rests faster between casts (3s instead of 5s)." },
+  { id: "boat", name: "little boat", price: 500, desc: "ocean fish start closer and fight gentler." },
+  { id: "stall", name: "market stall", price: 300, desc: "business: +1 customer every market visit, forever." },
+  { id: "sign", name: "bright sign", price: 200, desc: "business: every listed fish is more likely to sell." },
+  { id: "cooler", name: "big cooler", price: 400, desc: "business: order bonuses pay double." }
 ];
 /* ads: one active at a time, lasts 60 seconds, brings extra customers
    per market tick (1 customer per tick with no ad). */
@@ -357,7 +363,7 @@ var ADS = {
 };
 var AD_SECS = 60;
 var MARKET_TICK_MS = 4000;
-var fishSave = { total: 0, points: 0, coll: {}, spot: "pond", coins: 0, inv: [], listings: [], upg: {}, adLevel: "", adUntil: 0, nextId: 1, log: [] };
+var fishSave = { total: 0, points: 0, coll: {}, spot: "pond", coins: 0, inv: [], listings: [], upg: {}, adLevel: "", adUntil: 0, nextId: 1, log: [], order: null, variants: {} };
 var fishState = "idle"; // idle | waiting | bite | reeling | cooldown
 var fishCurrent = null; // {name, rarity, size}
 var fishTension = 0;
@@ -399,6 +405,8 @@ function fishLoad() {
         }
         if (typeof d.adLevel === "string") { fishSave.adLevel = d.adLevel; }
         if (typeof d.adUntil === "number") { fishSave.adUntil = d.adUntil; }
+        if (d.order && typeof d.order === "object") { fishSave.order = d.order; }
+        if (d.variants && typeof d.variants === "object") { fishSave.variants = d.variants; }
       }
     }
   } catch (e) { /* fresh save */ }
@@ -412,7 +420,11 @@ function fishSaveGame() {
 }
 function fishSpotUnlocked(key) { return fishSave.total >= SPOT_UNLOCK[key]; }
 function fishHasUpgrade(id) { return !!fishSave.upg[id]; }
-function fishBaseValue(f) { return FISH_VALUE[f.rarity] + Math.floor(f.size / 10); }
+var FISH_VARIANTS = { speckled: 1.5, shiny: 2, golden: 3 };
+function fishVariantMult(f) { return (f && FISH_VARIANTS[f.variant]) || 1; }
+function fishDisplayName(f) { return (f && f.variant ? f.variant + " " : "") + f.name; }
+function fishBaseValue(f) { return Math.round((FISH_VALUE[f.rarity] + Math.floor(f.size / 10)) * fishVariantMult(f)); }
+function fishNewOrder() { var r = ["common","uncommon","rare"]; fishSave.order = { rarity: r[Math.floor(Math.random()*r.length)], bonus: 20 + Math.floor(Math.random()*31) }; }
 /* sale chance per market tick for one listed fish, by asking price vs base value. */
 function fishSaleChance(ratio) {
   if (ratio <= 1) { return 0.90; }
@@ -484,12 +496,15 @@ function fishSetState(state, text) {
 }
 function fishRoll() {
   var spot = SPOTS[fishSave.spot];
-  var r = Math.random();
+  var r = Math.random() - (fishHasUpgrade("lure") ? 0.04 : 0);
   var rarity = (r < 0.60) ? "common" : (r < 0.90) ? "uncommon" : (r < 0.99) ? "rare" : "legendary";
   var list = spot[rarity];
   var f = list[Math.floor(Math.random() * list.length)];
   var size = f.min + Math.floor(Math.random() * (f.max - f.min + 1));
-  return { name: f.name, rarity: rarity, size: size, dist: spot.dist };
+  var vr = Math.random() - (fishHasUpgrade("lure") ? 0.02 : 0);
+  var variant = vr < 0.02 ? "golden" : vr < 0.07 ? "shiny" : vr < 0.15 ? "speckled" : "";
+  var dist = spot.dist - ((fishSave.spot === "ocean" && fishHasUpgrade("boat")) ? 20 : 0);
+  return { name: f.name, rarity: rarity, size: size, dist: dist, variant: variant };
 }
 function fishHint() {
   if (!fishHasUpgrade("finder") || !fishCurrent) { return ""; }
@@ -533,7 +548,7 @@ function fishReelIn() {
     if (fishState !== "reeling") { return; }
     fishTimers.push(setTimeout(function () {
       if (fishState !== "reeling") { return; }
-      fishTension += (spot.fightMin + Math.random() * (spot.fightMax - spot.fightMin)) * (fishHasUpgrade("gloves") ? 0.5 : 1);
+      fishTension += (spot.fightMin + Math.random() * (spot.fightMax - spot.fightMin)) * (fishHasUpgrade("gloves") ? 0.5 : 1) * ((fishSave.spot === "ocean" && fishHasUpgrade("boat")) ? 0.7 : 1);
       if (fishTension >= 100) { fishSnap(); return; }
       fishShow();
       scheduleFight();
@@ -596,15 +611,16 @@ function fishCaught() {
   if (f.size > prev.biggest) { prev.biggest = f.size; }
   fishSave.coll[f.name] = prev;
   fishSave.total += 1;
-  fishSave.inv.push({ id: fishSave.nextId++, name: f.name, rarity: f.rarity, size: f.size });
-  var pts = RARITY_POINTS[f.rarity] + (first ? 10 : 0);
+  fishSave.inv.push({ id: fishSave.nextId++, name: f.name, rarity: f.rarity, size: f.size, variant: f.variant || "" });
+  if (f.variant) { fishSave.variants[f.variant] = (fishSave.variants[f.variant] || 0) + 1; }
+  var pts = RARITY_POINTS[f.rarity] + (first ? 10 : 0) + (f.variant ? 15 : 0);
   fishSave.points += pts;
   fishSaveGame();
   fishSyncBoard();
   /* real XP, like Outbreak: +2 per catch, +10 for the first of a species. */
   try { grantXp(2, "fishcatch", 0); } catch (e) {}
   if (first) { try { grantXp(10, "fishfirst-" + f.name, 86400000); } catch (e) {} }
-  var msg = "caught a " + f.name + "! " + f.size + "cm (" + f.rarity + ") +" + pts + " points +2 XP" + (first ? " +10 XP (first of its kind!)" : "") + ". it is in your inventory — sell it at the market!";
+  var msg = "caught a " + fishDisplayName(f) + "! " + f.size + "cm (" + f.rarity + ") +" + pts + " points +2 XP" + (first ? " +10 XP (first of its kind!)" : "") + ". it is in your inventory — sell it at the market!";
   if (first) { msg += " first one — new species!"; }
   if (f.name === "the old boot") { msg += " it is a boot. a boot."; }
   if (fishSave.total === SPOT_UNLOCK.river) { msg += " the river is open now!"; }
@@ -616,7 +632,7 @@ function fishCaught() {
 }
 function fishCooldown() {
   fishSetState("cooldown", "bait is resting...");
-  var left = FISH_COOLDOWN_S;
+  var left = fishHasUpgrade("chair") ? 3 : FISH_COOLDOWN_S;
   fishEl("fish-cast").className = "hidden";
   fishEl("fish-cast").disabled = true;
   fishEl("fish-cast").textContent = "cast line (" + left + "s)";
@@ -684,6 +700,7 @@ function fishRenderCollection() {
       html += "<div class=\"coll-row\"><b>???</b> " + sp.rarity + " &middot; " + sp.spot + " &middot; not caught yet</div>";
     }
   }
+  html += "<p style=\"font-size:15px;\">variants: speckled " + (fishSave.variants.speckled||0) + " &middot; shiny " + (fishSave.variants.shiny||0) + " &middot; golden " + (fishSave.variants.golden||0) + " (worth 1.5x / 2x / 3x!)</p>";
   html += "<p style=\"font-size:15px;\">" + caught + " of " + all.length + " species caught." + (caught === all.length ? " whole collection done — nice!" : "") + "</p>";
   box.innerHTML = html;
 }
@@ -710,7 +727,7 @@ function fishListFish(id) {
     if (fishSave.inv[i].id === id) {
       var f = fishSave.inv.splice(i, 1)[0];
       var base = fishBaseValue(f);
-      fishSave.listings.push({ id: f.id, name: f.name, rarity: f.rarity, size: f.size, base: base, price: base });
+      fishSave.listings.push({ id: f.id, name: f.name, rarity: f.rarity, size: f.size, variant: f.variant || "", base: base, price: base });
       fishSaveGame();
       fishRenderMarket();
       return;
@@ -721,7 +738,7 @@ function fishDelist(id) {
   for (var i = 0; i < fishSave.listings.length; i++) {
     if (fishSave.listings[i].id === id) {
       var f = fishSave.listings.splice(i, 1)[0];
-      fishSave.inv.push({ id: f.id, name: f.name, rarity: f.rarity, size: f.size });
+      fishSave.inv.push({ id: f.id, name: f.name, rarity: f.rarity, size: f.size, variant: f.variant || "" });
       fishSaveGame();
       fishRenderMarket();
       return;
@@ -759,17 +776,20 @@ function fishRenderMarket() {
   if (adLeft > 0) {
     html += "<p>" + ADS[fishSave.adLevel].name + " running — +" + ADS[fishSave.adLevel].extra + " customers per visit, " + adLeft + "s left.</p>";
   }
+  if (!fishSave.order) { fishNewOrder(); }
+  html += "<h2>customer order</h2><p>someone wants a <b>" + fishSave.order.rarity + "</b> fish — sell one and get a <b>+" + fishSave.order.bonus + " coin bonus</b>" + (fishHasUpgrade("cooler") ? " (doubled by your cooler!)" : "") + " on top of the price.</p>";
   html += "<h2>advertise</h2>";
   html += "<p style=\"text-align:center;\"><button id=\"fish-ad-small\" class=\"mini\" " + (fishSave.coins < ADS.small.cost ? "disabled" : "") + ">small ad — 20 coins (+1 customer)</button> ";
   html += "<button id=\"fish-ad-big\" class=\"mini\" " + (fishSave.coins < ADS.big.cost ? "disabled" : "") + ">big ad — 50 coins (+3 customers)</button></p>";
   html += "<p style=\"font-size:15px;text-align:center;\">ads last 60 seconds. Spend coins to bring more buyers — but only if your fish are priced to sell!</p>";
   html += "<h2>your fish (" + fishSave.inv.length + ")</h2>";
+  if (fishSave.inv.length > 1) { html += "<p><button id=\"fish-list-all\" class=\"mini\">list all for sale</button></p>"; }
   if (!fishSave.inv.length) {
     html += "<p style=\"font-size:15px;\">no fish in your inventory yet — go catch some!</p>";
   }
   for (var i = 0; i < fishSave.inv.length; i++) {
     var f = fishSave.inv[i];
-    html += "<div class=\"mkt-row\"><h3>" + f.name + " — " + f.size + "cm (" + f.rarity + ")</h3><p>worth about " + fishBaseValue(f) + " coins</p><p><button class=\"mini\" data-list=\"" + f.id + "\">list for sale</button></p></div>";
+    html += "<div class=\"mkt-row\"><h3>" + fishDisplayName(f) + " — " + f.size + "cm (" + f.rarity + ")</h3><p>worth about " + fishBaseValue(f) + " coins</p><p><button class=\"mini\" data-list=\"" + f.id + "\">list for sale</button></p></div>";
   }
   html += "<h2>for sale (" + fishSave.listings.length + ")</h2>";
   if (!fishSave.listings.length) {
@@ -778,7 +798,7 @@ function fishRenderMarket() {
   for (var j = 0; j < fishSave.listings.length; j++) {
     var l = fishSave.listings[j];
     var ratio = l.price / l.base;
-    html += "<div class=\"mkt-row\"><h3>" + l.name + " — " + l.size + "cm (" + l.rarity + ")</h3>";
+    html += "<div class=\"mkt-row\"><h3>" + fishDisplayName(l) + " — " + l.size + "cm (" + l.rarity + ")</h3>";
     html += "<p>asking <span class=\"price\">" + l.price + " coins</span> &middot; base value " + l.base + " &middot; " + fishSaleHint(ratio) + "</p>";
     html += "<p><button class=\"mini\" data-dec5=\"" + l.id + "\">-5</button><button class=\"mini\" data-dec1=\"" + l.id + "\">-1</button><button class=\"mini\" data-inc1=\"" + l.id + "\">+1</button><button class=\"mini\" data-inc5=\"" + l.id + "\">+5</button> <button class=\"mini secondary\" data-delist=\"" + l.id + "\">take down</button></p></div>";
   }
@@ -787,6 +807,8 @@ function fishRenderMarket() {
   for (var k = 0; k < fishSave.log.length; k++) { html += "<p>" + fishSave.log[k] + "</p>"; }
   html += "</div>";
   box.innerHTML = html;
+  var la = fishEl("fish-list-all");
+  if (la) { la.onclick = function () { while (fishSave.inv.length) { var ff = fishSave.inv.pop(); fishSave.listings.push({ id: ff.id, name: ff.name, rarity: ff.rarity, size: ff.size, variant: ff.variant || "", base: fishBaseValue(ff), price: fishBaseValue(ff) }); } fishSaveGame(); fishRenderMarket(); }; }
   var adS = fishEl("fish-ad-small");
   if (adS) { adS.onclick = function () { fishBuyAd("small"); }; }
   var adB = fishEl("fish-ad-big");
@@ -818,17 +840,18 @@ function fishMarketTick() {
     fishLog("your ad ran out.");
     fishSaveGame();
   }
-  var customers = 1 + fishAdExtra();
+  var customers = 1 + fishAdExtra() + (fishHasUpgrade("stall") ? 1 : 0);
   var soldAny = false;
   for (var c = 0; c < customers; c++) {
     if (!fishSave.listings.length) { break; }
     var idx = Math.floor(Math.random() * fishSave.listings.length);
     var l = fishSave.listings[idx];
-    var chance = fishSaleChance(l.price / l.base);
+    var chance = Math.min(0.98, fishSaleChance(l.price / l.base) + (fishHasUpgrade("sign") ? 0.10 : 0));
     if (Math.random() < chance) {
       fishSave.listings.splice(idx, 1);
       fishSave.coins += l.price;
-      fishLog("sold a " + l.size + "cm " + l.name + " for " + l.price + " coins!");
+      fishLog("sold a " + l.size + "cm " + fishDisplayName(l) + " for " + l.price + " coins!");
+      if (fishSave.order && l.rarity === fishSave.order.rarity) { var bonus = fishSave.order.bonus * (fishHasUpgrade("cooler") ? 2 : 1); fishSave.coins += bonus; fishLog("order filled! +" + bonus + " bonus coins."); fishNewOrder(); }
       soldAny = true;
     }
   }
