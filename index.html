@@ -5,16 +5,16 @@
 <meta name="p:domain_verify" content="5169aa34ffc356c9b76670a5614e80e7"/>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Readium!</title>
-<link rel="icon" type="image/png" href="favicon.png?v=90"><!-- favicon-mia-r90 -->
-<link rel="shortcut icon" href="favicon.ico?v=90">
-<link rel="apple-touch-icon" href="favicon.png?v=90">
-<link rel="stylesheet" href="split/style.css?v=90">
+<link rel="icon" type="image/png" href="favicon.png?v=91"><!-- favicon-mia-r90 -->
+<link rel="shortcut icon" href="favicon.ico?v=91">
+<link rel="apple-touch-icon" href="favicon.png?v=91">
+<link rel="stylesheet" href="split/style.css?v=91">
 
 
 
 
-<link rel="stylesheet" href="split/pastel.css?v=90" id="pastel-theme">
-<link rel="stylesheet" href="split/style2.css?v=90">
+<link rel="stylesheet" href="split/pastel.css?v=91" id="pastel-theme">
+<link rel="stylesheet" href="split/style2.css?v=91">
 
 
 
@@ -1644,7 +1644,7 @@
 <button id="g-tile-2048" class="tile"><img loading="lazy" class="g-logo-img" src="split/2048.png" alt="2048"></button>
 <button id="g-tile-outbreak" class="tile"><img loading="lazy" class="g-logo-img" src="split/outbreak.png" alt="outbreak"></button>
 <button id="g-tile-fishing" class="tile"><img loading="lazy" class="g-logo-img" src="split/img.png"></button>
-<!-- batch3-game-tiles --><button id="g-tile-yahtzee" class="tile"><span class="row-name">yahtzee</span><span class="row-sub">dice + scorecard</span></button><button id="g-tile-island" class="tile"><span class="row-name">island maker</span><span class="row-sub">build + share</span></button><!-- dino-crossy-tiles --><button id="g-tile-dino" class="tile"><span class="row-name">dino runner</span><span class="row-sub">jump the cacti</span></button><button id="g-tile-crossy" class="tile"><span class="row-name">crossy roads</span><span class="row-sub">hop, dodge, float</span></button><button id="g-tile-clash" class="tile"><img loading="lazy" class="g-logo-img" src="split/uno.png" alt="card clash"></button>
+<!-- batch3-game-tiles --><button id="g-tile-yahtzee" class="tile"><span class="row-name">yahtzee</span><span class="row-sub">dice + scorecard</span></button><!-- crossy-tile --><button id="g-tile-crossy" class="tile"><span class="row-name">crossy roads</span><span class="row-sub">hop, dodge, float</span></button><button id="g-tile-clash" class="tile"><img loading="lazy" class="g-logo-img" src="split/uno.png" alt="card clash"></button>
 <button id="g-tile-wyr" class="tile"><img loading="lazy" class="g-logo-img" src="split/would-you-rather.jpg" alt="would you rather"></button>
   <h2>open games</h2>
   <div id="open-games"><p>loading...</p></div>
@@ -1814,19 +1814,6 @@
   <div id="winboard-yahtzee" style="margin-top:14px"></div>
   <button id="yz-back-btn" class="secondary">back to games</button>
 </div>
-<div id="island-screen" class="hidden">
-  <h1>island maker</h1>
-  <p style="font-size:16px">tap a tool, then tap squares to build your island. it saves on this device.</p>
-  <div id="isl-tools" style="margin:8px 0"></div>
-  <div id="isl-grid" style="margin:8px 0;line-height:1"></div>
-  <p id="isl-msg" style="font-size:16px"></p>
-  <button id="isl-random-btn" class="secondary">random island</button>
-  <button id="isl-clear-btn" class="secondary">clear</button>
-  <button id="isl-share-btn" class="secondary">copy share code</button>
-  <div style="margin:8px 0"><input id="isl-code" type="text" placeholder="paste a share code" autocomplete="off" style="width:70%"><button id="isl-load-btn" class="secondary">load</button></div>
-  <div id="scoreboard-island" style="margin-top:14px"></div>
-  <button id="isl-back-btn" class="secondary">back to games</button>
-</div>
 <div id="poems-screen" class="hidden">
   <h1>poems + stories</h1>
   <div><button id="poem-tab-write">write</button>
@@ -1874,21 +1861,7 @@
   <button id="poem-back-btn" class="secondary">back to apps</button>
 </div>
 <!-- /batch3-screens -->
-<!-- dino-crossy-screens -->
-<div id="dino-screen" class="hidden">
-  <h1>dino runner</h1>
-  <p style="font-size:16px">jump the cacti and rocks, duck under the birds! tap jump or press space / up. down ducks.</p>
-  <p id="dino-score" style="font-size:18px;font-weight:bold;">score: 0</p>
-  <pre id="dino-board" style="font-family:monospace;font-size:20px;line-height:1.15;text-align:left;margin:8px 0;"></pre>
-  <p id="dino-msg" style="font-size:16px;font-weight:bold;"></p>
-  <div style="text-align:center;margin:10px 0;">
-    <button id="dino-jump-btn" style="width:130px;height:64px;font-size:20px;">jump ^</button>
-    <button id="dino-duck-btn" class="secondary" style="width:130px;height:64px;font-size:20px;">duck v</button>
-  </div>
-  <button id="dino-new-btn">new run</button>
-  <div id="scoreboard-dino" style="margin-top:14px"></div>
-  <button id="dino-back-btn" class="secondary">back to games</button>
-</div>
+<!-- crossy-screen -->
 <div id="crossy-screen" class="hidden">
   <h1>crossy roads</h1>
   <p style="font-size:16px">hop as far as you can! dodge the cars, ride the logs, don't fall in the river. arrow buttons or keys.</p>
@@ -1903,7 +1876,7 @@
   <div id="scoreboard-crossy" style="margin-top:14px"></div>
   <button id="crossy-back-btn" class="secondary">back to games</button>
 </div>
-<!-- /dino-crossy-screens -->
+<!-- /crossy-screen -->
 
 
 <!-- POLLS -->
@@ -1939,6 +1912,7 @@
     <p><b>the december event ends tonight</b> - santa's workshop closes at midnight tonight (dec 28). spend your candy canes while you can! &#9734;</p>
 </div>
 <h2>dec 23, 2026</h2>
+    <p><b>games cleanup</b> - dino runner and island maker are gone, and the black chat bar no longer floats over games.</p><!-- remove-games91-changelog -->
     <p><b>christmas tab icon</b> - the little icon next to readium in your browser tab is now a christmas R with a santa hat.</p><!-- favicon-mia-r90-changelog -->
     <p><b>new tab icon</b> - the little icon next to readium in your browser tab is now an R instead of the plain globe.</p><!-- favicon-r89-changelog -->
     <p><b>app groups</b> - all apps are now sorted into groups: socials, games, lifestyle, tools, and readium.</p><!-- app-groups88-changelog -->
@@ -3671,7 +3645,7 @@
     }, true);
   } catch (eTG) {}
   function showScreen(id) {
-    var screens = ["home-screen", "msgs-screen", "mentions-screen", "hood-screen", "suggest-screen", "store-screen", "board-screen", "create-screen", "join-screen", "dm-screen", "dash-screen", "profile-screen", "settings-screen", "pfp-screen", "chat-screen", "games-screen", "gamemenu-screen", "life-screen", "trail-screen", "ttt-screen", "c4-screen", "chess-screen", "pic-screen", "gol-screen", "sol-screen", "log-screen", "poll-screen", "apps-screen", "muse-screen", "mhapply-screen", "chatbot-screen", "critter-screen", "critter-pvp-screen", "alc-screen", "gamble-screen", "gametitle-screen", "event-screen", "feast-screen", "dec-screen", "jan-screen", "donate-screen", "poxel-screen", "lifehub-screen", "pinterest-screen", "docs-screen", "ai-screen", "reddit-screen", "maps-screen", "wiki-screen", "clash-screen", "cookie-screen", "flipbook-screen", "snake-screen", "starfall-screen", "2048-screen", "pet-screen", "pet-room-screen", "outbreak-screen", "fishing-screen", "wyr-screen", "countdown-screen", "yahtzee-screen", "island-screen", "poems-screen", "weather-screen", "news-screen", "dino-screen", "crossy-screen"] /* batch3-show-screens */;
+    var screens = ["home-screen", "msgs-screen", "mentions-screen", "hood-screen", "suggest-screen", "store-screen", "board-screen", "create-screen", "join-screen", "dm-screen", "dash-screen", "profile-screen", "settings-screen", "pfp-screen", "chat-screen", "games-screen", "gamemenu-screen", "life-screen", "trail-screen", "ttt-screen", "c4-screen", "chess-screen", "pic-screen", "gol-screen", "sol-screen", "log-screen", "poll-screen", "apps-screen", "muse-screen", "mhapply-screen", "chatbot-screen", "critter-screen", "critter-pvp-screen", "alc-screen", "gamble-screen", "gametitle-screen", "event-screen", "feast-screen", "dec-screen", "jan-screen", "donate-screen", "poxel-screen", "lifehub-screen", "pinterest-screen", "docs-screen", "ai-screen", "reddit-screen", "maps-screen", "wiki-screen", "clash-screen", "cookie-screen", "flipbook-screen", "snake-screen", "starfall-screen", "2048-screen", "pet-screen", "pet-room-screen", "outbreak-screen", "fishing-screen", "wyr-screen", "countdown-screen", "yahtzee-screen", "poems-screen", "weather-screen", "news-screen", "crossy-screen"] /* batch3-show-screens */;
     for (var i = 0; i < screens.length; i++) {
       var el = document.getElementById(screens[i]);
       if (el) { var __fx = (screens[i] === "jan-screen" || screens[i] === "countdown-screen") ? "janfx-root" : ""; el.className = (screens[i] === id) ? __fx : (__fx ? __fx + " hidden" : "hidden"); }
@@ -3683,7 +3657,7 @@
     try {
       var wbGames = { "ttt-screen": "ttt", "c4-screen": "c4", "chess-screen": "chess", "sol-screen": "sol", "critter-screen": "critter", "pic-screen": "pic", "starfall-screen": "starfall", "yahtzee-screen": "yahtzee" };
       if (wbGames[id]) { loadWinBoard(wbGames[id]); }
-      var sbGames = { "life-screen": "lifesim", "gol-screen": "gol", "2048-screen": "g2048", "wyr-screen": "wyr", "island-screen": "island", "clash-screen": "clash", "outbreak-screen": "outbreak", "trail-screen": "trail", "dino-screen": "dino", "crossy-screen": "crossy" }; /* leaderboards79 */
+      var sbGames = { "life-screen": "lifesim", "gol-screen": "gol", "2048-screen": "g2048", "wyr-screen": "wyr", "clash-screen": "clash", "outbreak-screen": "outbreak", "trail-screen": "trail", "crossy-screen": "crossy" }; /* leaderboards79 */
       if (sbGames[id] && typeof loadScoreBoard === "function") { loadScoreBoard(sbGames[id]); }
     } catch (e3) {}
     __lastShowAt = Date.now();
@@ -3774,11 +3748,9 @@
     else if (h === "wyr-screen") { routeSplitGame("wyr-screen", "enterWyr"); }
     else if (h === "countdown-screen") { enterCountdown(); }
     else if (h === "yahtzee-screen") { enterYahtzee(); }
-    else if (h === "island-screen") { enterIsland(); }
     else if (h === "poems-screen") { enterPoems(); }
     else if (h === "weather-screen") { enterWeather(); }
     else if (h === "news-screen") { enterNews(); }
-    else if (h === "dino-screen") { enterDino(); }
     else if (h === "crossy-screen") { enterCrossy(); }
     else { goHome(); }
   }
@@ -12552,11 +12524,7 @@ function lhWbInit() {
   function showGameTitle(g) {
     loadSplit("games.js", function () { showGameTitle(g); });
   }
-  /* dino-crossy-stubs: real code in split/games.js */
-  function enterDino() {
-    showScreen("dino-screen");
-    loadSplit("games.js", function () { enterDino(); });
-  }
+  /* crossy-stub: real code in split/games.js */
   function enterCrossy() {
     showScreen("crossy-screen");
     loadSplit("games.js", function () { enterCrossy(); });
@@ -12773,7 +12741,7 @@ function xpLabelForKey(key) {
   var k = String(key || "");
   if (k.indexOf("fishfirst-") === 0) { return "first " + k.slice(10) + " caught today"; }
   if (k.indexOf("mate1-") === 0) { return "solved a chess puzzle"; }
-  var labels = { msg: "sent a chat message", comment: "left a comment", hoodpost: "posted in the neighborhood", gamewin: "won a game", fishcatch: "caught a fish", lifesim: "finished a life in life sim", "lifesim-year": "grew up in life sim", trailwin: "finished the oregon trail", outbreakwin: "beat outbreak", outbreakfirst: "infected your first region in outbreak", outbreakall: "infected all 8 regions in outbreak", suggestpost: "posted a suggestion", feastgrat: "posted on the gratitude wall", dino: "ran far in dino runner", crossy: "crossed far in crossy roads" };
+  var labels = { msg: "sent a chat message", comment: "left a comment", hoodpost: "posted in the neighborhood", gamewin: "won a game", fishcatch: "caught a fish", lifesim: "finished a life in life sim", "lifesim-year": "grew up in life sim", trailwin: "finished the oregon trail", outbreakwin: "beat outbreak", outbreakfirst: "infected your first region in outbreak", outbreakall: "infected all 8 regions in outbreak", suggestpost: "posted a suggestion", feastgrat: "posted on the gratitude wall", crossy: "crossed far in crossy roads" };
   return labels[k] || "earned xp";
 }
 function bumpXpDown(path, n) {
@@ -13301,71 +13269,6 @@ function yzNew() {
   yzRolls = 0; yzScores = {}; yzOver = false; yzRender();
 }
 function enterYahtzee() { showScreen("yahtzee-screen"); yzRender(); }
-/* ----- island maker (sandbox painter, local save + share code) ----- */
-var ISL_TOOLS = [
-  ["~", "water"], [".", "sand"], ["g", "grass"], ["T", "tree"],
-  ["H", "house"], ["^", "mountain"], ["*", "flowers"], ["#", "rock"]
-];
-var ISL_GLYPH = { "~": "≈", ".": "·", "g": "♣", "T": "♠", "H": "⌂", "^": "▲", "*": "✿", "#": "●" };
-var islGrid = null, islTool = "g";
-function islBlank() {
-  var g = [];
-  for (var i = 0; i < 144; i++) { g.push("~"); }
-  return g;
-}
-function islSave() { try { lsSet("readium_island", islGrid.join("")); } catch (e) {} try { var _n = 0; for (var _i = 0; _i < islGrid.length; _i++) { if (islGrid[_i] !== "~") { _n++; } } recordBoardBest("island", _n); } catch (eLB) {} } /* leaderboards79: biggest island = non-water tiles */
-function islLoad() {
-  if (islGrid) { return; }
-  islGrid = islBlank();
-  try {
-    var s = lsGet("readium_island") || "";
-    if (s.length === 144) { islGrid = s.split(""); }
-  } catch (e) {}
-}
-function islRender() {
-  islLoad();
-  var tools = document.getElementById("isl-tools");
-  tools.innerHTML = "";
-  ISL_TOOLS.forEach(function (t) {
-    var b = b3Btn(ISL_GLYPH[t[0]] + " " + t[1], islTool === t[0] ? "mini" : "mini secondary", function () {
-      islTool = t[0]; islRender();
-    });
-    tools.appendChild(b);
-  });
-  var grid = document.getElementById("isl-grid");
-  grid.innerHTML = "";
-  for (var r = 0; r < 12; r++) {
-    var row = document.createElement("div");
-    for (var c = 0; c < 12; c++) {
-      (function (idx) {
-        var b = document.createElement("button");
-        b.className = "mini secondary";
-        b.style.cssText = "width:38px;height:38px;padding:0;margin:0;font-size:18px;";
-        b.textContent = ISL_GLYPH[islGrid[idx]] || "?";
-        b.onclick = function () { islGrid[idx] = islTool; islSave(); islRender(); };
-        row.appendChild(b);
-      })(r * 12 + c);
-    }
-    grid.appendChild(row);
-  }
-}
-function islRandom() {
-  islGrid = islBlank();
-  var cx = 5.5, cy = 5.5;
-  for (var r = 0; r < 12; r++) {
-    for (var c = 0; c < 12; c++) {
-      var d = Math.sqrt((c - cx) * (c - cx) + (r - cy) * (r - cy)) + Math.random() * 1.6;
-      var idx = r * 12 + c;
-      if (d < 2.2) { islGrid[idx] = Math.random() < 0.25 ? "^" : "g"; }
-      else if (d < 3.8) { islGrid[idx] = Math.random() < 0.3 ? "T" : (Math.random() < 0.15 ? "*" : "g"); }
-      else if (d < 4.6) { islGrid[idx] = "."; }
-    }
-  }
-  islGrid[5 * 12 + 5] = "H";
-  islSave(); islRender();
-  document.getElementById("isl-msg").textContent = "a new island appears!";
-}
-function enterIsland() { showScreen("island-screen"); islRender(); }
 /* ----- poems + stories (local library + explore shelf) ----- */
 
 /* ----- download .txt (poems/stories; maps has its own copy) ----- */
@@ -13730,32 +13633,7 @@ function poemDocPublish() {
   poemPublishData(title, String(d.body || "").replace(/^\s+|\s+$/g, ""), kind, tags, msg, "");
 }
 
-/* ----- games + text: floating chat button on game screens ----- */
-var B3_GAME_SCREENS = ["gametitle-screen", "gamemenu-screen", "2048-screen",
-  "wyr-screen", "alc-screen", "cookie-screen", "snake-screen", "starfall-screen",
-  "gamble-screen", "critter-screen", "critter-pvp-screen", "sol-screen", "gol-screen",
-  "life-screen", "trail-screen", "fishing-screen", "outbreak-screen", "ttt-screen",
-  "c4-screen", "chess-screen", "pic-screen", "clash-screen", "yahtzee-screen", "island-screen", "dino-screen", "crossy-screen"];
-var b3LastGameScreen = null, b3ChatBtn = null, b3BackToGameBtn = null;
-function b3EnsureFloatBtns() {
-  if (!b3ChatBtn) {
-    b3ChatBtn = b3Btn("💬 chat", "", function () {
-      if (typeof openChat === "function") { openChat("rooms/general/messages", "main chat", "msgs"); }
-      else { showScreen("chat-screen"); }
-    });
-    b3ChatBtn.style.cssText = "position:fixed;right:8px;bottom:8px;z-index:999;min-height:44px;";
-    b3ChatBtn.className = "hidden";
-    document.body.appendChild(b3ChatBtn);
-  }
-  if (!b3BackToGameBtn) {
-    b3BackToGameBtn = b3Btn("🎮 back to game", "secondary", function () {
-      if (b3LastGameScreen) { showScreen(b3LastGameScreen); }
-    });
-    b3BackToGameBtn.style.cssText = "position:fixed;right:8px;bottom:8px;z-index:999;min-height:44px;";
-    b3BackToGameBtn.className = "hidden";
-    document.body.appendChild(b3BackToGameBtn);
-  }
-}
+/* remove-games91: floating chat band on game screens removed */
 function b3SeasonStrip() { christmasCountdown(); }
 var christmasCountdownTimer = null;
 function christmasCountdown() {
@@ -13890,13 +13768,10 @@ function b3Invite() {
 (function () {
   function on(id, fn) { var el = document.getElementById(id); if (el) { el.onclick = fn; } }
   on("g-tile-yahtzee", enterYahtzee);
-  on("g-tile-dino", function () { enterDino(); });
   on("g-tile-crossy", function () { enterCrossy(); });
-  on("g-tile-island", enterIsland);
   on("apps-poems-btn", enterPoems);
   on("apps-invite-btn", b3Invite);
   on("yz-back-btn", function () { enterGames(); });
-  on("isl-back-btn", function () { enterGames(); });
   on("poem-back-btn", function () { showScreen("apps-screen"); });
   on("yz-new-btn", yzNew);
   on("yz-roll-btn", function () {
@@ -13904,16 +13779,6 @@ function b3Invite() {
     for (var i = 0; i < 5; i++) { if (!yzHold[i]) { yzDice[i] = 1 + Math.floor(Math.random() * 6); } }
     yzRolls++;
     yzRender();
-  });
-  on("isl-random-btn", islRandom);
-  on("isl-clear-btn", function () { islGrid = islBlank(); islSave(); islRender(); });
-  on("isl-share-btn", function () { islLoad(); b3CopyText(islGrid.join(""), "island code copied!"); });
-  on("isl-load-btn", function () {
-    var code = (document.getElementById("isl-code").value || "").replace(/\s+/g, "");
-    var msg = document.getElementById("isl-msg");
-    if (code.length !== 144 || /[^~.gTH^*#]/.test(code)) { msg.textContent = "that code doesn't look right."; return; }
-    islGrid = code.split(""); islSave(); islRender();
-    msg.textContent = "island loaded!";
   });
   on("poem-save-btn", function () {
     var title = document.getElementById("poem-title").value.replace(/^\s+|\s+$/g, "");
@@ -13969,16 +13834,11 @@ function b3Invite() {
     b3OrigRenderPolls = renderPolls;
     renderPolls = function (data) { b3PollData = data; b3RenderPollsFiltered(); };
   }
-  // games+text floating buttons follow the visible screen
+  // home christmas countdown refresh (floating chat band removed, remove-games91)
   if (typeof showScreen === "function" && !showScreen._b3Wrapped) {
     var origShow = showScreen;
     showScreen = function (id) {
       origShow(id);
-      b3EnsureFloatBtns();
-      var inGame = B3_GAME_SCREENS.indexOf(id) >= 0;
-      if (inGame) { b3LastGameScreen = id; }
-      b3ChatBtn.className = inGame ? "" : "hidden";
-      b3BackToGameBtn.className = (id === "chat-screen" && b3LastGameScreen) ? "" : "hidden";
       if (id === "home-screen") { b3SeasonStrip(); }
     };
     showScreen._b3Wrapped = true;
@@ -14280,11 +14140,9 @@ var SCOREBOARD_DEFS = {
   gol: { title: "game of life", label: "most generations", unit: " gens", node: "gameScores", empty: "no generations yet \u2014 press play!" },
   g2048: { title: "2048", label: "best score", unit: " pts", node: "gameScores", empty: "no scores yet \u2014 be the first!" },
   wyr: { title: "would you rather", label: "most votes", unit: " votes", node: "gameWins", empty: "no votes yet \u2014 pick one!" },
-  island: { title: "island maker", label: "biggest island", unit: " tiles", node: "gameScores", empty: "no islands yet \u2014 build one!" },
   clash: { title: "card clash", label: "most wins", unit: " wins", node: "gameWins", empty: "nobody has beaten the bots yet \u2014 be the first!" },
   outbreak: { title: "outbreak", label: "most wins", unit: " wins", node: "gameWins", empty: "nobody has infected the world yet \u2014 be the first!" },
   trail: { title: "oregon trail", label: "most arrivals", unit: " arrivals", node: "gameWins", empty: "nobody has reached oregon city yet \u2014 be the first!" },
-  dino: { title: "dino runner", label: "best score", unit: " pts", node: "gameScores", empty: "no runs yet \u2014 be the first!" },
   crossy: { title: "crossy roads", label: "best score", unit: " pts", node: "gameScores", empty: "no hops yet \u2014 be the first!" }
 };
 var __sbSent = {};
