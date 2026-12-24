@@ -5,16 +5,16 @@
 <meta name="p:domain_verify" content="5169aa34ffc356c9b76670a5614e80e7"/>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Readium!</title>
-<link rel="icon" type="image/png" href="favicon.png?v=92"><!-- favicon-mia-r90 -->
-<link rel="shortcut icon" href="favicon.ico?v=92">
-<link rel="apple-touch-icon" href="favicon.png?v=92">
-<link rel="stylesheet" href="split/style.css?v=92">
+<link rel="icon" type="image/png" href="favicon.png?v=93"><!-- favicon-mia-r90 -->
+<link rel="shortcut icon" href="favicon.ico?v=93">
+<link rel="apple-touch-icon" href="favicon.png?v=93">
+<link rel="stylesheet" href="split/style.css?v=93">
 
 
 
 
-<link rel="stylesheet" href="split/pastel.css?v=92" id="pastel-theme">
-<link rel="stylesheet" href="split/style2.css?v=92">
+<link rel="stylesheet" href="split/pastel.css?v=93" id="pastel-theme">
+<link rel="stylesheet" href="split/style2.css?v=93">
 
 
 
@@ -1912,6 +1912,7 @@
     <p><b>the december event ends tonight</b> - santa's workshop closes at midnight tonight (dec 28). spend your candy canes while you can! &#9734;</p>
 </div>
 <h2>dec 23, 2026</h2>
+    <p><b>kindle login fix</b> - fixed kindles logging you out right after signing in.</p><!-- auth93-changelog -->
     <p><b>invite friends fix</b> - tapping invite friends now opens a popup with the invite text ready to copy.</p><!-- invite-fix92-changelog -->
     <p><b>games cleanup</b> - dino runner and island maker are gone, and the black chat bar no longer floats over games.</p><!-- remove-games91-changelog -->
     <p><b>christmas tab icon</b> - the little icon next to readium in your browser tab is now a christmas R with a santa hat.</p><!-- favicon-mia-r90-changelog -->
@@ -2864,21 +2865,14 @@
   /* auth-idb-disable: NO setPersistence call this test -- default
      hierarchy with kindle IDB hidden lands on localStorage.
      (linkVerify secondary app still pins Persistence.NONE.) */
-  /* auth85: explicit LOCAL at init ONLY (never after sign-in).
-     Kindle IDB is hidden above, so LOCAL = localStorage. Default
-     hierarchy could land on in-memory when IDB detection fails,
-     losing kindle sessions. Gate listener+signin on it settling,
-     but never hang: 4s timeout resolves anyway. */
-  var authReady = (function () {
-    try {
-      if (!__lsOk) { return Promise.resolve(); }
-      return Promise.race([
-        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL),
-        new Promise(function (res) { setTimeout(res, 4000); })
-      ]).then(function () { __authDiag.mode = "local-init"; },
-              function () { __authDiag.mode = "local-init-failed"; });
-    } catch (e) { return Promise.resolve(); }
-  })();
+  /* auth93: NO setPersistence call (revert of auth85). The Dec 22
+     build confirmed working on kindle used the default hierarchy
+     with kindle IndexedDB hidden above, landing on localStorage.
+     auth85's explicit Persistence.LOCAL migrated the session at
+     init and, gated only by a 4s race timeout, could null
+     currentUser right after a kindle sign-in (instant logout,
+     Dec 24 report). Never call setPersistence here. */
+  var authReady = Promise.resolve();
   /* token watchdog: surface refresh errors in the indicator,
      never sign out on a refresh hiccup */
   function __tokenWatch() {
@@ -4450,7 +4444,6 @@
 
   document.getElementById("login-btn").onclick = function () {
     clearError();
-    try { __wasSignedIn = false; __authNullRetry = false; __nullSince = 0; } catch (eH) {}
     var username = readUsername();
     var password = readPassword();
     if (!validUsername(username)) { showError("Enter your username (3-20 characters)."); return; }
@@ -24328,6 +24321,7 @@ function alcRenderRecipes() {
       }, 1000);
       return;
     }
+    var __unexpectedOut = (!user && __wasSignedIn && !__explicitSignOut);
     if (!user) { __wasSignedIn = false; __explicitSignOut = false; __authNullRetry = false; }
     refreshHome();
     if (user) {
@@ -24427,6 +24421,11 @@ function alcRenderRecipes() {
         firstAuth = false;
         showScreen("home-screen");
         openSignin();
+      } else if (__unexpectedOut) {
+        /* auth93: never silently dump a kindle user home logged out */
+        goHome();
+        openSignin();
+        showError("you were logged out - sign in again." + __authDiagSuffix());
       } else {
         goHome();
       }
@@ -24452,7 +24451,7 @@ function alcRenderRecipes() {
       }
       /* auth85: corner tag removed in 70 -> this was invisible and
          kindle users were stuck with no sign-in. Open sign-in. */
-      try { if (!auth.currentUser) { openSignin(); showError("could not verify your saved login - sign in again."); } } catch (eS) {}
+      try { if (!auth.currentUser) { openSignin(); showError("could not verify your saved login - sign in again." + __authDiagSuffix()); } } catch (eS) {}
     } catch (eV) {}
   }
   function __hideAuthRetry() {
