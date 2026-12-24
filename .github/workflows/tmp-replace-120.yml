@@ -1,0 +1,19 @@
+name: tmp-replace-120
+on:
+  push:
+    paths: ["index-countdown97.html"]
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mv index-countdown97.html index.html
+          rm .github/workflows/tmp-replace-119.yml
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add index.html index-countdown97.html .github/workflows/tmp-replace-119.yml
+          git commit -m "main: games update"
+          git push
