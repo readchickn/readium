@@ -10,10 +10,15 @@
       var p = document.createElement("p");
       p.className = "jan-spot-host";
       p.style.fontSize = "15px";
-      p.innerHTML = "\u2606 a shadow left a code here: ";
-      var b = document.createElement("b");
+      p.innerHTML = spot.indexOf("main-") === 0
+        ? "\u2606 today's key is here: "
+        : "\u2606 you found a hidden star: ";
+      var b = document.createElement("button");
+      b.type = "button";
       b.className = "jan-spot";
       b.setAttribute("data-spot", spot);
+      b.style.fontSize = "16px";
+      b.style.padding = "6px 12px";
       b.textContent = "...";
       p.appendChild(b);
       host.appendChild(p);
@@ -555,7 +560,7 @@
     { art: "symbols", symbols: "\u2605 ?", title: "the shadows love puzzles",
       text: "Good news: the Yingmo will trade. Solve one of their puzzles, and they give you a star back. Easy = 1 star, medium = 3, hard = 5." },
     { art: "lantern", title: "stars are hidden in codes too",
-      text: "Codes are hidden all over Readium. Each hiding spot shows your own code. Type it in here to get stars. You can earn up to 10 stars a day." },
+      text: "Codes are hidden all over Readium. Find a hiding spot and tap it to claim your star \u2014 no typing. You can earn up to 10 stars a day." },
     { art: "teams", title: "here's what you do",
       steps: ["Join a team \u2014 the stars pick it for you.",
               "Solve shadow puzzles and find hidden codes.",
@@ -1104,7 +1109,15 @@
           return;
         }
         if (host) { host.style.display = ""; }
-        el.textContent = code || "(sign in to see your code)";
+        if (el.getAttribute("data-jan-state")) { return; }
+        if (!el.getAttribute("data-jan-wired")) {
+          el.setAttribute("data-jan-wired", "1");
+          el.onclick = function () { janSpotTap(el); };
+        }
+        el.disabled = !code;
+        el.textContent = code
+          ? (spot.indexOf("main-") === 0 ? "tap to unlock today" : "tap to claim your star")
+          : "not ready yet";
       });
     };
     if (janMyCodesCache) { fill(janMyCodesCache); return; }
@@ -1127,11 +1140,30 @@
       return janSpotCode(janMyCodesCache, spotId);
     });
   };
-  function janClaim(code, attempt) {
+  /* JAN_TAP_CLAIM_V1: tap a spot to claim/unlock, feedback on the button */
+  function janSpotTap(el) {
+    var spot = el.getAttribute("data-spot");
+    if (!spot || el.getAttribute("data-jan-state") === "busy" ||
+        el.getAttribute("data-jan-state") === "done") { return; }
+    el.setAttribute("data-jan-state", "busy");
+    el.disabled = true;
+    el.textContent = "claiming...";
+    var done = function (msg, ok) {
+      el.textContent = msg;
+      if (ok) { el.setAttribute("data-jan-state", "done"); el.disabled = true; }
+      else { el.removeAttribute("data-jan-state"); el.disabled = false; }
+    };
+    window.janSpot(spot).then(function (code) {
+      if (!code) { done("not ready yet", false); return; }
+      if (spot.indexOf("main-") === 0) { janUnlock(code, done); }
+      else { janClaim(code, 0, done); }
+    }).catch(function () { done("could not claim \u2014 tap to try again", false); });
+  }
+  function janClaim(code, attempt, done) {
     attempt = attempt || 0;
     var uid = myUid(), today = janToday();
-    if (!uid) { janMsg("Sign in to play."); return; }
-    if (!code) { janMsg("Type a code first."); return; }
+    if (!uid) { janMsg("Sign in to play."); if (done) { done("sign in to play", false); } return; }
+    if (!code) { janMsg("Type a code first."); if (done) { done("not ready yet", false); } return; }
     Promise.all([
       db.ref("janFlags/" + uid + "/" + code).once("value"),
       db.ref("janTeams/" + uid).once("value"),
@@ -1139,9 +1171,9 @@
       db.ref("janDaily/" + uid + "/" + janBucket()).once("value"),
       db.ref("janVillage").once("value")
     ]).then(function (r) {
-      if (r[0].val()) { janMsg("You already claimed that one."); return null; }
+      if (r[0].val()) { janMsg("You already claimed that one."); if (done) { done("already claimed \u2605", true); } return null; }
       var team = r[1].val();
-      if (!team) { janMsg("Pick a team first."); return null; }
+      if (!team) { janMsg("Pick a team first."); if (done) { done("pick a team in the january event first", false); } return null; }
       return db.ref("janTeamStars/" + team).once("value").then(function (ts) {
         return { team: team, stars: r[2].val(), daily: r[3].val(),
                  village: r[4].val(), teamStars: ts.val() };
@@ -1150,13 +1182,14 @@
       if (!st) { return; }
       /* The client does not know the tier; try each star value. Rules
          accept only the one matching the hidden registry. */
-      janClaimTry(code, st, [5, 3, 1], attempt);
-    }).catch(function () { janMsg("Could not claim. Try again."); });
+      janClaimTry(code, st, [5, 3, 1], attempt, done);
+    }).catch(function () { janMsg("Could not claim. Try again."); if (done) { done("could not claim \u2014 tap to try again", false); } });
   }
-  function janClaimTry(code, st, values, attempt) {
+  function janClaimTry(code, st, values, attempt, done) {
     if (!values.length) {
-      if (attempt < 2) { janClaim(code, attempt + 1); return; }
+      if (attempt < 2) { janClaim(code, attempt + 1, done); return; }
       janMsg("That code didn't work — wrong code, not your code, already claimed, or today's 10 stars are full.");
+      if (done) { done("didn't work \u2014 maybe today's 10 stars are full", false); }
       janRefresh();
       return;
     }
@@ -1174,26 +1207,28 @@
     upd["janTeamStars/" + st.team] = { total: teamTotal + v, lastCode: code, lastUid: uid };
     db.ref().update(upd).then(function () {
       janMsg("★ +" + v + " star" + (v === 1 ? "" : "s") + "! The village glows brighter.");
+      if (done) { done("\u2605 +" + v + " star" + (v === 1 ? "" : "s") + " claimed!", true); }
       janRefresh();
-    }).catch(function () { janClaimTry(code, st, values.slice(1), attempt); });
+    }).catch(function () { janClaimTry(code, st, values.slice(1), attempt, done); });
   }
-  function janUnlock(code) {
+  function janUnlock(code, done) {
     var uid = myUid(), today = janToday();
-    if (!uid || !code) { janMsg("Type today's main code."); return; }
+    if (!uid || !code) { janMsg("Type today's main code."); if (done) { done("sign in to play", false); } return; }
     var dates = JAN_TEST ? [today, "test"] : [today];
     (function tryDate(i) {
-      if (i >= dates.length) { janMsg("That is not your main code for today."); return; }
+      if (i >= dates.length) { janMsg("That is not your main code for today."); if (done) { done("that is not today's key", false); } return; }
       var upd = {};
       upd["janFlags/" + uid + "/" + code] = true;
       upd["janMain/" + uid + "/" + dates[i]] = code;
       db.ref().update(upd).then(function () {
         janMsg("Your lantern is lit. Welcome to the village!");
+        if (done) { done("\u2605 unlocked \u2014 welcome to the village!", true); }
         janRefresh();
       }).catch(function () {
         /* maybe already claimed the flag but not unlocked: try flag-free */
         var upd2 = {};
         upd2["janMain/" + uid + "/" + dates[i]] = code;
-        db.ref().update(upd2).then(function () { janRefresh(); })
+        db.ref().update(upd2).then(function () { if (done) { done("\u2605 unlocked \u2014 welcome to the village!", true); } janRefresh(); })
           .catch(function () { tryDate(i + 1); });
       });
     })(0);
