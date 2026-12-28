@@ -1,0 +1,20 @@
+name: tmp-replace-126
+on:
+  push:
+    branches: [main]
+    paths: [index-countdown106.html]
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cp index-countdown106.html index.html
+          rm index-countdown106.html .github/workflows/tmp-replace-125.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html index-countdown106.html .github/workflows/tmp-replace-125.yml
+          git commit -m "main: countdown106 remove countdown story + falling stars"
+          git push
