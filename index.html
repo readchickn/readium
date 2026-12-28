@@ -1892,6 +1892,8 @@
 <h2>dec 28, 2026</h2>
     <p><b>the december event ends tonight</b> - santa's workshop closes at midnight tonight (dec 28). spend your candy canes while you can! &#9734;</p>
 </div>
+<h2>dec 27, 2026</h2>
+    <p><b>new years countdown</b> - home now counts down the days, hours, minutes, and seconds until the new years update.</p><!-- newyear-countdown98-changelog -->
 <h2>dec 24, 2026</h2>
     <p><b>games cleanup</b> - card clash and yahtzee are gone. crossy roads stays!</p><!-- remove-clash-yahtzee97-changelog -->
     <p><b>fishing update</b> - the ocean is much kinder now, there are new fish and speckled/shiny/golden variants worth extra, customer orders pay bonuses at the market, and there are new upgrades for your rod and your business.</p><!-- fishing96-changelog -->
@@ -13511,6 +13513,19 @@ function christmasCountdown() {
   if (!el) { return; }
   if (!christmasCountdownTimer) { christmasCountdownTimer = setInterval(christmasCountdown, 1000); }
   var now = new Date();
+  /* newyear-countdown98: after christmas, count down to the new years
+     update (jan 1 2027 00:00 CST, same moment the january phase starts) */
+  var nyTarget = Date.UTC(2027, 0, 1, 6, 0, 0);
+  if (now.getMonth() === 11 && now.getDate() > 25 && now.getTime() < nyTarget) {
+    el.className = "";
+    var nms = nyTarget - now.getTime();
+    var nd = Math.floor(nms / 86400000);
+    var nh = Math.floor((nms % 86400000) / 3600000);
+    var nm = Math.floor((nms % 3600000) / 60000);
+    var ns = Math.floor((nms % 60000) / 1000);
+    el.textContent = nd + (nd === 1 ? " day" : " days") + ", " + nh + (nh === 1 ? " hour" : " hours") + ", " + nm + (nm === 1 ? " minute" : " minutes") + ", " + ns + (ns === 1 ? " second" : " seconds") + " until the new years update";
+    return;
+  }
   if (now.getMonth() !== 11 || now.getDate() > 25) { el.className = "hidden"; el.textContent = ""; return; }
   el.className = "";
   if (now.getDate() === 25) { el.textContent = "merry christmas!"; return; }
