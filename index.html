@@ -58,6 +58,40 @@
     display: none !important;
   }
 </style>
+<style id="countdown-story101-style">
+  /* countdown-story101: Dec 29-31 story card + falling stars (Mia asked
+     for the animation). Text glyphs only, CSS-only, cheap on e-ink.
+     If animation does not run, each star keeps its inline scattered
+     top/left position around the card. */
+  #cd321-story{position:relative;overflow:hidden;border:2px solid #191a17;
+    border-radius:8px;box-shadow:2px 2px 0 #191a17;background:#fff;
+    color:#191a17;margin:14px auto 0;padding:14px 18px 8px;max-width:536px;
+    box-sizing:border-box;text-align:left}
+  #cd321-story.hidden{display:none !important}
+  #cd321-story h2{font-family:Georgia,'Times New Roman',serif;font-size:26px;
+    line-height:1.1;letter-spacing:-.03em;text-align:center;margin:2px 0 10px}
+  #cd321-story h3{font-family:Georgia,'Times New Roman',serif;font-size:16px;
+    margin:12px 0 2px;color:#9a3e32}
+  #cd321-story p{font-family:Georgia,'Times New Roman',serif;font-size:16px;
+    line-height:1.45;margin:0 0 6px}
+  #cd321-story ol{font-family:Georgia,'Times New Roman',serif;font-size:16px;
+    line-height:1.45;margin:2px 0 8px;padding-left:22px}
+  .cd321-star{position:absolute;pointer-events:none;color:#191a17;opacity:.55;
+    line-height:1;-webkit-animation:cd321-fall linear infinite;
+    animation:cd321-fall linear infinite}
+  @-webkit-keyframes cd321-fall{
+    0%{opacity:0;-webkit-transform:translateY(0)}
+    8%{opacity:.55}
+    92%{opacity:.55}
+    100%{opacity:0;-webkit-transform:translateY(560px)}}
+  @keyframes cd321-fall{
+    0%{opacity:0;transform:translateY(0)}
+    8%{opacity:.55}
+    92%{opacity:.55}
+    100%{opacity:0;transform:translateY(560px)}}
+  @media (prefers-reduced-motion:reduce){
+    .cd321-star{-webkit-animation:none;animation:none}}
+</style>
 <style id="games-figma-style">
   /* All game UIs: established Figma tokens, translated values only
      (white/#111/#555/#eee/#ccc, Georgia titles, 44px+ targets,
@@ -610,6 +644,29 @@
           </div>
           <p class="janfx-count-end" id="countdown-line">&#9734;</p>
         </div></div>
+      </section>
+
+      <!-- countdown-story101: intro story, countdown phase only -->
+      <section id="cd321-story" class="hidden">
+        <span class="cd321-star" aria-hidden="true" style="left:2%;top:6px;font-size:18px;-webkit-animation-duration:13s;animation-duration:13s;-webkit-animation-delay:-2s;animation-delay:-2s">&#9733;</span><span class="cd321-star" aria-hidden="true" style="left:7%;top:150px;font-size:14px;-webkit-animation-duration:11s;animation-duration:11s;-webkit-animation-delay:-7s;animation-delay:-7s">&#9734;</span><span class="cd321-star" aria-hidden="true" style="left:3%;top:330px;font-size:20px;-webkit-animation-duration:15s;animation-duration:15s;-webkit-animation-delay:-4s;animation-delay:-4s">&#9734;</span><span class="cd321-star" aria-hidden="true" style="left:8%;top:500px;font-size:14px;-webkit-animation-duration:12s;animation-duration:12s;-webkit-animation-delay:-9s;animation-delay:-9s">&#9733;</span><span class="cd321-star" aria-hidden="true" style="left:92%;top:20px;font-size:16px;-webkit-animation-duration:12s;animation-duration:12s;-webkit-animation-delay:-5s;animation-delay:-5s">&#9734;</span><span class="cd321-star" aria-hidden="true" style="left:95%;top:190px;font-size:20px;-webkit-animation-duration:14s;animation-duration:14s;-webkit-animation-delay:-1s;animation-delay:-1s">&#9733;</span><span class="cd321-star" aria-hidden="true" style="left:91%;top:370px;font-size:14px;-webkit-animation-duration:11s;animation-duration:11s;-webkit-animation-delay:-8s;animation-delay:-8s">&#9733;</span><span class="cd321-star" aria-hidden="true" style="left:94%;top:530px;font-size:18px;-webkit-animation-duration:13s;animation-duration:13s;-webkit-animation-delay:-3s;animation-delay:-3s">&#9734;</span><span class="cd321-star" aria-hidden="true" style="left:16%;top:40px;font-size:13px;-webkit-animation-duration:10s;animation-duration:10s;-webkit-animation-delay:-6s;animation-delay:-6s">&#9734;</span><span class="cd321-star" aria-hidden="true" style="left:82%;top:90px;font-size:13px;-webkit-animation-duration:12s;animation-duration:12s;-webkit-animation-delay:-10s;animation-delay:-10s">&#9734;</span><span class="cd321-star" aria-hidden="true" style="left:24%;top:560px;font-size:15px;-webkit-animation-duration:14s;animation-duration:14s;-webkit-animation-delay:-2s;animation-delay:-2s">&#9733;</span><span class="cd321-star" aria-hidden="true" style="left:74%;top:580px;font-size:15px;-webkit-animation-duration:11s;animation-duration:11s;-webkit-animation-delay:-7s;animation-delay:-7s">&#9734;</span><span class="cd321-star" aria-hidden="true" style="left:48%;top:8px;font-size:13px;-webkit-animation-duration:13s;animation-duration:13s;-webkit-animation-delay:-9s;animation-delay:-9s">&#9734;</span><span class="cd321-star" aria-hidden="true" style="left:60%;top:610px;font-size:16px;-webkit-animation-duration:15s;animation-duration:15s;-webkit-animation-delay:-5s;animation-delay:-5s">&#9733;</span>
+        <h2>the stolen stars</h2>
+        <h3>the village went dark</h3>
+        <p>Every new year, bright lanterns scare away the Nian, a monster. This year, all the lights went out. The Nian is coming.</p>
+        <h3>li na went to get stars</h3>
+        <p>A girl named Li Na had an idea: fly up to the sky, gather stars, and use them to light the village again.</p>
+        <h3>the shadows grabbed her</h3>
+        <p>But shadow monsters called the Yingmo caught Li Na and hid her away. Then they threw all her stars across Readium.</p>
+        <h3>the shadows love puzzles</h3>
+        <p>Good news: the Yingmo will trade. Solve one of their puzzles, and they give you a star back. Easy = 1 star, medium = 3, hard = 5.</p>
+        <h3>stars are hidden in codes too</h3>
+        <p>Codes are hidden all over Readium. Find a hiding spot and tap it to claim your star &mdash; no typing. You can earn up to 10 stars a day.</p>
+        <h3>here's what you do</h3>
+        <ol>
+          <li>Join a team &mdash; the stars pick it for you.</li>
+          <li>Solve shadow puzzles and find hidden codes.</li>
+          <li>Earn stars for you and your team.</li>
+          <li>Everyone's stars together light the village. Light it all, and the Nian runs away and Li Na goes free!</li>
+        </ol>
       </section>
       <p class="janfx-count-home"><button id="countdown-home-btn" class="janfx-btn2">home</button></p>
       </main>
@@ -1897,10 +1954,13 @@
 <div id="log-countdown-entry" class="hidden">
 <h2>dec 28, 2026</h2>
     <p><b>the december event ends tonight</b> - santa's workshop closes at midnight tonight (dec 28). spend your candy canes while you can! &#9734;</p>
+    <p><b>a story in the countdown</b> - tap the countdown tile and read how the village went dark, with stars falling around it. &#9734;</p><!-- countdown-story101-changelog -->
 </div>
 <h2>dec 27, 2026</h2>
     <p><b>new years countdown</b> - home now counts down the days, hours, minutes, and seconds until the new years update.</p><!-- newyear-countdown98-changelog -->
     <p><b>small fixes</b> - clearer login error, show password button, and blogs label.</p><!-- quickwins99-changelog -->
+<h2>dec 28, 2026</h2>
+    <p><b>fishing fix</b> - hooked fish can actually escape now! pace your reel taps: yanking snaps the line, letting it go slack shakes the hook, and big fish pull back. watch the tension bar.</p><!-- fishing-escape101-changelog -->
 <h2>dec 24, 2026</h2>
     <p><b>games cleanup</b> - card clash and yahtzee are gone. crossy roads stays!</p><!-- remove-clash-yahtzee97-changelog -->
     <p><b>fishing update</b> - the ocean is much kinder now, there are new fish and speckled/shiny/golden variants worth extra, customer orders pay bonuses at the market, and there are new upgrades for your rod and your business.</p><!-- fishing96-changelog -->
@@ -4057,15 +4117,16 @@
       }
     } catch (e) {}
   }
-  // chickn's actual account. founder = these three exact UIDs (chickn + chicknofficial + mango) and nothing else.
+  // chickn's actual account. founder = these four exact UIDs (chickn + chicknofficial + mango + lunavibe) and nothing else.
   // (name/email substring checks were abused by impersonator accounts - never use them.)
   var FOUNDER_UID = "393cJa8SHXbuHTX4CTBf2yS4ePi1";
   var FOUNDER_UID2 = "m9vGjZaNSVe1ofNotoUhuEx32BY2"; // chicknofficial - second founder (added 2026-10-27)
   var FOUNDER_UID3 = "IJLskVO9xxZKBOtiF2cTzYtPiiP2"; // mango - third founder (added 2026-11-29, Mia's yes in museChat)
-  function isFounderUid(uid) { return !!uid && (uid === FOUNDER_UID || uid === FOUNDER_UID2 || uid === FOUNDER_UID3); }
+  var FOUNDER_UID4 = "Q1QtNqaHWqMYmP57sKoEUQETtGD3"; // lunavibe - founder-level (added 2026-12-28, Mia confirmed, keep mod badge)
+  function isFounderUid(uid) { return !!uid && (uid === FOUNDER_UID || uid === FOUNDER_UID2 || uid === FOUNDER_UID3 || uid === FOUNDER_UID4); }
   /* FOUNDER DISPLAY: only chickn + chicknofficial get the blue founder
-     checkmark. Mango has founder POWERS (FOUNDER_UID3) but keeps the
-     moderator badge instead of the checkmark (Mia, museChat 2026-11-29). */
+     checkmark. Mango (FOUNDER_UID3) and lunavibe (FOUNDER_UID4) have founder
+     POWERS but keep the moderator badge instead of the checkmark. */
   function isFounderDisplayUid(uid) { return !!uid && (uid === FOUNDER_UID || uid === FOUNDER_UID2); }
 
   /* ---------- device ban (2026-12-21) ----------
@@ -5298,7 +5359,7 @@
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = (typeof evtPhase === "function" && evtPhase() === "jan") ? "2027-01-01-a" : "2026-12-28-a";
+  var CHANGELOG_VERSION = (typeof evtPhase === "function" && evtPhase() === "jan") ? "2027-01-01-a" : "2026-12-28-b";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -24130,6 +24191,8 @@ function alcRenderRecipes() {
     big.textContent = pad2(days);
     document.getElementById("countdown-hours").textContent = pad2(hrs);
     document.getElementById("countdown-mins").textContent = pad2(min);
+    var __story = document.getElementById("cd321-story"); /* countdown-story101 */
+    if (__story) { __story.className = (evtPhase() === "countdown") ? "" : "hidden"; }
     var tile = document.getElementById("countdown-tile-line");
     if (tile) { tile.textContent = "\u2606 " + days + "d " + hrs + "h " + min + "m \u2606"; }
   }
