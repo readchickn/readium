@@ -284,7 +284,7 @@ var FISH_COOLDOWN_S = 5;
 var SPOTS = {
   pond: {
     name: "pond", biteMin: 3, biteMax: 9, biteWindow: 2000,
-    dist: 60, tensionPerReel: 7, decayPerSec: 6, fightMin: 5, fightMax: 12,
+    dist: 60, tensionPerReel: 13, decayPerSec: 10, fightMin: 2, fightMax: 5, /* fishing-escape101 */
     common: [
       { name: "bluegill", min: 8, max: 20 }, { name: "minnow", min: 5, max: 10 },
       { name: "perch", min: 10, max: 25 }, { name: "catfish", min: 20, max: 60 }, { name: "sunfish", min: 10, max: 22 }, { name: "bullhead", min: 15, max: 35 }
@@ -303,7 +303,7 @@ var SPOTS = {
   },
   river: {
     name: "river", biteMin: 2, biteMax: 7, biteWindow: 1500,
-    dist: 80, tensionPerReel: 9, decayPerSec: 5, fightMin: 7, fightMax: 15,
+    dist: 80, tensionPerReel: 13, decayPerSec: 11, fightMin: 3, fightMax: 6, /* fishing-escape101 */
     common: [
       { name: "dace", min: 8, max: 15 }, { name: "chub", min: 10, max: 25 },
       { name: "grayling", min: 15, max: 30 }, { name: "pike", min: 40, max: 90 }
@@ -320,7 +320,7 @@ var SPOTS = {
   },
   ocean: {
     name: "ocean", biteMin: 3, biteMax: 8, biteWindow: 2600,
-    dist: 100, tensionPerReel: 6, decayPerSec: 8, fightMin: 4, fightMax: 9, /* fishing96 ocean easier */
+    dist: 100, tensionPerReel: 11, decayPerSec: 12, fightMin: 2, fightMax: 5, /* fishing96 ocean easier + escape101 */
     common: [
       { name: "sardine", min: 10, max: 20 }, { name: "mackerel", min: 20, max: 40 },
       { name: "herring", min: 15, max: 30 }, { name: "sea bass", min: 30, max: 70 }, { name: "flounder", min: 25, max: 55 }
@@ -368,6 +368,10 @@ var fishState = "idle"; // idle | waiting | bite | reeling | cooldown
 var fishCurrent = null; // {name, rarity, size}
 var fishTension = 0;
 var fishDist = 0;
+var fishSlackSince = 0; /* fishing-escape101: when tension hit slack */
+var fishLastReel = 0; /* fishing-escape101: yank penalty */
+var FISH_FIGHT_MULT = { common: 0.85, uncommon: 1, rare: 1.2, legendary: 1.4 };
+var FISH_PULLBACK = { common: [0, 1], uncommon: [0, 2], rare: [1, 3], legendary: [2, 4] };
 var fishTimers = [];
 var fishMarketTimer = null;
 
@@ -481,7 +485,8 @@ function fishShow() {
   if (fishState === "reeling") {
     fishEl("water-tension").className = "";
     fishEl("water-dist").className = "";
-    fishEl("water-tension").innerHTML = "tension: <span class=\"bar\">" + fishBar(fishTension) + "</span> " + Math.round(fishTension) + "%";
+    var fishZone = fishTension >= 85 ? " DANGER - ease off!" : fishTension >= 65 ? " ease off..." : fishTension <= 10 ? " too slack - reel!" : "";
+    fishEl("water-tension").innerHTML = "tension: <span class=\"bar\">" + fishBar(fishTension) + "</span> " + Math.round(fishTension) + "%" + fishZone;
     fishEl("water-dist").innerHTML = "distance: <span class=\"bar\">" + fishBar(100 * fishDist / fishCurrent.dist) + "</span> " + fishDist + "m";
   } else {
     fishEl("water-tension").className = "hidden";
@@ -536,38 +541,62 @@ function fishReelIn() {
   if (fishState !== "bite") { return; }
   fishClearTimers();
   var spot = SPOTS[fishSave.spot];
-  fishTension = 20;
+  fishTension = 25;
   fishDist = fishCurrent.dist;
-  fishSetState("reeling", "reel it in — keep the tension down!");
+  fishSlackSince = 0;
+  fishLastReel = 0;
+  fishSetState("reeling", "reel it in - pace your taps! too fast snaps, too slack shakes the hook.");
   fishTimers.push(setInterval(function () {
     if (fishState !== "reeling") { return; }
     fishTension = Math.max(0, fishTension - spot.decayPerSec * 0.1);
+    if (fishTension <= 5) {
+      if (!fishSlackSince) { fishSlackSince = Date.now(); }
+      else if (Date.now() - fishSlackSince >= 2500) { fishEscape("slack"); return; }
+    } else { fishSlackSince = 0; }
     fishShow();
   }, 100));
   (function scheduleFight() {
     if (fishState !== "reeling") { return; }
     fishTimers.push(setTimeout(function () {
       if (fishState !== "reeling") { return; }
-      fishTension += (spot.fightMin + Math.random() * (spot.fightMax - spot.fightMin)) * (fishHasUpgrade("gloves") ? 0.5 : 1) * ((fishSave.spot === "ocean" && fishHasUpgrade("boat")) ? 0.7 : 1);
+      if (fishTension >= 85 && Math.random() < 0.3) { fishEscape("shake"); return; }
+      var mult = FISH_FIGHT_MULT[fishCurrent.rarity] || 1;
+      fishTension += (spot.fightMin + Math.random() * (spot.fightMax - spot.fightMin)) * mult * (fishHasUpgrade("gloves") ? 0.5 : 1) * ((fishSave.spot === "ocean" && fishHasUpgrade("boat")) ? 0.7 : 1);
+      var pb = FISH_PULLBACK[fishCurrent.rarity] || [0, 1];
+      fishDist = Math.min(fishCurrent.dist, fishDist + (pb[0] + Math.random() * (pb[1] - pb[0])) * ((fishSave.spot === "ocean" && fishHasUpgrade("boat")) ? 0.7 : 1));
+      fishDist = Math.round(fishDist * 10) / 10;
       if (fishTension >= 100) { fishSnap(); return; }
+      fishEl("water-state").textContent = "it pulled back! watch the tension...";
       fishShow();
       scheduleFight();
-    }, 900 + Math.random() * 700));
+    }, 1100 + Math.random() * 700));
   })();
 }
 function fishReel() {
   if (fishState !== "reeling") { return; }
   var spot = SPOTS[fishSave.spot];
-  fishDist -= (fishHasUpgrade("reel") ? 12 : 8) + (fishHasUpgrade("arms") ? 4 : 0);
-  fishTension += fishHasUpgrade("line") ? 5 : spot.tensionPerReel;
+  var now = Date.now();
+  var yank = fishLastReel && (now - fishLastReel < 700);
+  fishLastReel = now;
+  var pull = (fishHasUpgrade("reel") ? 12 : 8) + (fishHasUpgrade("arms") ? 4 : 0);
+  if (yank || fishTension > 75) { pull = pull / 2; }
+  fishDist -= pull;
+  fishTension += (spot.tensionPerReel - (fishHasUpgrade("line") ? 4 : 0)) * (FISH_FIGHT_MULT[fishCurrent.rarity] || 1) + (yank ? 8 : 0);
+  if (yank) { fishEl("water-state").textContent = "don't yank! pace your taps..."; }
   if (fishTension >= 100) { fishSnap(); return; }
   if (fishDist <= 0) { fishCaught(); return; }
   fishShow();
 }
-function fishSnap() {
+function fishSnap() { fishEscape("snap"); }
+function fishEscape(reason) {
   fishClearTimers();
-  fishEl("fish-msg").textContent = "the line snapped! the " + fishCurrent.name + " got away.";
+  var name = fishCurrent ? fishCurrent.name : "fish";
+  fishEl("fish-msg").textContent = reason === "slack" ? "the line went slack and the " + name + " shook the hook! keep some tension on it."
+    : reason === "shake" ? "the " + name + " shook free in the danger zone! ease off when tension is high."
+    : "the line snapped! the " + name + " got away.";
   fishCurrent = null;
+  fishSlackSince = 0;
+  fishLastReel = 0;
   fishCooldown();
 }
 var fishBoardOn = false;
@@ -660,6 +689,8 @@ function fishReset() {
   fishCurrent = null;
   fishTension = 0;
   fishDist = 0;
+  fishSlackSince = 0;
+  fishLastReel = 0;
   fishState = "idle";
   var cast = fishEl("fish-cast");
   if (cast) { cast.disabled = false; cast.textContent = "cast line"; }
