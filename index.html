@@ -1901,7 +1901,7 @@
     <p><b>the december event ends tonight</b> - santa's workshop closes at midnight tonight (dec 28). spend your candy canes while you can! &#9734;</p>
 </div>
 <h2>dec 31, 2026</h2>
-    <p><b>online list fix</b> - online list no longer shows reader while names load - people show up once their name is ready.</p><!-- reader-presence109-changelog -->
+    <p><b>online list fix</b> - "reader" entries are hidden from the online list entirely - people show up once their real name is ready.</p><!-- reader-presence110-changelog -->
 <h2>dec 27, 2026</h2>
     <p><b>new years countdown</b> - home now counts down the days, hours, minutes, and seconds until the new years update.</p><!-- newyear-countdown98-changelog -->
     <p><b>small fixes</b> - clearer login error, show password button, and blogs label.</p><!-- quickwins99-changelog -->
@@ -3536,7 +3536,7 @@
         var v = data[keys[i]] || {};
         if (now - (v.at || 0) > 5 * 60 * 1000) { continue; }
         var nm = (typeof v.name === "string") ? v.name.trim() : "";
-        if (nm) { rows.push({ name: nm, uid: keys[i] }); }
+        if (nm && nm.toLowerCase() !== "reader") { rows.push({ name: nm, uid: keys[i] }); }
       }
     }
     rows.sort(function (a, b) {
