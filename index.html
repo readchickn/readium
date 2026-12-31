@@ -1894,6 +1894,7 @@
 <div id="log-jan-entry" class="hidden">
 <h2>jan 1, 2027</h2>
     <p><b>the stolen stars</b> - the january event is live! the village went dark and its stars were scattered. find today's main code hidden somewhere on readium to unlock the event, solve the shadow puzzles, hunt for hidden codes, and return stars with your team to light the village again. codes are personal - a hiding spot shows your own code, so sharing yours will not work for anyone else. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
+    <p><b>new january logo</b> - home has a fireworks logo for january, and the little icon next to readium in your browser tab is now a gold R.</p><!-- jan-logo107-changelog -->
 </div>
 <div id="log-countdown-entry" class="hidden">
 <h2>dec 28, 2026</h2>
@@ -24140,12 +24141,23 @@ function alcRenderRecipes() {
     showScreen("countdown-screen");
     evtCountdownRender();
   }
-  function applyLogoSwap() {
-    var img = document.getElementById("home-logo");
-    if (!img) { return; }
+  function applyLogoSwap() { /* jan-logo107 */
     var now = (typeof JAN_TEST !== "undefined" && JAN_TEST) ? evtNow() : Date.now();
-    var want = now >= EVT_JAN_START ? "logo.png" : "christmas-logo.gif";
-    if ((img.getAttribute("src") || "") !== want) { img.src = want; }
+    var inJan = now >= EVT_JAN_START && now < EVT_JAN_END;
+    var img = document.getElementById("home-logo");
+    if (img) {
+      var want = inJan ? "jan-logo.gif" : (now < EVT_JAN_START ? "christmas-logo.gif" : "logo.png");
+      if ((img.getAttribute("src") || "") !== want) { img.src = want; }
+    }
+    var icons = [
+      ["link[rel='icon']", inJan ? "jan-favicon.png?v=107" : "favicon.png?v=97"],
+      ["link[rel='shortcut icon']", inJan ? "jan-favicon.png?v=107" : "favicon.ico?v=97"],
+      ["link[rel='apple-touch-icon']", inJan ? "jan-favicon.png?v=107" : "favicon.png?v=97"]
+    ];
+    for (var i = 0; i < icons.length; i++) {
+      var link = document.querySelector(icons[i][0]);
+      if (link && link.getAttribute("href") !== icons[i][1]) { link.setAttribute("href", icons[i][1]); }
+    }
   }
   function applyEventPhase() {
     applyLogoSwap();
