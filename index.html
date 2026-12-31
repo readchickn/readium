@@ -24141,22 +24141,25 @@ function alcRenderRecipes() {
     showScreen("countdown-screen");
     evtCountdownRender();
   }
-  function applyLogoSwap() { /* jan-logo107 */
+  function applyLogoSwap() { /* jan-logo107 + logo2027-108 */
     var now = (typeof JAN_TEST !== "undefined" && JAN_TEST) ? evtNow() : Date.now();
     var inJan = now >= EVT_JAN_START && now < EVT_JAN_END;
+    var afterJan = now >= EVT_JAN_END;
     var img = document.getElementById("home-logo");
     if (img) {
-      var want = inJan ? "jan-logo.gif" : (now < EVT_JAN_START ? "christmas-logo.gif" : "logo.png");
+      var want = inJan ? "jan-logo.gif" : (now < EVT_JAN_START ? "christmas-logo.gif" : "logo-2027.png");
       if ((img.getAttribute("src") || "") !== want) { img.src = want; }
     }
     var icons = [
-      ["link[rel='icon']", inJan ? "jan-favicon.png?v=107" : "favicon.png?v=97"],
-      ["link[rel='shortcut icon']", inJan ? "jan-favicon.png?v=107" : "favicon.ico?v=97"],
-      ["link[rel='apple-touch-icon']", inJan ? "jan-favicon.png?v=107" : "favicon.png?v=97"]
+      ["link[rel='icon']", inJan ? "jan-favicon.png?v=107" : (afterJan ? "favicon-2027.png?v=108" : "favicon.png?v=97"), "image/png"],
+      ["link[rel='shortcut icon']", inJan ? "jan-favicon.png?v=107" : (afterJan ? "favicon-2027.png?v=108" : "favicon.ico?v=97"), (inJan || afterJan) ? "image/png" : null],
+      ["link[rel='apple-touch-icon']", inJan ? "jan-favicon.png?v=107" : (afterJan ? "favicon-2027.png?v=108" : "favicon.png?v=97"), "image/png"]
     ];
     for (var i = 0; i < icons.length; i++) {
       var link = document.querySelector(icons[i][0]);
       if (link && link.getAttribute("href") !== icons[i][1]) { link.setAttribute("href", icons[i][1]); }
+      if (link && icons[i][2] && link.getAttribute("type") !== icons[i][2]) { link.setAttribute("type", icons[i][2]); }
+      if (link && !icons[i][2] && link.getAttribute("type")) { link.removeAttribute("type"); }
     }
   }
   function applyEventPhase() {
