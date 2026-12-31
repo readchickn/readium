@@ -1900,6 +1900,8 @@
 <h2>dec 28, 2026</h2>
     <p><b>the december event ends tonight</b> - santa's workshop closes at midnight tonight (dec 28). spend your candy canes while you can! &#9734;</p>
 </div>
+<h2>dec 31, 2026</h2>
+    <p><b>online list fix</b> - online list no longer shows reader while names load - people show up once their name is ready.</p><!-- reader-presence109-changelog -->
 <h2>dec 27, 2026</h2>
     <p><b>new years countdown</b> - home now counts down the days, hours, minutes, and seconds until the new years update.</p><!-- newyear-countdown98-changelog -->
     <p><b>small fixes</b> - clearer login error, show password button, and blogs label.</p><!-- quickwins99-changelog -->
@@ -3473,18 +3475,31 @@
     var ref = presenceRef;
     var uid = u.uid;
     var __presName = null;
+    var __presLoading = false;
     var writePresence = function () {
       if (__presName) {
         ref.onDisconnect().remove();
         ref.set({ name: __presName, at: firebase.database.ServerValue.TIMESTAMP });
         return;
       }
+      if (__presLoading) { return; }
+      __presLoading = true;
       db.ref("users/" + uid + "/name").once("value", function (snap) {
-        __presName = snap.val() || displayName();
+        __presLoading = false;
+        if (__presenceUid !== uid) { return; }
+        var loaded = snap.val();
+        loaded = (typeof loaded === "string") ? loaded.trim() : "";
+        if (!loaded) {
+          var authName = "";
+          try { authName = (auth.currentUser && auth.currentUser.uid === uid && auth.currentUser.displayName) ? String(auth.currentUser.displayName).trim() : ""; } catch (e) {}
+          if (authName && authName !== "Reader") { loaded = authName; }
+        }
+        if (!loaded) { return; } /* name not loaded yet: show nothing, retry on heartbeat/reconnect */
+        __presName = loaded;
         ref.onDisconnect().remove();
         ref.set({ name: __presName, at: firebase.database.ServerValue.TIMESTAMP });
-      });
-    }; /* bw-trim: name read once, not every heartbeat */
+      }, function () { __presLoading = false; });
+    }; /* name read once it loads, not every heartbeat; never write placeholder "Reader" */
     db.ref(".info/connected").on("value", function (snap) {
       if (snap.val() === true) { writePresence(); }
     });
@@ -3520,7 +3535,8 @@
       for (var i = 0; i < keys.length; i++) {
         var v = data[keys[i]] || {};
         if (now - (v.at || 0) > 5 * 60 * 1000) { continue; }
-        if (v.name) { rows.push({ name: v.name, uid: keys[i] }); }
+        var nm = (typeof v.name === "string") ? v.name.trim() : "";
+        if (nm) { rows.push({ name: nm, uid: keys[i] }); }
       }
     }
     rows.sort(function (a, b) {
