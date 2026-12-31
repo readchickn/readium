@@ -1,0 +1,22 @@
+name: tmp-replace-130
+on:
+  push:
+    paths:
+      - index-countdown110.html
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: replace index
+        run: |
+          cp index-countdown110.html index.html
+          rm index-countdown110.html
+          rm -f .github/workflows/tmp-replace-129.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "countdown110: hide reader in online list"
+          git push
