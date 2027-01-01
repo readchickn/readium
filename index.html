@@ -73,9 +73,10 @@
     font-size: 19px; overflow: hidden;
   }
   #home-screen > #home-sort-btn.hidden { display: none !important; }
+  #home-screen > #jan-home-tile { padding: 0; }
   #jan-home-img {
-    display: block; width: auto; max-width: 100%; max-height: 44px;
-    height: auto; margin: 0 auto;
+    /* stretch banner art to fill the whole button, no black bars */
+    display: block; width: 100%; height: 100%; margin: 0;
   }
   #home-rescue-line {
     clear: both; text-align: center; font-size: 14px; margin: 4px 1% 8px 1%;
@@ -256,7 +257,7 @@
   <button id="home-apps-btn" class="secondary">see all apps</button>
   <button id="dash-btn" class="secondary">mod dashboard</button>
   <p id="christmas-countdown" class="hidden" style="font-size:18px;font-weight:bold;margin:4px 0;text-align:center"></p><!-- christmas-countdown76 -->
-  <p class="eyebrow home-eyebrow">pinned</p>
+  <p class="eyebrow home-eyebrow" id="pinned-eyebrow">pinned</p>
   <div id="pinned-apps"></div>
 </div>
 
@@ -1958,6 +1959,7 @@
 <div id="log-jan-entry" class="hidden">
 <h2>jan 1, 2027</h2>
     <p><b>the stolen stars</b> - the january event is live! the village went dark and its stars were scattered. find today's main code hidden somewhere on readium to unlock the event, solve the shadow puzzles, hunt for hidden codes, and return stars with your team to light the village again. codes are personal - a hiding spot shows your own code, so sharing yours will not work for anyone else. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
+    <p><b>kindle layout fix</b> - pc mode no longer turns on on kindles, so home keeps the normal kindle layout with the right-size logo and buttons.</p>
     <p><b>smaller event button</b> - the january event button on home is now the same size as the other buttons.</p>
     <p><b>january event fixes</b> - stars claim even before you sort into a team, and the game now tells you exactly when you hit the daily star limits. the sort button and event banner sit properly on the home screen, hidden stars are smaller and disappear once claimed, and the january event now shows how close your team is to rescuing li na plus a weekly quest.</p>
     <p><b>sort into a team</b> - there is now a sort me into a team button on the home screen and in the january event. one tap and the stars choose your team! the old november and december event buttons are gone.</p>
@@ -5069,8 +5071,14 @@
       })(app.fn);
       box.appendChild(btn);
     });
+    /* no pinned apps: hide the whole pinned section (2027-01-01) */
+    var __pe = document.getElementById("pinned-eyebrow");
     if (!box.children.length) {
-      box.innerHTML = "<p class=\"empty-note\">no apps pinned yet</p>";
+      box.className = "hidden";
+      if (__pe) { __pe.className = "eyebrow home-eyebrow hidden"; }
+    } else {
+      box.className = "";
+      if (__pe) { __pe.className = "eyebrow home-eyebrow"; }
     }
   }
   document.getElementById("settings-back-btn").onclick = function () {
@@ -12971,7 +12979,14 @@ function lhWbInit() {
   applyPastel();
   /* ---------- pc mode (2026-12-16): wider layout for computers.
      Off by default; body.pc-mode turns on the pc-mode-css block. ---------- */
+  function isKindleBrowser() {
+    try { return /Kindle|Silk|KF[A-Z]{2}|AmazonWebAppPlatform/i.test(navigator.userAgent || ""); }
+    catch (e) { return false; }
+  }
   function pcModeOn() {
+    /* pc mode is a wide computer layout; never apply it on a Kindle,
+       even if the account-synced setting says on (2027-01-01) */
+    if (isKindleBrowser()) { return false; }
     try { return localStorage.getItem("readium_pcmode") === "on"; } catch (e) { return false; }
   }
   function applyPcMode() {
@@ -12989,7 +13004,10 @@ function lhWbInit() {
     backupSetting("readium_pcmode", on ? "on" : "off");
     applyPcMode();
   }
-  document.getElementById("pc-mode-toggle-btn").onclick = function () { setPcMode(!pcModeOn()); };
+  document.getElementById("pc-mode-toggle-btn").onclick = function () {
+    if (isKindleBrowser()) { return; }
+    setPcMode(!pcModeOn());
+  };
   applyPcMode();
   function applyFontSize() {
     var size = "normal";
