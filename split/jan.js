@@ -1,5 +1,5 @@
 /* split/jan.js - january event, lazy-loaded Jan phase / beta */
-  var JAN_SPOT_HOSTS = {"H01":"apps-screen","H02":"home-screen","H03":"store-screen","H04":"snake-screen","H05":"fishing-screen","H06":"critter-screen","H07":"chess-screen","H08":"wyr-screen","H09":"hood-screen","H10":"pet-screen","H11":"flipbook-screen","H12":"lifehub-screen","H13":"dec-screen","H15":"board-screen","H16":"settings-screen","H17":"donate-screen","H18":"apps-screen","H19":"games-screen","H20":"apps-screen","H21":"profile-screen","H22":"profile-screen","H23":"chat-screen","H24":"chat-screen","H25":"suggest-screen","H26":"poll-screen","H27":"wyr-screen","H28":"apps-screen","H29":"apps-screen","H30":"hood-screen","H31":"chatbot-screen","H32":"mhapply-screen","H33":"store-screen","H34":"chat-screen","H35":"profile-screen","H36":"poxel-screen","H37":"trail-screen","H38":"alc-screen","H39":"life-screen","H40":"chat-screen","main-20270101":"profile-screen","main-20270102":"chat-screen","main-20270103":"home-screen","main-20270104":"suggest-screen","main-20270105":"apps-screen","main-20270106":"poll-screen","main-20270107":"wyr-screen","main-20270108":"hood-screen","main-20270109":"profile-screen","main-20270110":"chat-screen","main-20270111":"profile-screen","main-20270112":"home-screen","main-20270113":"chat-screen","main-20270114":"poll-screen","main-20270115":"suggest-screen","main-20270116":"apps-screen","main-20270117":"wyr-screen","main-20270118":"hood-screen","main-20270119":"chat-screen","main-20270120":"profile-screen","main-20270121":"home-screen","main-20270122":"profile-screen","main-20270123":"chat-screen","main-20270124":"poll-screen","main-20270125":"suggest-screen","main-20270126":"apps-screen","main-20270127":"wyr-screen","main-20270128":"hood-screen","main-20270129":"chat-screen","main-20270130":"home-screen","main-20270131":"chat-screen"};
+  var JAN_SPOT_HOSTS = {"H01":"apps-screen","H02":"home-screen","H03":"store-screen","H04":"snake-screen","H05":"fishing-screen","H06":"critter-screen","H07":"chess-screen","H08":"wyr-screen","H09":"hood-screen","H10":"pet-screen","H11":"flipbook-screen","H12":"lifehub-screen","H13":"journal-screen","H15":"board-screen","H16":"settings-screen","H17":"donate-screen","H18":"apps-screen","H19":"games-screen","H20":"apps-screen","H21":"profile-screen","H22":"profile-screen","H23":"chat-screen","H24":"chat-screen","H25":"suggest-screen","H26":"poll-screen","H27":"wyr-screen","H28":"apps-screen","H29":"apps-screen","H30":"hood-screen","H31":"chatbot-screen","H32":"mhapply-screen","H33":"store-screen","H34":"chat-screen","H35":"profile-screen","H36":"poxel-screen","H37":"trail-screen","H38":"alc-screen","H39":"life-screen","H40":"chat-screen","main-20270101":"profile-screen","main-20270102":"chat-screen","main-20270103":"home-screen","main-20270104":"suggest-screen","main-20270105":"apps-screen","main-20270106":"poll-screen","main-20270107":"wyr-screen","main-20270108":"hood-screen","main-20270109":"profile-screen","main-20270110":"chat-screen","main-20270111":"profile-screen","main-20270112":"home-screen","main-20270113":"chat-screen","main-20270114":"poll-screen","main-20270115":"suggest-screen","main-20270116":"apps-screen","main-20270117":"wyr-screen","main-20270118":"hood-screen","main-20270119":"chat-screen","main-20270120":"profile-screen","main-20270121":"home-screen","main-20270122":"profile-screen","main-20270123":"chat-screen","main-20270124":"poll-screen","main-20270125":"suggest-screen","main-20270126":"apps-screen","main-20270127":"wyr-screen","main-20270128":"hood-screen","main-20270129":"chat-screen","main-20270130":"home-screen","main-20270131":"chat-screen"};
   /* A spot is only planted/shown once its clue batch is out:
      main = today only; hidden H01-H10 Jan 1, H11-H20 Jan 8,
      H21-H32 Jan 15, H33-H39 Jan 22, H40 Jan 29. Before this fix
@@ -47,6 +47,7 @@
       else { host.appendChild(p); }
     }
     if (typeof janSpotFill === "function") { janSpotFill(); }
+    if (typeof janHomeSortCheck === "function") { janHomeSortCheck(); }
   }
   /* ---------- JANUARY EVENT: The Stolen Stars ---------- */
     var JAN_TEAMS = [
@@ -901,6 +902,36 @@
       sb.textContent = "\u2605 sort me into a team \u2605";
       sb.onclick = janSortNow;
     }
+    var hb = document.getElementById("home-sort-btn");
+    if (hb) {
+      hb.className = team ? "hidden" : "";
+      hb.disabled = false;
+      hb.textContent = "\u2605 sort me into a team \u2605";
+      hb.onclick = janSortNowHome;
+    }
+  }
+  function janSortNowHome() {
+    enterJan();
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      if (window.__janTeam) { clearInterval(iv); janTab("join"); return; }
+      var main = document.getElementById("jan-main");
+      var locked = document.getElementById("jan-locked");
+      var ready = (main && main.className.indexOf("hidden") === -1) ||
+                  (locked && locked.className.indexOf("hidden") === -1 && window.__janUnlocked === false);
+      if (ready || tries > 20) { clearInterval(iv); janSortNow(); }
+    }, 300);
+  }
+  function janHomeSortCheck() {
+    var uid = (typeof myUid === "function") ? myUid() : null;
+    var hb = document.getElementById("home-sort-btn");
+    if (!hb) { return; }
+    if (!uid) { hb.className = "hidden"; return; }
+    db.ref("janTeams/" + uid).once("value").then(function (snap) {
+      window.__janTeam = snap.val();
+      janSortButton(snap.val(), window.__janUnlocked);
+    }).catch(function () {});
   }
   function janJoinTeam() {
     if (janJoining) { return; }
