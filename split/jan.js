@@ -31,19 +31,29 @@
       if (!host) { continue; }
       var p = document.createElement("p");
       p.className = "jan-spot-host";
-      p.style.cssText = "font-size:15px;margin:6px 0;padding:6px 8px;border:1px dashed #888;text-align:center";
+      p.style.cssText = "font-size:13px;margin:2px 0;padding:0;text-align:center;clear:both";
       p.innerHTML = spot.indexOf("main-") === 0
-        ? "\u2606 today's key is here: "
-        : "\u2606 you found a hidden star: ";
+        ? "\u2606 today's key is here "
+        : "\u2606 a star is hiding here ";
       var b = document.createElement("button");
       b.type = "button";
       b.className = "jan-spot";
       b.setAttribute("data-spot", spot);
-      b.style.fontSize = "16px";
-      b.style.padding = "6px 12px";
+      b.style.fontSize = "13px";
+      b.style.padding = "2px 10px";
+      b.style.minHeight = "32px";
       b.textContent = "...";
       p.appendChild(b);
-      if (host.firstChild) { host.insertBefore(p, host.firstChild); }
+      if (host.id === "home-screen") {
+        var __eye = host.querySelector(".home-eyebrow");
+        if (__eye) { host.insertBefore(p, __eye); } else { host.appendChild(p); }
+      } else if (host.id === "chat-screen") {
+        var __cm = document.getElementById("chat-main");
+        var __nav = __cm && __cm.querySelector(".chat-nav");
+        if (__cm && __nav && __nav.nextSibling) { __cm.insertBefore(p, __nav.nextSibling); }
+        else if (host.firstChild) { host.insertBefore(p, host.firstChild); }
+        else { host.appendChild(p); }
+      } else if (host.firstChild) { host.insertBefore(p, host.firstChild); }
       else { host.appendChild(p); }
     }
     if (typeof janSpotFill === "function") { janSpotFill(); }
@@ -712,8 +722,10 @@
       db.ref("janStars/" + uid).once("value"),
       db.ref("janDaily/" + uid + "/" + janBucket()).once("value"),
       db.ref("janVillage").once("value"),
-      db.ref("janTeamStars").once("value")
+      db.ref("janTeamStars").once("value"),
+      db.ref("janDaily/" + uid).once("value")
     ]).then(function (r) {
+      window.__janRefreshedAt = Date.now();
       var unlocked = !!(r[0].val() || (r[1] && r[1].val()));
       window.__janUnlocked = unlocked;
       document.getElementById("jan-locked").className = unlocked ? "hidden" : "";
@@ -724,7 +736,25 @@
       document.getElementById("jan-main").className = unlocked ? "" : "hidden";
       window.__janTeam = r[2].val();
       janSortButton(r[2].val(), unlocked);
-      if (!unlocked) { return; }
+      janRenderRescue(janRescueBox(), (r[5].val() && r[5].val().total) || 0,
+                      r[6].val() || {}, r[2].val(), r[7] ? r[7].val() : null);
+      janHomeRescueLine((r[5].val() && r[5].val().total) || 0, r[6].val() || {}, r[2].val());
+      if (!unlocked) {
+        var __lk = document.getElementById("jan-locked");
+        if (__lk) {
+          var __lb = document.getElementById("jan-rescue-locked");
+          if (!__lb) {
+            __lb = document.createElement("div");
+            __lb.id = "jan-rescue-locked";
+            __lb.className = "janfx-panel";
+            __lb.style.margin = "8px 0";
+            __lk.appendChild(__lb);
+          }
+          janRenderRescue(__lb, (r[5].val() && r[5].val().total) || 0,
+                          r[6].val() || {}, r[2].val(), r[7] ? r[7].val() : null);
+        }
+        return;
+      }
       janRenderStory();
       var team = r[2].val();
       window.__janTeam = team;
@@ -748,13 +778,15 @@
           }
         }
       }
-      if (!team) { janRenderTeamPick(); janTab("join"); return; }
-      if (janTabCur === "join" && !janJoining) { janTab("home"); }
+      if (!team) {
+        janRenderTeamPick();
+        if (!window.__janRoutedToJoin) { window.__janRoutedToJoin = true; janTab("join"); }
+      } else if (janTabCur === "join" && !janJoining) { janTab("home"); }
       var mine = (r[3].val() && r[3].val().total) || 0;
       var daily = r[4].val() || { stars: 0, easy: 0 };
       var village = (r[5].val() && r[5].val().total) || 0;
       var teamStars = r[6].val() || {};
-      var teamName = team;
+      var teamName = team || "not sorted yet";
       JAN_TEAMS.forEach(function (t) { if (t.id === team) { teamName = t.name; } });
       var statusEl = document.getElementById("jan-status");
       var nextR = null;
@@ -859,6 +891,7 @@
      locked screen. One tap sorts you (balanced-random, same as the join
      screen) instead of just navigating to the join tab. */
   function janSortNow() {
+    if (!myUid()) { janMsg("Sign in first, then tap sort me into a team."); return; }
     if (window.__janTeam) { janTab("join"); return; }
     if (window.__janUnlocked) {
       janTab("join");
@@ -911,30 +944,56 @@
     }
   }
   function janSortNowHome() {
+    var clickedAt = Date.now();
     enterJan();
+    var scr = document.getElementById("jan-screen");
+    if (scr && scr.className.indexOf("jan-story-on") !== -1) { janStoryEnd(); }
     var tries = 0;
     var iv = setInterval(function () {
       tries++;
       if (window.__janTeam) { clearInterval(iv); janTab("join"); return; }
-      var main = document.getElementById("jan-main");
-      var locked = document.getElementById("jan-locked");
-      var ready = (main && main.className.indexOf("hidden") === -1) ||
-                  (locked && locked.className.indexOf("hidden") === -1 && window.__janUnlocked === false);
+      var ready = window.__janRefreshedAt && window.__janRefreshedAt >= clickedAt;
       if (ready || tries > 20) { clearInterval(iv); janSortNow(); }
     }, 300);
+  }
+  function janHomeRescueLine(village, teamStars, team) {
+    var el = document.getElementById("home-rescue-line");
+    if (!el) { return; }
+    var left = Math.max(0, JAN_RESCUE_GOAL - village);
+    var txt = "rescue li na: village " + village + " of " + JAN_RESCUE_GOAL + " stars";
+    if (team) {
+      var total = (teamStars[team] && teamStars[team].total) || 0;
+      var nm = team;
+      JAN_TEAMS.forEach(function (t) { if (t.id === team) { nm = t.name; } });
+      txt += " \u00B7 " + nm + " " + total + " of " + JAN_TEAM_GOAL;
+    }
+    txt += left > 0 ? " \u00B7 " + left + " to go" : " \u00B7 li na is rescued!";
+    el.textContent = txt;
+    el.className = "";
   }
   function janHomeSortCheck() {
     var uid = (typeof myUid === "function") ? myUid() : null;
     var hb = document.getElementById("home-sort-btn");
     if (!hb) { return; }
-    if (!uid) { hb.className = "hidden"; return; }
-    db.ref("janTeams/" + uid).once("value").then(function (snap) {
-      window.__janTeam = snap.val();
-      janSortButton(snap.val(), window.__janUnlocked);
+    if (!uid) {
+      hb.className = "hidden";
+      var rl = document.getElementById("home-rescue-line");
+      if (rl) { rl.className = "hidden"; }
+      return;
+    }
+    Promise.all([
+      db.ref("janTeams/" + uid).once("value"),
+      db.ref("janVillage").once("value"),
+      db.ref("janTeamStars").once("value")
+    ]).then(function (r) {
+      window.__janTeam = r[0].val();
+      janSortButton(r[0].val(), window.__janUnlocked);
+      janHomeRescueLine((r[1].val() && r[1].val().total) || 0, r[2].val() || {}, r[0].val());
     }).catch(function () {});
   }
   function janJoinTeam() {
     if (janJoining) { return; }
+    if (!myUid()) { janMsg("Sign in first, then tap sort me into a team."); return; }
     janJoining = true;
     var btn = document.getElementById("jan-join-btn");
     btn.disabled = true;
@@ -942,6 +1001,7 @@
     db.ref("janTeamStars").once("value").then(function (snap) {
       var team = janPickTeam(snap.val() || {});
       return db.ref("janTeams/" + myUid()).set(team.id).then(function () {
+        window.__janTeam = team.id;
         janTeamReveal(team, true);
       });
     }).catch(function () {
@@ -1013,6 +1073,99 @@
       if (i >= frames.length - 1) { finish(); return; }
       draw(frames[i]);
     }, 300);
+  }
+  /* Rescue progress: the village goal is the last area threshold
+     (The Sky, 4500 stars). Each team's share is a quarter of that. */
+  var JAN_RESCUE_GOAL = 4500;
+  var JAN_TEAM_GOAL = 1125;
+  var JAN_QUEST_TARGET = 25;
+  function janQuestWeek() {
+    var day = janDay();
+    var week = Math.floor((day - 1) / 7);
+    return { week: week, startDay: week * 7 + 1, endDay: Math.min(31, week * 7 + 7) };
+  }
+  function janQuestProgress(dailyAll) {
+    var w = janQuestWeek(), sum = 0;
+    if (dailyAll) {
+      for (var d = w.startDay; d <= w.endDay; d++) {
+        var rec = dailyAll[20818 + d];
+        if (rec && rec.stars) { sum += rec.stars; }
+      }
+    }
+    return { stars: sum, target: JAN_QUEST_TARGET, startDay: w.startDay,
+             endDay: w.endDay, done: sum >= JAN_QUEST_TARGET };
+  }
+  function janBar(have, need) {
+    var outer = document.createElement("div");
+    outer.style.cssText = "border:2px solid currentColor;height:14px;margin:4px 0;box-sizing:border-box";
+    var fill = document.createElement("div");
+    var pct = need > 0 ? Math.min(100, Math.round(have / need * 100)) : 100;
+    fill.style.cssText = "background:currentColor;height:100%;width:" + pct + "%";
+    outer.appendChild(fill);
+    return outer;
+  }
+  function janRenderRescue(box, village, teamStars, team, dailyAll) {
+    if (!box) { return; }
+    box.innerHTML = "";
+    var h = document.createElement("h2"); h.className = "janfx-label";
+    h.textContent = "rescue li na";
+    box.appendChild(h);
+    var left = Math.max(0, JAN_RESCUE_GOAL - village);
+    var p1 = document.createElement("p");
+    p1.style.margin = "4px 0";
+    p1.textContent = left > 0
+      ? "the village has returned " + village + " of " + JAN_RESCUE_GOAL +
+        " stars. " + left + " more stars light the sky and rescue li na!"
+      : "the sky is lit and li na is rescued! " + village + " stars returned.";
+    box.appendChild(p1);
+    box.appendChild(janBar(village, JAN_RESCUE_GOAL));
+    JAN_TEAMS.forEach(function (t) {
+      var total = (teamStars[t.id] && teamStars[t.id].total) || 0;
+      var row = document.createElement("p");
+      row.style.margin = "6px 0 0 0";
+      row.textContent = t.name + (t.id === team ? " (your team)" : "") + ": " +
+        total + " of " + JAN_TEAM_GOAL + " stars" +
+        (total >= JAN_TEAM_GOAL ? " \u2014 share complete!" :
+         " \u00B7 " + (JAN_TEAM_GOAL - total) + " to go");
+      box.appendChild(row);
+      box.appendChild(janBar(total, JAN_TEAM_GOAL));
+    });
+    if (!team) {
+      var pn = document.createElement("p");
+      pn.style.margin = "8px 0 0 0";
+      pn.textContent = "you are not on a team yet \u2014 tap sort me into a team and your stars will count for your team too.";
+      box.appendChild(pn);
+    }
+    var q = janQuestProgress(dailyAll);
+    var qh = document.createElement("h2"); qh.className = "janfx-label";
+    qh.style.marginTop = "12px";
+    qh.textContent = "weekly quest";
+    box.appendChild(qh);
+    var qp = document.createElement("p");
+    qp.style.margin = "4px 0";
+    qp.textContent = q.done
+      ? "quest complete! you returned " + q.stars + " stars this week (jan " +
+        q.startDay + "\u2013" + q.endDay + "). a new quest starts jan " +
+        Math.min(31, q.endDay + 1) + "."
+      : "return " + q.target + " stars this week (jan " + q.startDay + "\u2013" +
+        q.endDay + ") to help rescue li na. you have " + q.stars + " of " +
+        q.target + " \u00B7 " + (q.target - q.stars) + " to go.";
+    box.appendChild(qp);
+    box.appendChild(janBar(q.stars, q.target));
+  }
+  function janRescueBox() {
+    var box = document.getElementById("jan-rescue");
+    if (box) { return box; }
+    var home = document.getElementById("jan-tab-home");
+    if (!home) { return null; }
+    box = document.createElement("section");
+    box.id = "jan-rescue";
+    box.className = "janfx-panel";
+    box.style.margin = "8px 0";
+    var grid = document.getElementById("jan-home-grid");
+    if (grid && grid.parentNode === home) { home.insertBefore(box, grid); }
+    else { home.appendChild(box); }
+    return box;
   }
   function janRenderMap(village) {
     var box = document.getElementById("jan-map");
@@ -1204,6 +1357,7 @@
     if (!janSpotReleased(spot)) { return null; }
     return (codes.hidden && codes.hidden[spot]) || null;
   }
+  var janFlagsCache = null;
   function janSpotFill() {
     var els = document.querySelectorAll(".jan-spot");
     if (!els.length) { return; }
@@ -1219,15 +1373,23 @@
       var wrap = wrapOf(el);
       if (!janSpotReleased(spot)) {
         if (wrap) { wrap.style.display = "none"; } else { el.style.display = "none"; }
-      } else if (wrap) { wrap.style.display = ""; el.style.display = ""; }
-      else { el.style.display = ""; }
+      } else if (el.getAttribute("data-jan-state") !== "done") {
+        if (wrap) { wrap.style.display = ""; } el.style.display = "";
+      }
     });
     if (!myUid()) { return; }
-    var fill = function (codes) {
+    var fill = function (codes, flags) {
       Array.prototype.forEach.call(els, function (el) {
         var spot = el.getAttribute("data-spot");
         if (!janSpotReleased(spot)) { return; }
         var code = janSpotCode(codes, spot);
+        var wrap = wrapOf(el);
+        if (code && flags && flags[code]) {
+          /* already claimed: take the star off the page entirely */
+          el.setAttribute("data-jan-state", "done");
+          if (wrap) { wrap.style.display = "none"; } else { el.style.display = "none"; }
+          return;
+        }
         if (el.getAttribute("data-jan-state")) { return; }
         if (!el.getAttribute("data-jan-wired")) {
           el.setAttribute("data-jan-wired", "1");
@@ -1235,14 +1397,19 @@
         }
         el.disabled = !code;
         el.textContent = code
-          ? (spot.indexOf("main-") === 0 ? "tap to unlock today" : "tap to claim your star")
+          ? (spot.indexOf("main-") === 0 ? "unlock \u2605" : "claim \u2605")
           : "not ready yet";
       });
     };
-    if (janMyCodesCache) { fill(janMyCodesCache); return; }
-    db.ref("janMyCodes/" + myUid()).once("value").then(function (snap) {
-      janMyCodesCache = snap.val() || {};
-      fill(janMyCodesCache);
+    var needCodes = !janMyCodesCache, needFlags = !janFlagsCache;
+    if (!needCodes && !needFlags) { fill(janMyCodesCache, janFlagsCache); return; }
+    Promise.all([
+      needCodes ? db.ref("janMyCodes/" + myUid()).once("value") : Promise.resolve(null),
+      needFlags ? db.ref("janFlags/" + myUid()).once("value") : Promise.resolve(null)
+    ]).then(function (r) {
+      if (r[0]) { janMyCodesCache = r[0].val() || {}; }
+      if (r[1]) { janFlagsCache = r[1].val() || {}; }
+      fill(janMyCodesCache || {}, janFlagsCache || {});
     }).catch(function () { /* spot stays as-is; claim still works */ });
   }
   window.janSpotFill = janSpotFill;
@@ -1269,16 +1436,28 @@
     el.textContent = "claiming...";
     var done = function (msg, ok) {
       el.textContent = msg;
-      if (ok) { el.setAttribute("data-jan-state", "done"); el.disabled = true; }
+      if (ok) {
+        el.setAttribute("data-jan-state", "done"); el.disabled = true;
+        setTimeout(function () {
+          var w = el.parentNode;
+          if (w && w.className && String(w.className).indexOf("jan-spot-host") !== -1) {
+            w.style.display = "none";
+          } else { el.style.display = "none"; }
+        }, 1600);
+      }
       else { el.removeAttribute("data-jan-state"); el.disabled = false; }
     };
     window.janSpot(spot).then(function (code) {
       if (!code) { done("not ready yet", false); return; }
       if (spot.indexOf("main-") === 0) { janUnlock(code, done); }
-      else { janClaim(code, 0, done); }
+      else {
+        var n = parseInt(spot.slice(1), 10);
+        var hint = n <= 20 ? 1 : (n <= 32 ? 3 : 5);
+        janClaim(code, 0, done, hint);
+      }
     }).catch(function () { done("could not claim \u2014 tap to try again", false); });
   }
-  function janClaim(code, attempt, done) {
+  function janClaim(code, attempt, done, hint) {
     attempt = attempt || 0;
     var uid = myUid(), today = janToday();
     if (!uid) { janMsg("Sign in to play."); if (done) { done("sign in to play", false); } return; }
@@ -1292,7 +1471,27 @@
     ]).then(function (r) {
       if (r[0].val()) { janMsg("You already claimed that one."); if (done) { done("already claimed \u2605", true); } return null; }
       var team = r[1].val();
-      if (!team) { janMsg("Pick a team first."); if (done) { done("pick a team in the january event first", false); } return null; }
+      var daily0 = r[3].val() || { stars: 0, easy: 0 };
+      if (daily0.stars >= 10) {
+        janMsg("You already returned 10 stars today \u2014 that is the daily limit. Come back tomorrow!");
+        if (done) { done("today's 10 stars are full", false); }
+        return null;
+      }
+      if (hint && daily0.stars + hint > 10) {
+        janMsg("That star is worth " + hint + ", but you only have " + (10 - daily0.stars) +
+               " of today's 10 stars left. Try a smaller star or come back tomorrow.");
+        if (done) { done("only " + (10 - daily0.stars) + " of today's stars left", false); }
+        return null;
+      }
+      if (hint === 1 && daily0.easy >= 5) {
+        janMsg("You already claimed 5 easy stars today \u2014 that is the easy limit. A medium or hard puzzle still counts!");
+        if (done) { done("easy limit hit \u2014 try a medium puzzle", false); }
+        return null;
+      }
+      if (!team) {
+        return { team: null, stars: r[2].val(), daily: r[3].val(),
+                 village: r[4].val(), teamStars: null };
+      }
       return db.ref("janTeamStars/" + team).once("value").then(function (ts) {
         return { team: team, stars: r[2].val(), daily: r[3].val(),
                  village: r[4].val(), teamStars: ts.val() };
@@ -1301,14 +1500,23 @@
       if (!st) { return; }
       /* The client does not know the tier; try each star value. Rules
          accept only the one matching the hidden registry. */
-      janClaimTry(code, st, [5, 3, 1], attempt, done);
+      janClaimTry(code, st, hint ? [hint] : [5, 3, 1], attempt, done, hint);
     }).catch(function () { janMsg("Could not claim. Try again."); if (done) { done("could not claim \u2014 tap to try again", false); } });
   }
-  function janClaimTry(code, st, values, attempt, done) {
+  function janClaimTry(code, st, values, attempt, done, hint) {
     if (!values.length) {
-      if (attempt < 2) { janClaim(code, attempt + 1, done); return; }
-      janMsg("That code didn't work — wrong code, not your code, already claimed, or today's 10 stars are full.");
-      if (done) { done("didn't work \u2014 maybe today's 10 stars are full", false); }
+      if (attempt < 2) { janClaim(code, attempt + 1, done, hint); return; }
+      var d0 = st.daily || { stars: 0, easy: 0 };
+      if (d0.stars >= 10) {
+        janMsg("You already returned 10 stars today \u2014 that is the daily limit. Come back tomorrow!");
+        if (done) { done("today's 10 stars are full", false); }
+      } else if (hint === 1 && d0.easy >= 5) {
+        janMsg("You already claimed 5 easy stars today \u2014 that is the easy limit. A medium or hard puzzle still counts!");
+        if (done) { done("easy limit hit \u2014 try a medium puzzle", false); }
+      } else {
+        janMsg("That code didn't work \u2014 wrong code, not your code, or already claimed.");
+        if (done) { done("that code didn't work", false); }
+      }
       janRefresh();
       return;
     }
@@ -1323,12 +1531,16 @@
     upd["janDaily/" + uid + "/" + janBucket()] =
       { stars: daily.stars + v, easy: daily.easy + (v === 1 ? 1 : 0), lastCode: code, bucket: janBucket() };
     upd["janVillage"] = { total: village + v, lastCode: code, lastUid: uid };
-    upd["janTeamStars/" + st.team] = { total: teamTotal + v, lastCode: code, lastUid: uid };
+    if (st.team) {
+      upd["janTeamStars/" + st.team] = { total: teamTotal + v, lastCode: code, lastUid: uid };
+    }
     db.ref().update(upd).then(function () {
-      janMsg("★ +" + v + " star" + (v === 1 ? "" : "s") + "! The village glows brighter.");
+      if (janFlagsCache) { janFlagsCache[code] = true; }
+      janMsg("\u2605 +" + v + " star" + (v === 1 ? "" : "s") + "! The village glows brighter." +
+             (st.team ? "" : " Sort into a team so your stars count for them too!"));
       if (done) { done("\u2605 +" + v + " star" + (v === 1 ? "" : "s") + " claimed!", true); }
       janRefresh();
-    }).catch(function () { janClaimTry(code, st, values.slice(1), attempt, done); });
+    }).catch(function () { janClaimTry(code, st, values.slice(1), attempt, done, hint); });
   }
   function janUnlock(code, done) {
     var uid = myUid(), today = janToday();
@@ -1371,7 +1583,8 @@
     this.textContent = open ? "close" : "read more" + (day < 10 ? "0" : "") + day;
   };
   document.getElementById("jan-answer-btn").onclick = function () {
-    janClaim(janNorm(document.getElementById("jan-answer-input").value));
+    var hv = janTier === "easy" ? 1 : (janTier === "medium" ? 3 : 5);
+    janClaim(janNorm(document.getElementById("jan-answer-input").value), 0, null, hv);
   };
   Array.prototype.forEach.call(document.querySelectorAll(".jan-tier"), function (b) {
     b.onclick = function () {
