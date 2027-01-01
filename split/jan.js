@@ -1,15 +1,37 @@
 /* split/jan.js - january event, lazy-loaded Jan phase / beta */
   var JAN_SPOT_HOSTS = {"H01":"apps-screen","H02":"home-screen","H03":"store-screen","H04":"snake-screen","H05":"fishing-screen","H06":"critter-screen","H07":"chess-screen","H08":"wyr-screen","H09":"hood-screen","H10":"pet-screen","H11":"flipbook-screen","H12":"lifehub-screen","H13":"dec-screen","H15":"board-screen","H16":"settings-screen","H17":"donate-screen","H18":"apps-screen","H19":"games-screen","H20":"apps-screen","H21":"profile-screen","H22":"profile-screen","H23":"chat-screen","H24":"chat-screen","H25":"suggest-screen","H26":"poll-screen","H27":"wyr-screen","H28":"apps-screen","H29":"apps-screen","H30":"hood-screen","H31":"chatbot-screen","H32":"mhapply-screen","H33":"store-screen","H34":"chat-screen","H35":"profile-screen","H36":"poxel-screen","H37":"trail-screen","H38":"alc-screen","H39":"life-screen","H40":"chat-screen","main-20270101":"profile-screen","main-20270102":"chat-screen","main-20270103":"home-screen","main-20270104":"suggest-screen","main-20270105":"apps-screen","main-20270106":"poll-screen","main-20270107":"wyr-screen","main-20270108":"hood-screen","main-20270109":"profile-screen","main-20270110":"chat-screen","main-20270111":"profile-screen","main-20270112":"home-screen","main-20270113":"chat-screen","main-20270114":"poll-screen","main-20270115":"suggest-screen","main-20270116":"apps-screen","main-20270117":"wyr-screen","main-20270118":"hood-screen","main-20270119":"chat-screen","main-20270120":"profile-screen","main-20270121":"home-screen","main-20270122":"profile-screen","main-20270123":"chat-screen","main-20270124":"poll-screen","main-20270125":"suggest-screen","main-20270126":"apps-screen","main-20270127":"wyr-screen","main-20270128":"hood-screen","main-20270129":"chat-screen","main-20270130":"home-screen","main-20270131":"chat-screen"};
+  /* A spot is only planted/shown once its clue batch is out:
+     main = today only; hidden H01-H10 Jan 1, H11-H20 Jan 8,
+     H21-H32 Jan 15, H33-H39 Jan 22, H40 Jan 29. Before this fix
+     all 70 spots were planted visible on every host screen. */
+  function janSpotReleased(spot) {
+    if (typeof JAN_TEST !== "undefined" && JAN_TEST) { return true; }
+    var today = janToday();
+    if (spot.indexOf("main-") === 0) { return spot.slice(5) === today; }
+    var n = parseInt(spot.slice(1), 10);
+    if (!(n >= 1 && n <= 40)) { return false; }
+    var release = n <= 10 ? "20270101" : n <= 20 ? "20270108" :
+      n <= 32 ? "20270115" : n <= 39 ? "20270122" : "20270129";
+    return today >= release;
+  }
   function janPlantSpots() {
     if (evtPhase() !== "jan" && !(typeof JAN_TEST !== "undefined" && JAN_TEST && EVT_SIM === null)) { return; }
     for (var spot in JAN_SPOT_HOSTS) {
       if (!JAN_SPOT_HOSTS.hasOwnProperty(spot)) { continue; }
-      if (document.querySelector('.jan-spot[data-spot="' + spot + '"]')) { continue; }
+      if (!janSpotReleased(spot)) { continue; }
+      var existing = document.querySelectorAll('.jan-spot[data-spot="' + spot + '"]');
+      var planted = false;
+      Array.prototype.forEach.call(existing, function (el) {
+        var p = el;
+        while (p && p.id !== "jan-test-spot") { p = p.parentNode; }
+        if (!p) { planted = true; }
+      });
+      if (planted) { continue; }
       var host = document.getElementById(JAN_SPOT_HOSTS[spot]);
       if (!host) { continue; }
       var p = document.createElement("p");
       p.className = "jan-spot-host";
-      p.style.fontSize = "15px";
+      p.style.cssText = "font-size:15px;margin:6px 0;padding:6px 8px;border:1px dashed #888;text-align:center";
       p.innerHTML = spot.indexOf("main-") === 0
         ? "\u2606 today's key is here: "
         : "\u2606 you found a hidden star: ";
@@ -21,7 +43,8 @@
       b.style.padding = "6px 12px";
       b.textContent = "...";
       p.appendChild(b);
-      host.appendChild(p);
+      if (host.firstChild) { host.insertBefore(p, host.firstChild); }
+      else { host.appendChild(p); }
     }
     if (typeof janSpotFill === "function") { janSpotFill(); }
   }
@@ -698,6 +721,7 @@
       janSpotFill();
       janWeeklyClue();
       document.getElementById("jan-main").className = unlocked ? "" : "hidden";
+      window.__janTeam = r[2].val();
       if (!unlocked) { return; }
       janRenderStory();
       var team = r[2].val();
@@ -1093,22 +1117,33 @@
       if (!JAN_TEST && date !== janToday()) { return null; }
       return (codes.main && codes.main[date]) || null;
     }
-    if (spot === "H40" && !JAN_TEST && janToday() < "20270129") { return null; }
+    if (!janSpotReleased(spot)) { return null; }
     return (codes.hidden && codes.hidden[spot]) || null;
   }
   function janSpotFill() {
     var els = document.querySelectorAll(".jan-spot");
-    if (!els.length || !myUid()) { return; }
+    if (!els.length) { return; }
+    var wrapOf = function (el) {
+      var p = el.parentNode;
+      return (p && p.className && String(p.className).indexOf("jan-spot-host") !== -1) ? p : null;
+    };
+    /* Unreleased spots (future main days, later hidden batches, the
+       static changelog H14) stay fully hidden, signed in or not.
+       Only the spot's own wrapper is hidden, never a screen. */
+    Array.prototype.forEach.call(els, function (el) {
+      var spot = el.getAttribute("data-spot");
+      var wrap = wrapOf(el);
+      if (!janSpotReleased(spot)) {
+        if (wrap) { wrap.style.display = "none"; } else { el.style.display = "none"; }
+      } else if (wrap) { wrap.style.display = ""; el.style.display = ""; }
+      else { el.style.display = ""; }
+    });
+    if (!myUid()) { return; }
     var fill = function (codes) {
       Array.prototype.forEach.call(els, function (el) {
         var spot = el.getAttribute("data-spot");
+        if (!janSpotReleased(spot)) { return; }
         var code = janSpotCode(codes, spot);
-        var host = el.parentNode;
-        if (spot.indexOf("main-") === 0 && !JAN_TEST && spot.slice(5) !== janToday()) {
-          if (host) { host.style.display = "none"; }
-          return;
-        }
-        if (host) { host.style.display = ""; }
         if (el.getAttribute("data-jan-state")) { return; }
         if (!el.getAttribute("data-jan-wired")) {
           el.setAttribute("data-jan-wired", "1");
