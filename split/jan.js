@@ -722,6 +722,7 @@
       janWeeklyClue();
       document.getElementById("jan-main").className = unlocked ? "" : "hidden";
       window.__janTeam = r[2].val();
+      janSortButton(r[2].val(), unlocked);
       if (!unlocked) { return; }
       janRenderStory();
       var team = r[2].val();
@@ -793,6 +794,8 @@
     var stage = document.getElementById("jan-team-stage");
     var btn = document.getElementById("jan-join-btn");
     btn.className = "janfx-btn janfx-join-btn";
+    btn.disabled = false;
+    btn.textContent = "\u2605 sort me into a team \u2605";
     var __g = document.getElementById("jan-guardians");
     if (__g) {
       __g.innerHTML = "";
@@ -851,6 +854,54 @@
     if (pool.length < 2) { pool = rows.slice(0, 2); }
     return pool[Math.floor(Math.random() * pool.length)].t;
   }
+  /* "sort me into a team" button: on the January home grid and on the
+     locked screen. One tap sorts you (balanced-random, same as the join
+     screen) instead of just navigating to the join tab. */
+  function janSortNow() {
+    if (window.__janTeam) { janTab("join"); return; }
+    if (window.__janUnlocked) {
+      janTab("join");
+      janRenderTeamPick();
+      janJoinTeam();
+    } else {
+      var sb = document.getElementById("jan-sort-btn");
+      if (sb) { sb.disabled = true; sb.textContent = "the stars are choosing\u2026"; }
+      janMsg("the stars are choosing\u2026");
+      janJoinTeam();
+    }
+  }
+  function janSortButton(team, unlocked) {
+    var grid = document.getElementById("jan-home-grid");
+    if (grid) {
+      var btns = grid.getElementsByTagName("button");
+      for (var i = 0; i < btns.length; i++) {
+        var t = btns[i].textContent || "";
+        if (t.indexOf("join a team") >= 0 || t.indexOf("sort me into a team") >= 0 || t.indexOf("my team") >= 0) {
+          var span = btns[i].getElementsByTagName("span")[0] || btns[i];
+          span.textContent = team ? "my team \u2192" : "sort me into a team \u2605";
+          btns[i].onclick = janSortNow;
+          break;
+        }
+      }
+    }
+    var locked = document.getElementById("jan-locked");
+    if (locked) {
+      var sb = document.getElementById("jan-sort-btn");
+      if (!sb) {
+        sb = document.createElement("button");
+        sb.id = "jan-sort-btn";
+        sb.type = "button";
+        sb.className = "janfx-btn janfx-join-btn";
+        sb.style.display = "block";
+        sb.style.margin = "10px auto";
+        locked.insertBefore(sb, locked.firstChild);
+      }
+      sb.className = team ? "hidden" : "janfx-btn janfx-join-btn";
+      sb.disabled = false;
+      sb.textContent = "\u2605 sort me into a team \u2605";
+      sb.onclick = janSortNow;
+    }
+  }
   function janJoinTeam() {
     if (janJoining) { return; }
     janJoining = true;
@@ -871,13 +922,15 @@
         if (existing) { janTeamReveal(existing, false); }
         else {
           btn.disabled = false;
-          btn.textContent = "\u2605 join a team \u2605";
+          btn.textContent = "\u2605 sort me into a team \u2605";
+          janSortButton(window.__janTeam, window.__janUnlocked);
           janMsg("Could not join. Try again.");
         }
       }).catch(function () {
         janJoining = false;
         btn.disabled = false;
-        btn.textContent = "\u2605 join a team \u2605";
+        btn.textContent = "\u2605 sort me into a team \u2605";
+        janSortButton(window.__janTeam, window.__janUnlocked);
         janMsg("Could not join. Try again.");
       });
     });
