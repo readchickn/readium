@@ -1,0 +1,18 @@
+name: tmp-replace-143
+on:
+  push:
+    paths: ['tmp-replace-143.html']
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp tmp-replace-143.html index.html
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "countdown126: smaller edit pencil"
+          git push
