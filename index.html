@@ -848,10 +848,12 @@
           <div class="janfx-form-input"><input id="jan-main-input" class="janfx-input" type="text" placeholder="today's main code" autocomplete="off"></div>
           <div class="janfx-form-action"><button id="jan-main-btn" class="janfx-btn">unlock</button></div>
         </div></div>
+        <div id="jan-code-finder-locked"></div>
         </div>
       </div>
       <div id="jan-main" class="hidden">
       <section id="jan-tab-home">
+        <div id="jan-code-finder-home"></div>
         <p class="jan-story-replay"><button type="button" id="jan-story-replay" onclick="janStoryStart()">read the story again</button></p>
         
         <div class="janfx-stack janfx-split janfx-clear">
@@ -2141,6 +2143,7 @@
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 1, 2027</h2>
+    <p><b>pictionary with friends + lantern finder</b> - pictionary now fits up to 8 players in one game: the host starts when everyone is in, one person draws while everyone else guesses, the first correct guess scores, and the drawer rotates each round. the january event home and locked screen now tell you which screen today's lantern code is on, with a button that takes you straight to it. hosting any online game now pings everyone online - tap the ping to join the game.</p><!-- pic140-changelog -->
     <p><b>puzzle help + xp log</b> - january cipher puzzles now show the full morse chart, number chart, and alphabet right under the puzzle, so every puzzle can be solved in the app. xp logs are no longer shown in bios - your own xp log moved to settings. pictionary drawing is smooth lines now, not pixels - drag to draw.</p><!-- puzzle139-changelog -->
     <p><b>send to my kindle</b> - chat images now have a send to my kindle button. add your kindle email in settings first. sending turns on once the email service is connected.</p><!-- kindle138-changelog -->
     <p><b>download chat images</b> - images sent in rooms and dms now have a download image button on the card and in the viewer, so you can keep a copy with its original file name. on kindle, where downloads can be blocked, it opens the full image instead and says so.</p><!-- download137-changelog -->
@@ -2792,7 +2795,7 @@
 
 <!-- PICTIONARY -->
 <div id="pic-screen" class="hidden">
-  <h1 id="pic-title">pictionary</h1> <button class="mini secondary game-help-btn" data-help="pictionary: one player draws, the other guesses the word!">?</button>
+  <h1 id="pic-title">pictionary</h1> <button class="mini secondary game-help-btn" data-help="pictionary: up to 8 players! one player draws, everyone else guesses - first correct guess scores, and the drawer rotates every round.">?</button>
   <p id="pic-status"></p>
   <div id="pic-word-row" class="hidden">
     <p>pick a word to draw:</p>
@@ -2810,8 +2813,11 @@
     <input id="pic-guess-input" type="text" maxlength="30" placeholder="guess the word..." autocomplete="off">
     <button id="pic-guess-btn" class="mini">guess</button>
   </div>
+  <p id="pic-last-guess"></p>
+  <div id="pic-players"></div>
   <div id="pic-scores"></div>
   <p id="pic-timer"></p>
+  <button id="pic-start-btn" class="hidden">start game</button>
   <div id="winboard-pic" style="margin-top:14px"></div>
   <button id="pic-rematch-btn" class="hidden">rematch</button>
   <button id="pic-leave-btn" class="secondary">leave</button>
@@ -5411,6 +5417,18 @@
   }
   var mentionSeen = {};
   var pendingJumpMsgId = null;
+  function joinHostedGame(lobbyId) {
+    if (!lobbyId) { return; }
+    loadSplit("games.js", function () {
+      if (typeof lobbyId !== "undefined" && window.lobbyId === lobbyId) { return; }
+      if (typeof enterGames === "function" && typeof lobbyRef !== "undefined" && lobbyRef) { enterGames(); }
+      if (typeof joinLobby === "function") { joinLobby(lobbyId); }
+    });
+  }
+  function gameHostLabel(n) {
+    var gname = n.title || (n.game === "connect4" ? "connect four" : n.game === "tictactoe" ? "tic tac toe" : n.game) || "online";
+    return "@" + cleanName(n.from || "someone", "") + " is hosting a " + gname + " game!";
+  }
   var mentionFirst = true;
   function watchMentions() {
     var uid = myUid();
@@ -5429,13 +5447,18 @@
           mentionSeen[k] = 1;
           if (!mentionFirst) {
             var n = v[k] || {};
-            var label = n.kind === "follow" ? "posted in the neighborhood"
+            var label = n.kind === "gamehost" ? ""
+              : n.kind === "follow" ? "posted in the neighborhood"
               : n.kind === "reply" ? replyNotifLabel(n)
               : n.kind === "altlink" ? "thinks this account might be an alt \u2014 tap to link it"
               : n.kind === "doc" ? "sent you a doc" : "mentioned you";
-            notify("mention", (n.from || "someone") + " " + label + "!", function () {
-              if (n.kind === "doc") { openDocNotif(n); } else { enterMentions(); }
-            });
+            if (n.kind === "gamehost") {
+              notify("game hosted", gameHostLabel(n) + " Tap to join!", function () { joinHostedGame(n.lobbyId); });
+            } else {
+              notify("mention", (n.from || "someone") + " " + label + "!", function () {
+                if (n.kind === "doc") { openDocNotif(n); } else { enterMentions(); }
+              });
+            }
           }
         })(keys[i]);
       }
@@ -5484,7 +5507,8 @@
         var b = document.createElement("button");
         b.className = "room-btn secondary";
         var mfrom = cleanName(n.from || "someone", "");
-        if (n.kind === "follow") { b.textContent = mfrom + " posted in the neighborhood"; }
+        if (n.kind === "gamehost") { b.textContent = gameHostLabel(n) + " Tap to join!"; }
+        else if (n.kind === "follow") { b.textContent = mfrom + " posted in the neighborhood"; }
         else if (n.kind === "reply") { b.textContent = mfrom + " " + replyNotifLabel(n); }
         else if (n.kind === "all") { b.textContent = mfrom + " pinged everyone in " + (n.title || "chat"); }
         else if (n.kind === "altlink") { b.textContent = mfrom + ": if this account is an alt please link it to your main by pressing this button!"; }
@@ -5496,7 +5520,8 @@
         b.onclick = function () {
           db.ref("mentionNotifs/" + myUid() + "/" + k).remove();
           if (n.msgId) { pendingJumpMsgId = n.msgId; }
-          if (n.kind === "doc") { openDocNotif(n); }
+          if (n.kind === "gamehost") { joinHostedGame(n.lobbyId); }
+          else if (n.kind === "doc") { openDocNotif(n); }
           else if (n.kind === "altlink") { openLinkedAccountsSettings(); }
           else if ((n.refPath || "") === "hoodPosts") { enterHood(); }
           else if ((n.refPath || "") === "suggestions") { enterSuggest(); }
@@ -5639,7 +5664,7 @@
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = (typeof evtPhase === "function" && evtPhase() === "jan") ? "2027-01-01-b" : "2026-12-28-b";
+  var CHANGELOG_VERSION = (typeof evtPhase === "function" && evtPhase() === "jan") ? "2027-01-01-c" : "2026-12-28-b";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
