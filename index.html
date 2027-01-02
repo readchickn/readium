@@ -152,11 +152,12 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   /* online list dot: smaller, centered beside the name (countdown189, Mia) */
   #online-panel .online-row { align-items: center; }
   #online-panel .on-dot { width: 7px; height: 7px; margin: 0 6px 0 0; }
-  /* january event banner: one full row, 90px tall (2027-01-01, Mia) */
+  /* january event banner: one full row, 106px tall so the box
+     sits around the side stars (countdown193, Mia) */
   #home-screen > #jan-home-tile {
     float: none; display: block; clear: both;
     width: 98%; margin: 11px 1% calc(11px - 1%) 1%; box-sizing: border-box;
-    min-height: 90px; height: 90px; padding: 0;
+    min-height: 106px; height: 106px; padding: 0;
     font-size: 19px; overflow: hidden;
   }
   #home-screen > #jan-home-tile { padding: 0; }
@@ -169,7 +170,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   /* side stars (countdown161, Mia; gold on white countdown170):
      bigger gold star only, no box, centered in each white side
      space. With the 3px black border (countdown178) the art is
-     84px tall / 300px wide; side space = (100% - 300px) / 2. */
+     100px tall / 357px wide; side space = (100% - 357px) / 2. */
   #jan-home-tile .jan-side-star {
     position: absolute; top: 50%; z-index: 2;
     width: 56px; height: 56px; line-height: 0;
@@ -179,13 +180,13 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
     pointer-events: none;
   }
   #jan-home-tile .jan-side-star svg { display: block; width: 100%; height: 100%; }
-  #jan-home-tile .jan-side-star-l { left: calc((100% - 300px) / 4); }
-  #jan-home-tile .jan-side-star-r { left: calc(100% - (100% - 300px) / 4); }
+  #jan-home-tile .jan-side-star-l { left: calc((100% - 357px) / 4); }
+  #jan-home-tile .jan-side-star-r { left: calc(100% - (100% - 357px) / 4); }
   body.pc-mode #jan-home-tile .jan-side-star {
     width: 68px; height: 68px;
   }
-  body.pc-mode #jan-home-tile .jan-side-star-l { left: calc((100% - 372px) / 4); }
-  body.pc-mode #jan-home-tile .jan-side-star-r { left: calc(100% - (100% - 372px) / 4); }
+  body.pc-mode #jan-home-tile .jan-side-star-l { left: calc((100% - 429px) / 4); }
+  body.pc-mode #jan-home-tile .jan-side-star-r { left: calc(100% - (100% - 429px) / 4); }
   #home-screen .jan-spot-host { clear: both; }
 </style>
 <style id="games-figma-style">
@@ -375,8 +376,9 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   body.dark #tagline-edit-btn img { filter: invert(1); }
   /* pinned heading must clear the floated home buttons */
   #pinned-eyebrow { clear: both; }
-  /* boot logo: cap width so it is not giant on wide screens, and
-     invert the black goat art on the dark boot background */
+  /* boot logo: lunar color logo (countdown194, Mia), same file as
+     home; cap width so it is not giant on wide screens, and invert
+     on the dark boot background like the home logo in dark mode */
   #boot-screen img { width: 82%; max-width: 640px; }
   html.booting.boot-dark #boot-screen img { filter: invert(1); }
   /* pc mode pass over the 2027-01-01 updates. Kindle never gets
@@ -393,7 +395,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
      and centered on its pink fill */
   body.pc-mode #home-screen > #jan-home-tile {
     float: none; clear: both; width: calc(100% - 8px); margin: 8px 4px 4px 4px;
-    height: 110px; min-height: 110px;
+    height: 126px; min-height: 126px;
   }
   body.pc-mode #tagline-row { margin: 4px 0 8px 0; }
 </style>
@@ -434,7 +436,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
 <style id="jan-spot165">.jan-spot-host{display:none}</style>
 </head>
 <body>
-<div id="boot-screen"><img src="logo-goat.png" alt="Readium!"><p>loading readium...</p></div>
+<div id="boot-screen"><img src="logo-goat-lunar.png?v=195" alt="Readium!" fetchpriority="high"><p>loading readium...</p></div>
 <script>
   /* copy saved appearance onto body before the rest of the page parses */
   (function () {
@@ -472,11 +474,32 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
       <button id="top-board-btn" class="mini secondary hidden" title="leaderboard"><img class="emoji-img" src="split/art-5c6fefd902.png" alt="leaderboard" style="width:14px;height:14px"></button><span id="user-chip" class="hidden"><span id="chip-pfp"></span><span id="chip-name"></span></span><button id="top-logout" class="mini secondary hidden">log out</button><button id="top-signin" class="mini secondary hidden">sign in</button>
     </span>
   </div>
-  <img id="home-logo" src="logo-goat-lunar.png?v=190" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
+  <img id="home-logo" src="logo-goat-lunar.png?v=195" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
   <div class="logo-bar" style="display:none"></div>
   <div id="tagline-row"><button id="tagline-edit-btn" class="hidden" aria-label="edit tagline" title="edit tagline"><img src="edit-pencil.png" alt="edit tagline" draggable="false"></button><p class="subtext" id="home-tagline">welcome to readium! -chickn (the founder)</p></div>
   <script>try{var __ct=localStorage.getItem("readium_tagline");if(__ct){document.getElementById("home-tagline").textContent=__ct;}}catch(e){}</script>
-  <p id="home-streak" style="font-size:16px"></p>
+  <p id="home-streak" style="font-size:16px;min-height:20px"></p>
+  <script>/* streak191: paint the cached login streak before auth/db so it is already there when the page shows; only for the saved signed-in account */
+  try { (function () {
+    var el = document.getElementById("home-streak");
+    var c = JSON.parse(localStorage.getItem("readium_streak_cache") || "null");
+    if (!el || !c || !c.uid) { return; }
+    var ok = false;
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf("firebase:authUser:") === 0) {
+        try { if (JSON.parse(localStorage.getItem(k)).uid === c.uid) { ok = true; break; } } catch (e) {}
+      }
+    }
+    if (!ok) { return; }
+    function ds(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+    var y = new Date(); y.setDate(y.getDate() - 1);
+    if (c.count > 0 && (c.lastDate === ds(new Date()) || c.lastDate === ds(y))) {
+      el.textContent = "login streak: " + c.count + " day" + (c.count === 1 ? "" : "s") + " — chat tomorrow to keep it going!";
+    } else if (c.count === 0) {
+      el.textContent = "log in and chat each day to build a login streak!";
+    }
+  })(); } catch (e) {}</script>
   <div id="home-widgets" class="hidden"></div>
   <button id="messages-btn">messages<span id="home-msg-badge" class="notif-badge hidden"></span></button>
   
@@ -2257,7 +2280,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 2, 2027</h2>
-    <p>small daily stars are scattered around home, apps, games, chat, profile, and store, and claimed stars stay hidden until tomorrow. home got a faster january banner with a black border, white sides and gold stars, equal gaps, a smaller leaderboard trophy, one clean messages box, and a red logo with only the goat and exclamation dot gold. docs autosave, dm deleting, create room at the top of rooms, copy and paste only in messages, rooms, and dms, remember me, black-and-white app icons, settings search, clearer pet shades, birthday format, tile names, find-user info, dashboard and readium+ checks, a simpler changelog, and 143 inactive rooms removed are also in. the gold stars beside the january banner are a little bigger with rounded edges now. attaching a drawing to a neighborhood post works again, with a preview, and you can post a drawing by itself, and the team icons except the tiger have a white outline so the animals show up better, and the gold dot on the home logo says '27 in white, and the online dot beside names is smaller and centered now.</p><!-- countdown190-changelog --><!-- countdown189-changelog --><!-- countdown188-changelog --><!-- countdown187-changelog --><!-- countdown186-changelog --><!-- countdown185-changelog --><!-- countdown184-changelog -->
+    <p>small daily stars are scattered around home, apps, games, chat, profile, and store, and claimed stars stay hidden until tomorrow. home got a faster january banner with a black border, white sides and gold stars, equal gaps, a smaller leaderboard trophy, one clean messages box, and a red logo with only the goat and exclamation dot gold. docs autosave, dm deleting, create room at the top of rooms, copy and paste only in messages, rooms, and dms, remember me, black-and-white app icons, settings search, clearer pet shades, birthday format, tile names, find-user info, dashboard and readium+ checks, a simpler changelog, and 143 inactive rooms removed are also in. the gold stars beside the january banner are a little bigger with rounded edges now. attaching a drawing to a neighborhood post works again, with a preview, and you can post a drawing by itself, and the team icons except the tiger have a white outline so the animals show up better, and the gold dot on the home logo says '27 in white, and the online dot beside names is smaller and centered now, and your login streak shows up right away when the page loads, and the '27 in the gold dot is bigger, and the january banner box is stretched a little taller around its stars, and the loading logo is the color one now, and the '27 sits inside the gold dot with room around it.</p><!-- countdown195-changelog --><!-- countdown194-changelog --><!-- countdown193-changelog --><!-- countdown192-changelog --><!-- countdown191-changelog --><!-- countdown190-changelog --><!-- countdown189-changelog --><!-- countdown188-changelog --><!-- countdown187-changelog --><!-- countdown186-changelog --><!-- countdown185-changelog --><!-- countdown184-changelog -->
 <h2>jan 1, 2027</h2>
     <p>the january event is live: find today's personal lantern code, sort into a team, solve the shadow puzzles, and return stars to light the village and rescue Li Na. chat can now send images, files, docs, stories, poems, and polls with viewers and image downloads, and pictionary fits 8 players with smooth drawing and hosting pings. journal, one in a krillion, bio backgrounds, copy and paste, december badges, event badges in find user, founder checkmarks for mango and lunavibe, an online-status switch, an xp reset with a safer ledger, the goat logo, a loading screen, and many fixes also arrived. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
 </div>
@@ -16100,6 +16123,33 @@ var myStreak = { count: 0, lastDate: "", lastMilestone: 0 };
 function streakDayStr(d) {
   return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
 }
+/* streak191: on-device cache so the home line paints instantly on
+   refresh instead of waiting for auth + the database read. The live
+   read still wins and rewrites the cache. */
+function streakCacheSave() {
+  try {
+    var me = myUid();
+    if (me) { localStorage.setItem("readium_streak_cache", JSON.stringify({ uid: me, count: myStreak.count, lastDate: myStreak.lastDate, lastMilestone: myStreak.lastMilestone })); }
+  } catch (e) {}
+}
+function streakCachePaint() {
+  try {
+    var c = JSON.parse(localStorage.getItem("readium_streak_cache") || "null");
+    if (!c || c.uid !== myUid()) { return; }
+    var today = streakDayStr(new Date());
+    var y = new Date(); y.setDate(y.getDate() - 1);
+    if (c.count > 0 && (c.lastDate === today || c.lastDate === streakDayStr(y))) {
+      myStreak.count = c.count;
+      myStreak.lastDate = c.lastDate;
+      myStreak.lastMilestone = (typeof c.lastMilestone === "number") ? c.lastMilestone : 0;
+    } else if (c.count === 0) {
+      myStreak.count = 0;
+    } else {
+      return;
+    }
+    streakRenderHome();
+  } catch (e) {}
+}
 function streakRenderHome() {
   var el = document.getElementById("home-streak");
   if (!el) { return; }
@@ -16135,6 +16185,7 @@ function streakRenderHome() {
 function streakLoad() {
   var me = myUid();
   if (!me) { return; }
+  streakCachePaint();
   try {
     db.ref("userSettings/" + me + "/loginStreak").once("value", function (snap) {
       var v = snap.val() || {};
@@ -16149,6 +16200,7 @@ function streakLoad() {
         // streak broken (missed a day) — starts over at the next chat
         myStreak.count = 0; myStreak.lastDate = ""; myStreak.lastMilestone = 0;
       }
+      streakCacheSave();
       streakRenderHome();
     });
   } catch (e) {}
@@ -16172,6 +16224,7 @@ function streakOnChat() {
   try {
     db.ref("userSettings/" + me + "/loginStreak").set({ count: myStreak.count, lastDate: today, lastMilestone: myStreak.lastMilestone });
   } catch (e) {}
+  streakCacheSave();
   if (granted && typeof changeXp === "function") {
     changeXp(me, granted, "login streak, " + myStreak.count + " days");
     flashNotice(myStreak.count + "-day streak! +" + granted + " xp");
@@ -26423,7 +26476,7 @@ function alcRenderRecipes() {
     var afterJan = now >= EVT_JAN_END;
     var img = document.getElementById("home-logo");
     if (img) {
-      var want = "logo-goat-lunar.png?v=190"; /* lunar recolor, goat gold 2027-01-02 */
+      var want = "logo-goat-lunar.png?v=195"; /* lunar recolor, goat gold 2027-01-02 */
       if ((img.getAttribute("src") || "") !== want) { img.src = want; }
     }
     var icons = [
@@ -26680,6 +26733,7 @@ function alcRenderRecipes() {
     if (!user) { __wasSignedIn = false; __explicitSignOut = false; __authNullRetry = false; }
     refreshHome();
     if (user) {
+      streakLoad(); /* streak191: first, so the home line fills fast */
       ensureUserRecord();
       watchXp();
       watchDmRequests();
@@ -26690,7 +26744,6 @@ function alcRenderRecipes() {
       checkBanMessage();
       checkDeviceBan(user);
       watchMentions();
-      streakLoad();
       if (typeof dailyLoad === "function") { dailyLoad(); } /* batch2-daily-load-hook */
       if (typeof tipInboxCheck === "function") { tipInboxCheck(); } /* batch3-tip-check */
       loadMyBlocks();
