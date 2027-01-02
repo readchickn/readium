@@ -20,6 +20,48 @@
     return "draw";
   }
 
+  /* countdown202: quitting a live game locks you out of it (quitUids),
+     and owners can delete their own game from the games list. */
+  function lobbyQuitUids(L, uid) {
+    var q = {}, src = (L && L.quitUids) || {};
+    Object.keys(src).forEach(function (k) { q[k] = src[k]; });
+    if (uid) { q[uid] = Date.now(); }
+    return q;
+  }
+  function lobbyQuitMe(L, uid) {
+    return !!(L && uid && L.quitUids && L.quitUids[uid]);
+  }
+  function deleteOwnLobby(id) {
+    var u = auth.currentUser;
+    if (!u || !id) { return; }
+    var go = function () {
+      db.ref("gameLobbies/" + id).transaction(function (cur) {
+        if (!cur || !cur.host || cur.host.uid !== u.uid) { return; }
+        return null; /* owner deletes their game */
+      }, function (err, committed) {
+        flashNotice(committed ? "your game was deleted." : "that game is already gone.");
+        db.ref("gameLobbies").once("value", function (snap) { renderOpenGames(snap.val()); });
+      });
+    };
+    if (typeof askConfirm === "function") { askConfirm("delete your game? players in it will be kicked out.", go); }
+    else { go(); }
+  }
+  /* hosting a new game clears your other waiting games, so one person
+     cannot pile up dozens of waiting lobbies (countdown202) */
+  function cleanupOwnWaitingLobbies(exceptId) {
+    var u = auth.currentUser;
+    if (!u) { return; }
+    db.ref("gameLobbies").once("value", function (snap) {
+      var data = snap.val() || {};
+      Object.keys(data).forEach(function (id) {
+        var L = data[id];
+        if (id !== exceptId && L && L.status === "waiting" &&
+            L.host && L.host.uid === u.uid) {
+          db.ref("gameLobbies/" + id).remove();
+        }
+      });
+    });
+  }
   function lobbyLeaveCleanup(lref, u) {
     if (!lref || !u) { return; }
     lref.once("value", function (snap) {
@@ -29,8 +71,15 @@
       if (L.status === "waiting" && L.host && L.host.uid === u.uid) { lref.remove(); }
       else if (L.status === "playing") {
         var other = (L.host && L.host.uid === u.uid) ? L.guest : L.host;
-        if (other) { lref.update({ status: "done", winner: other.uid, winnerName: other.name, leftUid: u.uid, updatedAt: Date.now() }); }
+        if (other) { lref.update({ status: "done", winner: other.uid, winnerName: other.name, leftUid: u.uid, quitUids: lobbyQuitUids(L, u.uid), updatedAt: Date.now() }); }
         else { lref.remove(); }
+      }
+      else if (L.status === "waiting" && L.guest && L.guest.uid === u.uid) {
+        lref.update({ guest: null, quitUids: lobbyQuitUids(L, u.uid), updatedAt: Date.now() });
+      }
+      else if (L.status === "done" &&
+               ((L.host && L.host.uid === u.uid) || (L.guest && L.guest.uid === u.uid))) {
+        lref.update({ quitUids: lobbyQuitUids(L, u.uid), updatedAt: Date.now() });
       }
     });
   }
@@ -105,7 +154,9 @@
       (function (id) {
         var L = data[id];
         if (!L) { return; }
-        if (L.createdAt && now - L.createdAt > 3 * 3600 * 1000) { return; }
+        if (lobbyQuitMe(L, me)) { return; } /* quit it = cannot rejoin (countdown202) */
+        var ownGame = !!(L.host && L.host.uid === me);
+        if (!ownGame && L.createdAt && now - L.createdAt > 3 * 3600 * 1000) { return; }
         if (L.game === "pictionary") {
           /* multiplayer lobby: joinable while waiting or playing (up to 8),
              rejoinable if you are already a player who left/disconnected */
@@ -121,16 +172,28 @@
             (L.status === "playing" ? ", in progress" : "") + ")";
           pb.onclick = function () { joinLobby(id); };
           box.appendChild(pb);
+          if (ownGame) {
+            var pdb = document.createElement("button");
+            pdb.className = "room-btn secondary";
+            pdb.textContent = "delete your pictionary game";
+            pdb.onclick = function () { deleteOwnLobby(id); };
+            box.appendChild(pdb);
+          }
           return;
         }
         if (L.status !== "waiting") { return; }
-        if (L.host && L.host.uid === me) { return; }
-        shown++;
         var gname = (L.game === "connect4") ? "connect 4" : (L.game === "chess") ? "chess" : "tic tac toe";
+        shown++;
         var b = document.createElement("button");
         b.className = "room-btn secondary";
-        b.textContent = "join " + ((L.host && L.host.name) || "someone") + "'s " + gname + " game";
-        b.onclick = function () { joinLobby(id); };
+        if (ownGame) {
+          /* owner can delete their waiting game (countdown202) */
+          b.textContent = "delete your " + gname + " game (waiting for a player)";
+          b.onclick = function () { deleteOwnLobby(id); };
+        } else {
+          b.textContent = "join " + ((L.host && L.host.name) || "someone") + "'s " + gname + " game";
+          b.onclick = function () { joinLobby(id); };
+        }
         box.appendChild(b);
       })(ids[i]);
     }
@@ -2178,6 +2241,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
       createdAt: now,
       updatedAt: now
     });
+    cleanupOwnWaitingLobbies(lobbyId);
     pingHostedGame("tictactoe", lobbyId);
     enterNetGame();
   }
@@ -2188,9 +2252,11 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
     if (!u) { return; }
     db.ref("gameLobbies/" + id).once("value", function (snap) {
       var L0 = snap.val();
+      if (lobbyQuitMe(L0, u.uid)) { flashNotice("you quit that game, so you can't rejoin it."); return; }
       if (L0 && L0.game === "pictionary") { joinPicLobby(id); return; }
       db.ref("gameLobbies/" + id).transaction(function (cur) {
-        if (cur && cur.status === "waiting" && !cur.guest && cur.host && cur.host.uid !== u.uid) {
+        if (cur && cur.status === "waiting" && !cur.guest && cur.host && cur.host.uid !== u.uid &&
+            !(cur.quitUids && cur.quitUids[u.uid])) {
           cur.guest = { uid: u.uid, name: displayName() };
           cur.status = "playing";
           cur.turnUid = cur.host.uid;
@@ -2297,6 +2363,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
     lobbyRef.once("value", function (snap) {
       var L = snap.val();
       if (!L || !L.host) { return; }
+      if (lobbyQuitMe(L, L.host.uid) || (L.guest && lobbyQuitMe(L, L.guest.uid))) { flashNotice("your opponent quit, so no rematch - host a new game!"); return; }
       lobbyRef.update({
         state: { board: emptyBoard() },
         status: "playing",
@@ -2314,16 +2381,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
       var lref = lobbyRef;
       netCleanup();
       if (u && lref) {
-        lref.once("value", function (snap) {
-          var L = snap.val();
-          if (!L) { return; }
-          if (L.status === "waiting" && L.host && L.host.uid === u.uid) { lref.remove(); }
-          else if (L.status === "playing") {
-            var other = (L.host && L.host.uid === u.uid) ? L.guest : L.host;
-            if (other) { lref.update({ status: "done", winner: other.uid, winnerName: other.name, leftUid: u.uid, updatedAt: Date.now() }); }
-            else { lref.remove(); }
-          }
-        });
+        lobbyLeaveCleanup(lref, u);
       }
     } else {
       gameMode = null;
@@ -2459,6 +2517,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
       createdAt: now,
       updatedAt: now
     });
+    cleanupOwnWaitingLobbies(lobbyId);
     pingHostedGame("connect4", lobbyId);
     enterC4Net();
   }
@@ -2539,6 +2598,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
     lobbyRef.once("value", function (snap) {
       var L = snap.val();
       if (!L || !L.host) { return; }
+      if (lobbyQuitMe(L, L.host.uid) || (L.guest && lobbyQuitMe(L, L.guest.uid))) { flashNotice("your opponent quit, so no rematch - host a new game!"); return; }
       lobbyRef.update({
         state: { board: c4Empty() },
         status: "playing",
@@ -2555,16 +2615,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
       var lref = lobbyRef;
       netCleanup();
       if (u && lref) {
-        lref.once("value", function (snap) {
-          var L = snap.val();
-          if (!L) { return; }
-          if (L.status === "waiting" && L.host && L.host.uid === u.uid) { lref.remove(); }
-          else if (L.status === "playing") {
-            var other = (L.host && L.host.uid === u.uid) ? L.guest : L.host;
-            if (other) { lref.update({ status: "done", winner: other.uid, winnerName: other.name, leftUid: u.uid, updatedAt: Date.now() }); }
-            else { lref.remove(); }
-          }
-        });
+        lobbyLeaveCleanup(lref, u);
       }
     } else {
       gameMode = null;
@@ -2621,6 +2672,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
       lobbyRef.once("value", function (snap) {
         var L = snap.val();
         if (!L || !L.host) { return; }
+        if (lobbyQuitMe(L, L.host.uid) || (L.guest && lobbyQuitMe(L, L.guest.uid))) { flashNotice("your opponent quit, so no rematch - host a new game!"); return; }
         lobbyRef.update({ state: chessSer(chessNew()), status: "playing", turnUid: L.host.uid, winner: null, winnerName: null, updatedAt: Date.now() });
       });
     }
@@ -3189,6 +3241,7 @@ function hostChessGame() {
     createdAt: now,
     updatedAt: now
   });
+  cleanupOwnWaitingLobbies(lobbyId);
   pingHostedGame("chess", lobbyId);
   enterChessNet();
 }
@@ -3251,16 +3304,7 @@ function chessLeave(silent) {
     var u = auth.currentUser;
     lobbyRef.off(); lobbyRef = null;
     if (u && !silent) {
-      lref.once("value", function (snap) {
-        var L = snap.val();
-        if (!L) { return; }
-        if (L.status === "waiting" && L.host && L.host.uid === u.uid) { lref.remove(); }
-        else if (L.status === "playing") {
-          var other = (L.host && L.host.uid === u.uid) ? L.guest : L.host;
-          if (other) { lref.update({ status: "done", winner: other.uid, winnerName: other.name, leftUid: u.uid, updatedAt: Date.now() }); }
-          else { lref.remove(); }
-        }
-      });
+      lobbyLeaveCleanup(lref, u);
     }
   }
   lobbyId = null;
@@ -3405,6 +3449,7 @@ function picFinish(L) {
 function picLeaveApply(L, uid) {
   picEnsure(L);
   if (!L.players[uid]) { return L; }
+  L.quitUids = lobbyQuitUids(L, uid); /* quitting locks you out (countdown202) */
   L.players[uid].left = true;
   L.players[uid].leftAt = Date.now();
   L.leftUid = uid;
@@ -3489,6 +3534,7 @@ function hostPicGame() {
     createdAt: now,
     updatedAt: now
   });
+  cleanupOwnWaitingLobbies(lobbyId);
   pingHostedGame("pictionary", lobbyId);
   enterPicNet();
 }
@@ -3498,6 +3544,7 @@ function joinPicLobby(id) {
   db.ref("gameLobbies/" + id).transaction(function (cur) {
     if (!cur || cur.game !== "pictionary") { return; }
     if (cur.status !== "waiting" && cur.status !== "playing") { return; }
+    if (cur.quitUids && cur.quitUids[u.uid]) { return; } /* quit = no rejoin (countdown202) */
     picEnsure(cur);
     if (cur.players[u.uid]) {
       cur.players[u.uid].left = false;
@@ -3517,7 +3564,7 @@ function joinPicLobby(id) {
       lobbyId = id;
       enterPicNet();
     } else {
-      flashNotice("that pictionary game is full or gone - pick another!");
+      flashNotice("that pictionary game is full, gone, or you quit it - pick another!");
       db.ref("gameLobbies").once("value", function (snap) { renderOpenGames(snap.val()); });
     }
   });
@@ -3558,6 +3605,7 @@ function enterPicNet() {
     try { lobbyRef.child("players/" + me).onDisconnect().update({ left: true }); } catch (e) {}
     lobbyRef.transaction(function (cur) {
       if (!cur || cur.game !== "pictionary") { return; }
+      if (cur.quitUids && cur.quitUids[me]) { return; } /* quit = no rejoin (countdown202) */
       picEnsure(cur);
       if (!cur.players[me]) { return; }
       cur.players[me].left = false;
@@ -3584,6 +3632,8 @@ var picStrokes = [];
 var picLegacyCells = "";
 var picLastPush = 0;
 var picPainting = false;
+var picPaintKind = ""; /* "touch" | "mouse": synthesized mouse events
+   after a touch must not end a touch stroke (countdown201) */
 var picDocBound = false;
 var picTool = "pen";
 var picBrush = 0; /* 0 = small (3px), 1 = big (9px) */
@@ -3743,14 +3793,34 @@ function picPointFromEvent(clientX, clientY) {
   y = Math.max(0, Math.min(picH - 1, y));
   return [x, y];
 }
+/* countdown201: Kindle may report the finger via changedTouches and
+   pageX/pageY instead of touches/clientX. Returns {pt, inside}. */
+function picEventPoint(e) {
+  var t = (e.touches && e.touches[0]) ||
+          (e.changedTouches && e.changedTouches[0]) || e;
+  var cx = t.clientX, cy = t.clientY;
+  if (cx === undefined || cx === null) {
+    cx = (t.pageX || 0) - (window.pageXOffset || 0);
+    cy = (t.pageY || 0) - (window.pageYOffset || 0);
+  }
+  var cv = picCanvas();
+  var inside = false;
+  if (cv && cv.getBoundingClientRect) {
+    var r = cv.getBoundingClientRect();
+    inside = cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
+  }
+  return { pt: picPointFromEvent(cx, cy), inside: inside };
+}
 function picTotalPoints() {
   var n = 0;
   for (var i = 0; i < picStrokes.length; i++) { n += picStrokes[i].pts.length; }
   return n;
 }
-function picStrokeStart(pt) {
+function picStrokeStart(pt, kind) {
   if (!picCanDraw() || !pt) { return; }
+  if (picPainting) { return; } /* synthesized duplicate down */
   picPainting = true;
+  picPaintKind = kind || "";
   picStrokeBefore = picSyncString();
   picLegacyCells = "";
   picCurStroke = { t: picTool === "eraser" ? "e" : "p", b: picBrush, pts: [pt] };
@@ -3772,9 +3842,11 @@ function picStrokeMove(pt) {
   var now = Date.now();
   if (now - picLastPush > 300) { picLastPush = now; picPushCells(); }
 }
-function picStrokeEnd() {
+function picStrokeEnd(kind) {
   if (!picPainting) { return; }
+  if (kind && picPaintKind && kind !== picPaintKind) { return; }
   picPainting = false;
+  picPaintKind = "";
   picCurStroke = null;
   var nowStr = picSyncString();
   if (picStrokeBefore !== null && picStrokeBefore !== nowStr) {
@@ -3811,32 +3883,54 @@ function picSetupGrid() {
   try { cv.style.webkitUserSelect = "none"; } catch (e) {}
   grid.appendChild(cv);
   picDrawAll();
-  function down(e) {
-    var t = (e.touches && e.touches[0]) || e;
-    picStrokeStart(picPointFromEvent(t.clientX, t.clientY));
+  function down(e, kind) {
+    picStrokeStart(picEventPoint(e).pt, kind);
     if (e.preventDefault) { try { e.preventDefault(); } catch (e2) {} }
   }
-  function move(e) {
+  function move(e, kind) {
     if (!picPainting) { return; }
-    var t = (e.touches && e.touches[0]) || e;
-    picStrokeMove(picPointFromEvent(t.clientX, t.clientY));
+    if (kind && picPaintKind && kind !== picPaintKind) { return; }
+    picStrokeMove(picEventPoint(e).pt);
     if (e.preventDefault) { try { e.preventDefault(); } catch (e2) {} }
   }
-  cv.onmousedown = down;
-  cv.onmousemove = move;
-  cv.ontouchstart = down;
-  cv.ontouchmove = move;
-  cv.ontouchend = function () { picStrokeEnd(); };
-  cv.ontouchcancel = function () { picStrokeEnd(); };
+  function bind(el, type, fn) {
+    if (el.addEventListener) { el.addEventListener(type, fn, false); }
+    else { el["on" + type] = fn; }
+  }
+  bind(cv, "mousedown", function (e) { down(e, "mouse"); });
+  bind(cv, "mousemove", function (e) { move(e, "mouse"); });
+  bind(cv, "touchstart", function (e) { down(e, "touch"); });
+  bind(cv, "touchmove", function (e) { move(e, "touch"); });
+  bind(cv, "touchend", function () { picStrokeEnd("touch"); });
+  bind(cv, "touchcancel", function () { picStrokeEnd("touch"); });
   if (!picDocBound) {
     picDocBound = true;
-    document.addEventListener("mouseup", function () { picStrokeEnd(); });
-    document.addEventListener("touchend", function () { picStrokeEnd(); });
-    document.addEventListener("touchcancel", function () { picStrokeEnd(); });
-    document.addEventListener("touchmove", function (e) {
-      if (!picPainting || !picCanDraw()) { return; }
+    /* countdown201: document-level drag, the pattern flipbook uses
+       because canvas-only touchmove does not drag on Kindle. The
+       point is fed to the stroke here, not just preventDefaulted.
+       A drag over the canvas (re)starts the stroke if the start was
+       missed or ended early, so dragging always draws. */
+    function docMove(e, kind) {
+      if (!picCanDraw()) { return; }
+      var ep = picEventPoint(e);
+      if (!ep.pt) { return; }
+      if (!picPainting) {
+        if (!ep.inside) { return; }
+        picStrokeStart(ep.pt, kind);
+      } else if (kind && picPaintKind && kind !== picPaintKind) {
+        return;
+      } else {
+        picStrokeMove(ep.pt);
+      }
       if (e.preventDefault) { try { e.preventDefault(); } catch (e2) {} }
-    });
+    }
+    document.addEventListener("mouseup", function () { picStrokeEnd("mouse"); }, false);
+    document.addEventListener("touchend", function () { picStrokeEnd("touch"); }, false);
+    document.addEventListener("touchcancel", function () { picStrokeEnd("touch"); }, false);
+    document.addEventListener("touchmove", function (e) { docMove(e, "touch"); }, false);
+    document.addEventListener("mousemove", function (e) {
+      if (picPainting) { docMove(e, "mouse"); }
+    }, false);
   }
 }
 function picCanDraw() {
