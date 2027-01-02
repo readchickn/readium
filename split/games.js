@@ -31,20 +31,41 @@
   function lobbyQuitMe(L, uid) {
     return !!(L && uid && L.quitUids && L.quitUids[uid]);
   }
-  function deleteOwnLobby(id) {
-    var u = auth.currentUser;
-    if (!u || !id) { return; }
-    var go = function () {
-      db.ref("gameLobbies/" + id).transaction(function (cur) {
-        if (!cur || !cur.host || cur.host.uid !== u.uid) { return; }
-        return null; /* owner deletes their game */
-      }, function (err, committed) {
-        flashNotice(committed ? "your game was deleted." : "that game is already gone.");
-        db.ref("gameLobbies").once("value", function (snap) { renderOpenGames(snap.val()); });
+  /* countdown206: games auto-remove after 5 minutes of inactivity
+     (or when the game ends) instead of a delete button. */
+  var LOBBY_STALE_MS = 5 * 60000;
+  function lobbyLastActive(L) { return (L && (L.updatedAt || L.createdAt)) || 0; }
+  function lobbyStale(L, now) {
+    var t = lobbyLastActive(L);
+    return !!t && (now || Date.now()) - t > LOBBY_STALE_MS;
+  }
+  function lobbyIsMember(L, uid) {
+    return !!(L && uid && ((L.host && L.host.uid === uid) ||
+      (L.guest && L.guest.uid === uid) || (L.players && L.players[uid])));
+  }
+  var lobbyExpiryTimer = null, lobbyExpiryKey = "";
+  /* on the waiting screen: ping + auto-remove at 5 min inactive */
+  function lobbyWaitingWatch(L) {
+    if (!L || L.status !== "waiting" || !lobbyId) { return; }
+    pingHostedGame(L.game, lobbyId);
+    var me = myUid();
+    if (!L.host || L.host.uid !== me) { return; }
+    var key = lobbyId + "|" + lobbyLastActive(L);
+    if (key === lobbyExpiryKey) { return; }
+    lobbyExpiryKey = key;
+    if (lobbyExpiryTimer) { clearTimeout(lobbyExpiryTimer); }
+    var wait = Math.max(0, lobbyLastActive(L) + LOBBY_STALE_MS + 500 - Date.now());
+    var id = lobbyId;
+    lobbyExpiryTimer = setTimeout(function () {
+      db.ref("gameLobbies/" + id).once("value", function (snap) {
+        var cur = snap.val();
+        if (cur && cur.status === "waiting" && lobbyStale(cur)) {
+          db.ref("gameLobbies/" + id).remove();
+          flashNotice("your game was removed after 5 minutes with no one joining.");
+          if (lobbyId === id) { netCleanup(); enterGames(); }
+        }
       });
-    };
-    if (typeof askConfirm === "function") { askConfirm("delete your game? players in it will be kicked out.", go); }
-    else { go(); }
+    }, wait);
   }
   /* hosting a new game clears your other waiting games, so one person
      cannot pile up dozens of waiting lobbies (countdown202) */
@@ -77,8 +98,10 @@
       else if (L.status === "waiting" && L.guest && L.guest.uid === u.uid) {
         lref.update({ guest: null, quitUids: lobbyQuitUids(L, u.uid), updatedAt: Date.now() });
       }
-      else if (L.status === "done" &&
-               ((L.host && L.host.uid === u.uid) || (L.guest && L.guest.uid === u.uid))) {
+      else if (L.status === "done" && L.host && L.host.uid === u.uid) {
+        lref.remove(); /* game ended + host left = auto-remove (countdown206) */
+      }
+      else if (L.status === "done" && L.guest && L.guest.uid === u.uid) {
         lref.update({ quitUids: lobbyQuitUids(L, u.uid), updatedAt: Date.now() });
       }
     });
@@ -103,12 +126,8 @@
   function pingHostedGame(game, id) {
     var u = auth.currentUser;
     if (!u || !id || hostPingSent[id]) { return; }
-    hostPingSent[id] = 1;
+    hostPingSent[id] = 1; /* once per lobby; waiting always pings (countdown206) */
     var now = Date.now();
-    var last = 0;
-    try { last = parseInt((typeof lsGet === "function" ? lsGet("readium_hostping_at") : "0") || "0", 10) || 0; } catch (e) {}
-    if (now - last < HOST_PING_COOLDOWN_MS) { return; }
-    try { if (typeof lsSet === "function") { lsSet("readium_hostping_at", String(now)); } } catch (e2) {}
     var gname = game === "connect4" ? "connect four" : game === "tictactoe" ? "tic tac toe" : game;
     db.ref("presence").orderByChild("at").startAt(now - 5 * 60000).once("value", function (snap) {
       var v = snap.val() || {};
@@ -143,6 +162,7 @@
   function stopOpenGames() {
     if (openGamesRef) { openGamesRef.off(); openGamesRef = null; }
   }
+  var seenWaitingGames = null; /* popup in Games for new hosts (countdown206) */
   function renderOpenGames(data) {
     var box = document.getElementById("open-games");
     box.innerHTML = "";
@@ -150,19 +170,38 @@
     var me = myUid();
     var ids = data ? Object.keys(data) : [];
     var shown = 0;
+    var waitingNow = {};
     for (var i = 0; i < ids.length; i++) {
       (function (id) {
         var L = data[id];
         if (!L) { return; }
         if (lobbyQuitMe(L, me)) { return; } /* quit it = cannot rejoin (countdown202) */
         var ownGame = !!(L.host && L.host.uid === me);
-        if (!ownGame && L.createdAt && now - L.createdAt > 3 * 3600 * 1000) { return; }
+        if (lobbyStale(L, now) || L.status === "done") {
+          /* auto-remove: 5 min inactive or game over (countdown206).
+             Rules only let members delete, so a member client sweeps
+             it; everyone else just stops seeing it. */
+          if (lobbyStale(L, now) && lobbyIsMember(L, me)) {
+            db.ref("gameLobbies/" + id).remove();
+          }
+          return;
+        }
+        if (L.status === "waiting" && !ownGame) {
+          waitingNow[id] = L;
+          if (seenWaitingGames && !seenWaitingGames[id]) {
+            var hn = (L.host && L.host.name) || "someone";
+            var hg = L.game === "connect4" ? "connect four" :
+              L.game === "tictactoe" ? "tic tac toe" : L.game;
+            flashNotice("@" + hn + " is hosting a " + hg + " game!");
+          }
+        }
         if (L.game === "pictionary") {
-          /* multiplayer lobby: joinable while waiting or playing (up to 8),
-             rejoinable if you are already a player who left/disconnected */
+          /* joinable only while waiting; in-session games can't be
+             joined (countdown206), existing players may rejoin */
           if (L.status !== "waiting" && L.status !== "playing") { return; }
           var act = picActivePlayers(L);
           var mine = picIsPlayer(L, me);
+          if (L.status === "playing" && !mine) { return; }
           if (!mine && act.length >= PIC_MAX) { return; }
           shown++;
           var pb = document.createElement("button");
@@ -172,31 +211,19 @@
             (L.status === "playing" ? ", in progress" : "") + ")";
           pb.onclick = function () { joinLobby(id); };
           box.appendChild(pb);
-          if (ownGame) {
-            var pdb = document.createElement("button");
-            pdb.className = "room-btn secondary";
-            pdb.textContent = "delete your pictionary game";
-            pdb.onclick = function () { deleteOwnLobby(id); };
-            box.appendChild(pdb);
-          }
           return;
         }
-        if (L.status !== "waiting") { return; }
+        if (L.status !== "waiting" || ownGame) { return; }
         var gname = (L.game === "connect4") ? "connect 4" : (L.game === "chess") ? "chess" : "tic tac toe";
         shown++;
         var b = document.createElement("button");
         b.className = "room-btn secondary";
-        if (ownGame) {
-          /* owner can delete their waiting game (countdown202) */
-          b.textContent = "delete your " + gname + " game (waiting for a player)";
-          b.onclick = function () { deleteOwnLobby(id); };
-        } else {
-          b.textContent = "join " + ((L.host && L.host.name) || "someone") + "'s " + gname + " game";
-          b.onclick = function () { joinLobby(id); };
-        }
+        b.textContent = "join " + ((L.host && L.host.name) || "someone") + "'s " + gname + " game";
+        b.onclick = function () { joinLobby(id); };
         box.appendChild(b);
       })(ids[i]);
     }
+    seenWaitingGames = waitingNow;
     if (!shown) { box.innerHTML = "<p>No open games right now \u2014 host one!</p>"; }
   }
 
@@ -2307,6 +2334,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
     var board = (L.state && L.state.board) ? L.state.board.slice() : emptyBoard();
     var st = document.getElementById("ttt-status");
     if (L.status === "waiting") {
+      lobbyWaitingWatch(L);
       st.textContent = "waiting for someone to join...";
       drawBoard(board, false, null);
       document.getElementById("ttt-rematch-btn").className = "hidden";
@@ -2545,6 +2573,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
     var board = (L.state && L.state.board) ? L.state.board.slice() : c4Empty();
     var st = document.getElementById("c4-status");
     if (L.status === "waiting") {
+      lobbyWaitingWatch(L);
       st.textContent = "waiting for someone to join...";
       drawC4(board, false, null);
       document.getElementById("c4-rematch-btn").className = "hidden";
@@ -3279,7 +3308,7 @@ function renderChessNet(L) {
     return;
   }
   var stt = chessStatus(chessState);
-  if (L.status === "waiting") { el.textContent = "waiting for opponent..."; }
+  if (L.status === "waiting") { lobbyWaitingWatch(L); el.textContent = "waiting for opponent..."; }
   else if (L.status === "done" && L.leftUid && !stt.over) {
     if (L.winner === me) { el.textContent = "you win! +10 xp"; xpWinOnce("chess"); }
     else { el.textContent = (L.winnerName || "opponent") + " wins!"; }
@@ -3545,6 +3574,7 @@ function joinPicLobby(id) {
     if (!cur || cur.game !== "pictionary") { return; }
     if (cur.status !== "waiting" && cur.status !== "playing") { return; }
     if (cur.quitUids && cur.quitUids[u.uid]) { return; } /* quit = no rejoin (countdown202) */
+    if (cur.status === "playing" && !(cur.players && cur.players[u.uid])) { return; } /* in-session: no new joins (countdown206) */
     picEnsure(cur);
     if (cur.players[u.uid]) {
       cur.players[u.uid].left = false;
@@ -3564,7 +3594,7 @@ function joinPicLobby(id) {
       lobbyId = id;
       enterPicNet();
     } else {
-      flashNotice("that pictionary game is full, gone, or you quit it - pick another!");
+      flashNotice("that pictionary game already started, is full, gone, or you quit it - pick another!");
       db.ref("gameLobbies").once("value", function (snap) { renderOpenGames(snap.val()); });
     }
   });
@@ -4144,6 +4174,7 @@ function renderPicNet(L) {
   var act = picActivePlayers(L);
   var iAmActive = act.some(function (p) { return p.uid === me; });
   if (L.status === "waiting") {
+    lobbyWaitingWatch(L);
     picResetCells();
     if (L.host && L.host.uid === me) {
       status.textContent = act.length < 2

@@ -678,7 +678,7 @@
     { art: "symbols", symbols: "\u2605 ?", title: "the shadows love puzzles",
       text: "Good news: the Yingmo will trade. Solve one of their puzzles, and they give you a star back. Easy = 1 star, medium = 3, hard = 5." },
     { art: "lantern", title: "stars are hidden in codes too",
-      text: "Codes are hidden all over Readium. Find a hiding spot and tap it to claim your star \u2014 no typing. You can earn up to 11 stars a day." },
+      text: "Codes are hidden all over Readium. Find a hiding spot and tap it to claim your star \u2014 no typing. You can earn up to 10 stars a day." },
     { art: "teams", title: "here's what you do",
       steps: ["Join a team \u2014 the stars pick it for you.",
               "Solve shadow puzzles and find hidden codes.",
@@ -886,7 +886,7 @@
       sFill.style.width = Math.min(100, mine / (nextR ? nextR.at : 250) * 100) + "%";
       sProg.appendChild(sFill); statusEl.appendChild(sProg);
       var sNote = document.createElement("p"); sNote.className = "janfx-star-note";
-      sNote.textContent = daily.stars + "/11 today \u00B7 team: " + teamName +
+      sNote.textContent = daily.stars + "/10 today \u00B7 team: " + teamName +
         (nextR ? " \u00B7 " + (nextR.at - mine) + " more to " + nextR.label
                : " \u00B7 all rewards unlocked");
       statusEl.appendChild(sNote);
@@ -1566,15 +1566,15 @@
       }
       var team = r[3].val();
       var daily0 = r[5].val() || { stars: 0, easy: 0 };
-      if (daily0.stars >= 11) {
-        janMsg("You already returned 11 stars today \u2014 that is the daily limit. Come back tomorrow!");
-        if (done) { done("today's 11 stars are full", false); }
+      if (daily0.stars >= 10) {
+        janMsg("You already returned 10 stars today \u2014 that is the daily limit. Come back tomorrow!");
+        if (done) { done("today's 10 stars are full", false); }
         return null;
       }
-      if (hint && daily0.stars + hint > 11) {
-        janMsg("That star is worth " + hint + ", but you only have " + (11 - daily0.stars) +
-               " of today's 11 stars left. Try a smaller star or come back tomorrow.");
-        if (done) { done("only " + (11 - daily0.stars) + " of today's stars left", false); }
+      if (hint && daily0.stars + hint > 10) {
+        janMsg("That star is worth " + hint + ", but you only have " + (10 - daily0.stars) +
+               " of today's 10 stars left. Try a smaller star or come back tomorrow.");
+        if (done) { done("only " + (10 - daily0.stars) + " of today's stars left", false); }
         return null;
       }
       if (hint === 1 && daily0.easy >= 5) {
@@ -1601,9 +1601,9 @@
     if (!values.length) {
       if (attempt < 2) { janClaim(code, attempt + 1, done, hint); return; }
       var d0 = st.daily || { stars: 0, easy: 0 };
-      if (d0.stars >= 11) {
-        janMsg("You already returned 11 stars today \u2014 that is the daily limit. Come back tomorrow!");
-        if (done) { done("today's 11 stars are full", false); }
+      if (d0.stars >= 10) {
+        janMsg("You already returned 10 stars today \u2014 that is the daily limit. Come back tomorrow!");
+        if (done) { done("today's 10 stars are full", false); }
       } else if (hint === 1 && d0.easy >= 5) {
         janMsg("You already claimed 5 easy stars today \u2014 that is the easy limit. A medium or hard puzzle still counts!");
         if (done) { done("easy limit hit \u2014 try a medium puzzle", false); }
