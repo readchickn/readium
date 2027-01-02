@@ -49,6 +49,16 @@
   body.pc-mode .att-card img.att-img { max-height:340px; }
   /* attachments130: images stay hidden until tapped (no auto-show) */
   body.dark #att-bar, body.dark #att-docs-picker, body.dark .att-card { background:#1c1c1c; border-color:#888; color:#eee; }
+  /* docviewer133: read-only doc/file viewer overlay, e-ink flat */
+  #doc-viewer { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.55); z-index:999; }
+  #doc-viewer-box { background:#f8f6ee; color:#191a17; border:2px solid #191a17; max-width:640px; margin:24px auto; padding:14px 16px; max-height:88%; box-sizing:border-box; }
+  #doc-viewer-title { font-family:Georgia,serif; font-weight:bold; font-size:20px; margin:0 0 4px; word-wrap:break-word; }
+  #doc-viewer-sub { font-size:13px; margin:0 0 10px; }
+  #doc-viewer-body { overflow-y:auto; max-height:62vh; white-space:pre-wrap; word-wrap:break-word; font-size:16px; line-height:1.45; border-top:1px solid #191a17; border-bottom:1px solid #191a17; padding:10px 2px; margin-bottom:10px; }
+  #doc-viewer-body img { max-width:100%; max-height:420px; object-fit:contain; display:block; margin:0 auto; border:1px solid #191a17; }
+  #doc-viewer button { margin:2px 6px 2px 0; }
+  body.dark #doc-viewer-box { background:#1c1c1c; border-color:#888; color:#eee; }
+  body.dark #doc-viewer-body { border-color:#888; }
   /* attachments129: little + attach button, square + composer-aligned */
   #chat-bar #att-btn { flex:0 0 40px; width:40px; min-width:40px; min-height:40px; padding:0; margin:0; font-size:22px; line-height:1; text-align:center; align-self:stretch; box-sizing:border-box; }
 </style>
@@ -2099,6 +2109,7 @@
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 1, 2027</h2>
+    <p><b>doc viewer</b> - docs sent in chat now open in a read-only viewer, so anyone can read the doc as it was sent without being able to edit it. attached files get an open button too, with a preview for images and text files. uploaded files from docs can be picked from the doc menu.</p>
     <p><b>january banner stretch</b> - the january event banner on home now stretches to fill the whole button.</p>
     <p><b>send more in chat</b> - tap the + button in any room or dm to send a file, a doc, a story, a poem, or a poll. polls can be voted on right in chat. sending a doc in a dm shares it with that person; in a room only a title and short preview show.</p>
     <p><b>attachment tidy</b> - file names no longer show in chat, images are shorter and only appear when you tap show image, and messages with attachments can't be pinned.</p>
@@ -12788,6 +12799,89 @@ function lhWbInit() {
       window.open("data:" + meta.mime + ";base64," + data, "_blank");
     }
   }
+  /* docviewer133: read-only viewer for docs + attached files.
+     Snapshot text only (textContent), no edit/share controls. */
+  function viewerClose() {
+    var v = document.getElementById("doc-viewer");
+    if (v && v.parentNode) { v.parentNode.removeChild(v); }
+  }
+  function viewerShell(title, sub) {
+    viewerClose();
+    var overlay = document.createElement("div");
+    overlay.id = "doc-viewer";
+    var box = document.createElement("div");
+    box.id = "doc-viewer-box";
+    var t = document.createElement("div");
+    t.id = "doc-viewer-title"; t.textContent = censor(title || "untitled");
+    box.appendChild(t);
+    var sb = document.createElement("div");
+    sb.id = "doc-viewer-sub"; sb.textContent = sub || "";
+    box.appendChild(sb);
+    var body = document.createElement("div");
+    body.id = "doc-viewer-body";
+    box.appendChild(body);
+    var foot = document.createElement("div");
+    box.appendChild(foot);
+    overlay.appendChild(box);
+    overlay.onclick = function (e) { if (e && e.target === overlay) { viewerClose(); } };
+    document.body.appendChild(overlay);
+    var close = document.createElement("button");
+    close.className = "mini secondary"; close.textContent = "close";
+    close.onclick = viewerClose;
+    foot.appendChild(close);
+    return { overlay: overlay, box: box, body: body, foot: foot, sub: sb };
+  }
+  function viewerBtn(v, label, fn) {
+    var b = document.createElement("button");
+    b.className = "mini secondary"; b.textContent = label; b.onclick = fn;
+    v.foot.insertBefore(b, v.foot.firstChild);
+    return b;
+  }
+  function viewerDownloadTxt(title, text) {
+    var name = String(title || "doc").replace(/[^A-Za-z0-9 _-]/g, "").replace(/^\s+|\s+$/g, "") || "doc";
+    try {
+      var blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = name + ".txt";
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 4000);
+    } catch (e2) {
+      window.open("data:text/plain;charset=utf-8," + encodeURIComponent(text), "_blank");
+    }
+  }
+  /* uploaded-file docs / attachments: file info + download, image
+     preview for images, text preview for txt/md. No file name shown
+     (attachments130); download keeps the original name. */
+  function attOpenViewer(pushId, meta, refPath) {
+    var ext = attExt(meta.name);
+    var v = viewerShell((meta.kind === "image" ? "image" : "file") +
+      " (" + ext + ", " + attKb(meta.size) + ")",
+      "view only - download to keep a copy.");
+    v.body.textContent = "loading...";
+    attFetch(refPath, pushId, meta, function (data) {
+      if (!data) { v.body.textContent = "that file is unavailable."; return; }
+      viewerBtn(v, "download", function () { attDownload(meta, data); });
+      if (meta.kind === "image") {
+        v.body.textContent = "";
+        var img = document.createElement("img");
+        img.alt = "attached image";
+        img.src = "data:" + meta.mime + ";base64," + data;
+        v.body.appendChild(img);
+      } else if (ext === "txt" || ext === "md") {
+        var text = "";
+        try { text = decodeURIComponent(escape(atob(data))); }
+        catch (e) { try { text = atob(data); } catch (e2) { text = ""; } }
+        var shown = text.substring(0, 20000);
+        v.body.textContent = censor(shown) +
+          (text.length > 20000 ? "\n\n[preview shortened - download for the full file]" : "");
+      } else {
+        v.body.textContent = "this kind of file (" + ext + ", " + attKb(meta.size) +
+          ") can't be previewed here - tap download to open it on your device.";
+      }
+    });
+  }
   function attRenderCard(pushId, m) {
     var meta = attValidMeta(m.att);
     if (!meta) { return null; }
@@ -12799,6 +12893,10 @@ function lhWbInit() {
     label.textContent = (meta.kind === "image" ? "image" : "file") +
       " (" + attExt(meta.name) + ", " + attKb(meta.size) + ")";
     card.appendChild(label);
+    var openBtn = document.createElement("button");
+    openBtn.className = "mini secondary"; openBtn.textContent = "open";
+    openBtn.onclick = function () { attOpenViewer(pushId, meta, refPath); };
+    card.appendChild(openBtn);
     if (meta.kind === "image") {
       var showBtn = document.createElement("button");
       showBtn.className = "mini secondary"; showBtn.textContent = "show image";
@@ -13032,8 +13130,10 @@ function lhWbInit() {
 
   /* ---------- chat cards131: doc / story / poem / poll in chat ----------
      Message carries card {type,...} snapshot meta (textContent only).
-     Doc in a room: title+snippet snapshot, no doc id, no access grant.
-     Doc in a DM: owner grants editor + existing kind:"doc" card.
+     Doc in a room: title+snippet+body snapshot (20k cap), no doc id,
+     no access grant; card opens a read-only viewer (docviewer133).
+     Doc in a DM: owner grants editor + existing kind:"doc" card,
+     plus the same viewer card.
      Story/poem: published writings id, or local draft body snapshot.
      Poll: reuses polls/pollVotes (chatOnly, hidden from polls screen),
      voted on in chat with live results. */
@@ -13045,7 +13145,9 @@ function lhWbInit() {
     var type = card.type;
     if (type === "doc") {
       return { type: type, title: cardClean(card.title, 120) || "untitled doc",
-               snippet: cardClean(card.snippet, 240) };
+               snippet: cardClean(card.snippet, 240),
+               body: (typeof card.body === "string") ? card.body.substring(0, 20000) : "",
+               trunc: card.trunc === true, by: cardClean(card.by, 40) };
     }
     if (type === "poem" || type === "story") {
       var wid = (typeof card.wid === "string" && /^[-_A-Za-z0-9]{1,64}$/.test(card.wid)) ? card.wid : "";
@@ -13090,6 +13192,29 @@ function lhWbInit() {
     card.appendChild(b);
     return b;
   }
+  /* read-only doc viewer: snapshot taken when the doc was sent, so
+     opening it grants no access to the live doc. No edit/share. */
+  function docViewerOpen(c, m) {
+    var by = c.by || (m && m.name) || "";
+    var v = viewerShell(c.title,
+      (by ? "by " + censor(by) + " - " : "") + "view only, as sent.");
+    var text = c.body || c.snippet || "";
+    v.body.textContent = text ? censor(text) : "this doc was empty when it was sent.";
+    if (c.trunc) {
+      var note = document.createElement("div");
+      note.style.cssText = "font-size:13px;margin-top:10px";
+      note.textContent = "[this doc was longer than the viewer shows - ask the sender to share the full doc]";
+      v.body.appendChild(note);
+    } else if (!c.body && c.snippet) {
+      var old = document.createElement("div");
+      old.style.cssText = "font-size:13px;margin-top:10px";
+      old.textContent = "[sent before the doc viewer - only this preview was included]";
+      v.body.appendChild(old);
+    }
+    viewerBtn(v, "download .txt", function () {
+      viewerDownloadTxt(c.title, censor(text));
+    });
+  }
   function cardRender(pushId, m) {
     var c = cardValid(m.card);
     if (!c) { return null; }
@@ -13097,7 +13222,8 @@ function lhWbInit() {
     if (c.type === "doc") {
       cardTitle(card, "doc: " + c.title);
       cardSub(card, c.snippet ? "\u201c" + c.snippet + "\u201d" : "");
-      cardSub(card, "preview only - ask the sender to share it with you to open the full doc.");
+      cardSub(card, "tap open to read it here - view only.");
+      cardBtn(card, "open doc", function () { docViewerOpen(c, m); });
       return card;
     }
     if (c.type === "poem" || c.type === "story") {
@@ -13233,8 +13359,12 @@ function lhWbInit() {
     list.textContent = "loading your docs..."; box.appendChild(list);
     db.ref("userDocs/" + uid).once("value", function (snap) {
       var ids = Object.keys(snap.val() || {});
-      if (!ids.length) { list.textContent = "no docs yet - make one in docs first."; return; }
       list.innerHTML = "";
+      if (!ids.length) {
+        var none = document.createElement("div");
+        none.textContent = "no docs yet - make one in docs first.";
+        list.appendChild(none);
+      }
       ids.forEach(function (did) {
         db.ref("docs/" + did).once("value", function (ds) {
           var d = ds.val(); if (!d) { return; }
@@ -13242,34 +13372,60 @@ function lhWbInit() {
           plusBtn(list, title, function () { plusSendDoc(did, d); });
         });
       });
+      /* uploaded files in docs send as attachments (open in viewer) */
+      db.ref("docFiles/" + uid).once("value", function (fs) {
+        var files = fs.val() || {};
+        Object.keys(files).sort(function (a, b) {
+          return (files[b].at || 0) - (files[a].at || 0);
+        }).forEach(function (fid) {
+          var f = files[fid];
+          plusBtn(list, attCleanName(f.name) + " (uploaded file)", function () {
+            db.ref("docFileData/" + uid + "/" + fid).once("value", function (ds) {
+              var data = ds.val();
+              plusClose();
+              if (!data || typeof data !== "string") {
+                flashNotice("that file's data is missing - try uploading it again in docs.");
+                return;
+              }
+              if (attSetPending(f.name, f.mime, f.size, data)) {
+                flashNotice("file attached - tap send.");
+              }
+            }, function () { flashNotice("could not load that file."); });
+          });
+        });
+      }, function () {});
     }, function () { list.textContent = "could not load your docs."; });
   }
   function plusSendDoc(did, d) {
     var title = cardClean(d.title, 120) || "untitled doc";
     var snippet = cardClean(d.body, 240);
+    var full = String(d.body || "");
+    /* snapshot for the read-only viewer (docviewer133): opening the
+       card never touches the live doc, so no permission leak */
+    var snap = { type: "doc", title: title, snippet: snippet,
+                 body: full.substring(0, 20000), trunc: full.length > 20000,
+                 by: displayName() };
     var isDm = currentRefPath && currentRefPath.indexOf("dms/") === 0;
     plusClose();
     if (!isDm) {
-      sendCardMessage({ type: "doc", title: title, snippet: snippet },
-        "shared a doc: " + title);
+      sendCardMessage(snap, "shared a doc: " + title);
       return;
     }
     var other = dmOtherUid(currentRefPath.split("/")[1]);
     if (d.owner === myUid() && other) {
-      /* sending in a dm shares the doc with that person */
+      /* sending in a dm shares the doc with that person (editor),
+         and the card still opens in the read-only viewer */
       db.ref("docs/" + did + "/editors/" + other).set(true, function (err) {
         if (err) {
-          sendCardMessage({ type: "doc", title: title, snippet: snippet },
-            "shared a doc: " + title);
+          sendCardMessage(snap, "shared a doc: " + title);
           return;
         }
-        sendCardMessage(null, displayName() + " sent you a doc! " + title,
+        sendCardMessage(snap, displayName() + " sent you a doc! " + title,
           { kind: "doc", docId: did, docTitle: isMod ? title : censor(title),
             docPreview: isMod ? snippet.substring(0, 120) : censor(snippet.substring(0, 120)) });
       });
     } else {
-      sendCardMessage({ type: "doc", title: title, snippet: snippet },
-        "shared a doc: " + title);
+      sendCardMessage(snap, "shared a doc: " + title);
     }
   }
   function plusWritingPicker(box, kind) {
