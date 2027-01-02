@@ -1387,6 +1387,8 @@
   <div id="set-body-online" class="hidden section-body">
     <p style="font-size:16px">Show who's online right now in a side panel. It remembers your choice on this device.</p>
     <button id="set-online-toggle" class="secondary set-row"><span>online list</span><span class="set-val" id="set-online-toggle-val">off</span></button>
+    <p style="font-size:16px">turn this off and other people won't see you in the online list or as "online now" on your profile. founders can always see the full list. you'll still get game invites when someone hosts.</p>
+    <button id="set-show-online-toggle" class="secondary set-row"><span>show me as online</span><span class="set-val" id="set-show-online-toggle-val">on</span></button>
   </div>
   <button id="set-sec-sb" class="secondary section-head">sidebar +</button>
   <div id="set-body-sb" class="hidden section-body">
@@ -2143,6 +2145,8 @@
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 1, 2027</h2>
+    <p><b>lunavibe is a founder</b> - lunavibe now has founder powers and the founder checkmark. mango gets the founder checkmark too.</p><!-- lunavibe142-changelog -->
+    <p><b>hide your online status</b> - settings now has a "show me as online" switch in the online list section. turn it off and other people won't see you in the online list or as online now on your profile. founders can always see the full list, and you'll still get game invites.</p><!-- showonline141-changelog -->
     <p><b>pictionary with friends + lantern finder</b> - pictionary now fits up to 8 players in one game: the host starts when everyone is in, one person draws while everyone else guesses, the first correct guess scores, and the drawer rotates each round. the january event home and locked screen now tell you which screen today's lantern code is on, with a button that takes you straight to it. hosting any online game now pings everyone online - tap the ping to join the game.</p><!-- pic140-changelog -->
     <p><b>puzzle help + xp log</b> - january cipher puzzles now show the full morse chart, number chart, and alphabet right under the puzzle, so every puzzle can be solved in the app. xp logs are no longer shown in bios - your own xp log moved to settings. pictionary drawing is smooth lines now, not pixels - drag to draw.</p><!-- puzzle139-changelog -->
     <p><b>send to my kindle</b> - chat images now have a send to my kindle button. add your kindle email in settings first. sending turns on once the email service is connected.</p><!-- kindle138-changelog -->
@@ -3774,6 +3778,26 @@
   function isOnlineListOn() {
     try { return localStorage.getItem("readium_online_list") === "1"; } catch (e) { return false; }
   }
+  /* show-me-as-online (countdown141): default on. Off writes hidden:true
+     into your presence entry; the online list + profile "online now"
+     filter hidden entries for everyone except founders (founder-level
+     set: chickn + chicknofficial + mango, via isFounderUid) and
+     yourself. Client filter only - the presence node is readable by
+     any signed-in user, so this hides you in the app, not in the raw
+     database. Hidden users still receive host-game pings. */
+  function isShowOnlineOn() {
+    try { return localStorage.getItem("readium_show_online") !== "0"; } catch (e) { return true; }
+  }
+  function canSeeOnline(uid, v) {
+    if (!v || !v.hidden) { return true; }
+    var me = auth.currentUser ? auth.currentUser.uid : "";
+    return uid === me || (typeof isFounderUid === "function" && isFounderUid(me));
+  }
+  function presencePayload(name) {
+    var p = { name: name, at: firebase.database.ServerValue.TIMESTAMP };
+    if (!isShowOnlineOn()) { p.hidden = true; }
+    return p;
+  }
   var __presenceUid = null;
   function startPresence() {
     var u = auth.currentUser;
@@ -3789,7 +3813,7 @@
     var writePresence = function () {
       if (__presName) {
         ref.onDisconnect().remove();
-        ref.set({ name: __presName, at: firebase.database.ServerValue.TIMESTAMP });
+        ref.set(presencePayload(__presName));
         return;
       }
       if (__presLoading) { return; }
@@ -3807,7 +3831,7 @@
         if (!loaded) { return; } /* name not loaded yet: show nothing, retry on heartbeat/reconnect */
         __presName = loaded;
         ref.onDisconnect().remove();
-        ref.set({ name: __presName, at: firebase.database.ServerValue.TIMESTAMP });
+        ref.set(presencePayload(__presName));
       }, function () { __presLoading = false; });
     }; /* name read once it loads, not every heartbeat; never write placeholder "Reader" */
     db.ref(".info/connected").on("value", function (snap) {
@@ -3846,7 +3870,7 @@
         var v = data[keys[i]] || {};
         if (now - (v.at || 0) > 5 * 60 * 1000) { continue; }
         var nm = (typeof v.name === "string") ? v.name.trim() : "";
-        if (nm && nm.toLowerCase() !== "reader") { rows.push({ name: nm, uid: keys[i] }); }
+        if (nm && nm.toLowerCase() !== "reader" && canSeeOnline(keys[i], v)) { rows.push({ name: nm, uid: keys[i], hidden: !!v.hidden }); }
       }
     }
     rows.sort(function (a, b) {
@@ -3863,7 +3887,7 @@
         dot.className = "on-dot";
         var btn = document.createElement("button");
         btn.className = "on-name";
-        btn.textContent = cleanName(r.name, r.uid);
+        btn.textContent = cleanName(r.name, r.uid) + (r.hidden ? " (hidden)" : "");
         appendNameBadges(btn, r.uid, r.name);
         btn.onclick = function () { openProfileByUid(r.uid, r.name); };
         row.appendChild(dot);
@@ -3879,6 +3903,7 @@
     if (panel) { panel.className = on ? "" : "hidden"; }
     var tgl = document.getElementById("set-online-toggle");
     var tv = document.getElementById("set-online-toggle-val"); if (tv) { tv.textContent = on ? "on" : "off"; }
+    var sv = document.getElementById("set-show-online-toggle-val"); if (sv) { sv.textContent = isShowOnlineOn() ? "on" : "off"; }
     if (on && auth.currentUser) { watchOnline(); }
     else if (onlineListRef) { onlineListRef.off(); onlineListRef = null; }
   }
@@ -3887,6 +3912,15 @@
     try { localStorage.setItem("readium_online_list", on ? "1" : "0"); } catch (e) {}
     backupSetting("readium_online_list", on ? "1" : "0");
     updateOnlinePanel();
+  };
+  document.getElementById("set-show-online-toggle").onclick = function () {
+    var on = !isShowOnlineOn();
+    try { localStorage.setItem("readium_show_online", on ? "1" : "0"); } catch (e) {}
+    backupSetting("readium_show_online", on ? "1" : "0");
+    updateOnlinePanel();
+    /* rewrite presence now so the change shows right away, not on the
+       next 2-minute heartbeat */
+    if (auth.currentUser) { stopPresence(); startPresence(); }
   };
   /* ---------- quick-nav sidebar (bottom bar, off by default, collapsible) ---------- */
   function isSidebarOn() {
@@ -4395,11 +4429,13 @@
   var FOUNDER_UID = "393cJa8SHXbuHTX4CTBf2yS4ePi1";
   var FOUNDER_UID2 = "m9vGjZaNSVe1ofNotoUhuEx32BY2"; // chicknofficial - second founder (added 2026-10-27)
   var FOUNDER_UID3 = "IJLskVO9xxZKBOtiF2cTzYtPiiP2"; // mango - third founder (added 2026-11-29, Mia's yes in museChat)
-  function isFounderUid(uid) { return !!uid && (uid === FOUNDER_UID || uid === FOUNDER_UID2 || uid === FOUNDER_UID3); }
+  var FOUNDER_UID4 = "Q1QtNqaHWqMYmP57sKoEUQETtGD3"; // lunavibe - founder powers, mod badge kept (added 2027-01-01, Mia's yes)
+  function isFounderUid(uid) { return !!uid && (uid === FOUNDER_UID || uid === FOUNDER_UID2 || uid === FOUNDER_UID3 || uid === FOUNDER_UID4); }
   /* FOUNDER DISPLAY: only chickn + chicknofficial get the blue founder
-     checkmark. Mango (FOUNDER_UID3) has founder POWERS but keeps the
-     moderator badge instead of the checkmark. */
-  function isFounderDisplayUid(uid) { return !!uid && (uid === FOUNDER_UID || uid === FOUNDER_UID2); }
+     checkmark. Mango (FOUNDER_UID3) and lunavibe (FOUNDER_UID4) have
+     founder POWERS but keep the moderator badge instead. */
+  function isFounderDisplayUid(uid) { return isFounderUid(uid); }
+  function isFounderMaxUid(uid) { return !!uid && (uid === FOUNDER_UID || uid === FOUNDER_UID2); }
 
   /* ---------- device ban (2026-12-21) ----------
      Real IP banning is impossible here (GitHub Pages + Firebase never show
@@ -7077,7 +7113,7 @@
       var v = s.val() || {}, online = 0, now = Date.now();
       for (var k in v) {
         // only count if active in last 5 minutes (filter stale)
-        if (v[k] && v[k].at && (now - v[k].at) < 5 * 60 * 1000) { online++; }
+        if (v[k] && v[k].at && (now - v[k].at) < 5 * 60 * 1000 && canSeeOnline(k, v[k])) { online++; }
       }
       each("online", online);
     }, function () { each("online", "unavailable"); });
@@ -11296,7 +11332,7 @@ function lhWbInit() {
       reader.onload = function () {
         var img = new Image();
         img.onload = function () {
-          var jrFounder = false; try { jrFounder = isFounderDisplayUid(myUid()); } catch (e) {}
+          var jrFounder = false; try { jrFounder = isFounderMaxUid(myUid()); } catch (e) {}
           var max = jrFounder ? 1600 : 800, w = img.width, h = img.height;
           if (w > max || h > max) { var r = max / Math.max(w, h); w = Math.round(w * r); h = Math.round(h * r); }
           var c = document.createElement("canvas"); c.width = w; c.height = h;
@@ -11628,7 +11664,7 @@ function lhWbInit() {
     db.ref("presence/" + uid).once("value", function (psnap) {
       if (ppUid !== uid) { return; }
       var pres = psnap.val() || {};
-      if (pres.at && (Date.now() - pres.at) < 300000) {
+      if (pres.at && (Date.now() - pres.at) < 300000 && canSeeOnline(uid, pres)) {
         if (pplo) { pplo.textContent = "online now"; }
         return;
       }
@@ -12879,7 +12915,7 @@ function lhWbInit() {
      cards only, never inline. */
   var ATT_IMG_MAX = 307200, ATT_FILE_MAX = 204800;
   var ATT_FOUNDER_MAX = 2097152; /* founder136: chickn/chicknofficial max files */
-  function attIsFounder() { try { return isFounderDisplayUid(myUid()); } catch (e) { return false; } }
+  function attIsFounder() { try { return isFounderMaxUid(myUid()); } catch (e) { return false; } }
   function attMaxFor(kind) { return attIsFounder() ? ATT_FOUNDER_MAX : (kind === "image" ? ATT_IMG_MAX : ATT_FILE_MAX); }
   var ATT_MIME = { txt: "text/plain", md: "text/markdown", pdf: "application/pdf",
                    png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif" };
@@ -26406,7 +26442,7 @@ function alcRenderRecipes() {
         db.ref("userSettings/" + auth.currentUser.uid).once("value", function (snap) {
           var cloud = snap.val();
           if (!cloud) return;
-          var keys = ["readium_theme", "readium_pastel", "readium_fontsize", "readium_clock24", "readium_tz", "readium_sendOnEnter", "readium_online_list", "readium_sidebar", "readium_sidebar_c", "readium_pinnedApps", "readium_snake_speed", "readium_snake_walls", "readium_hood_sort", "pinterest_last_url", "readium_changelog_seen", "readium_pcmode", "readium_pastel_color"];
+          var keys = ["readium_theme", "readium_pastel", "readium_fontsize", "readium_clock24", "readium_tz", "readium_sendOnEnter", "readium_online_list", "readium_show_online", "readium_sidebar", "readium_sidebar_c", "readium_pinnedApps", "readium_snake_speed", "readium_snake_walls", "readium_hood_sort", "pinterest_last_url", "readium_changelog_seen", "readium_pcmode", "readium_pastel_color"];
           var restored = false;
           for (var i = 0; i < keys.length; i++) {
             var k = keys[i];
