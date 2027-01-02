@@ -10,9 +10,9 @@
 <meta property="og:description" content="A cozy chat room made for Kindle browsers - chat, games, blogs, poems and more.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://readium.ink/">
-<link rel="icon" type="image/png" href="favicon.png?v=97"><!-- favicon-mia-r90 -->
+<link rel="icon" type="image/png" href="jan-favicon.png?v=107"><!-- favicon-mia-r90 -->
 <link rel="shortcut icon" href="favicon.ico?v=97">
-<link rel="apple-touch-icon" href="favicon.png?v=97">
+<link rel="apple-touch-icon" href="jan-favicon.png?v=107">
 <link rel="stylesheet" href="split/style.css?v=97">
 
 
@@ -20,6 +20,61 @@
 
 <link rel="stylesheet" href="split/pastel.css?v=97" id="pastel-theme">
 <link rel="stylesheet" href="split/style2.css?v=97">
+<style id="boot-fix">
+  /* loading flash fix (2027-01-01): hide the app shell behind a plain
+     loading screen until the main script finishes init, so old
+     defaults (pastel css on, light theme, december tagline, sidebar)
+     never paint first. No animation, e-ink friendly. */
+  html.booting body > *:not(#boot-screen) { display: none !important; }
+  #boot-screen { display: none; }
+  html.booting #boot-screen {
+    display: block; text-align: center; padding: 48px 16px;
+    font-family: Georgia, serif; color: #222;
+  }
+  html.booting body { background: #ffffff; }
+  html.booting.boot-dark body { background: #111111; }
+  html.booting.boot-dark #boot-screen { color: #eeeeee; }
+  html.booting.boot-pastel body { background: #fff0f5; }
+  html.booting.boot-pastel #boot-screen { color: #974b66; }
+  #boot-screen img { display: block; margin: 0 auto 14px auto; max-width: 82%; height: auto; }
+  #boot-screen p { font-size: 18px; margin: 0; }
+</style>
+<script>
+  /* apply saved appearance before body paint (loading flash fix) */
+  (function () {
+    var root = document.documentElement;
+    root.className += " booting";
+    var get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    var theme = get("readium_theme");
+    if (theme !== "dark" && theme !== "colorsoft") { theme = "light"; }
+    var pastelOn = (get("readium_pastel") || "off") !== "off";
+    var pst = document.getElementById("pastel-theme");
+    if (pst) { pst.disabled = !pastelOn; }
+    if (theme === "dark") { root.className += " boot-dark"; }
+    else if (pastelOn) { root.className += " boot-pastel"; }
+    window.__bootAppearance = {
+      theme: theme,
+      pastelOn: pastelOn,
+      size: get("readium_fontsize") || "normal",
+      pcmode: get("readium_pcmode") === "on",
+      sidebar: get("readium_sidebar"),
+      sidebarCollapsed: get("readium_sidebar_c"),
+      tagline: get("readium_tagline")
+    };
+    window.__readiumReady = function () {
+      try {
+        if (window.__bootTimer) { clearTimeout(window.__bootTimer); window.__bootTimer = null; }
+        root.className = root.className.replace(/\bbooting\b/g, "").replace(/\s+/g, " ");
+        var b = document.getElementById("boot-screen");
+        if (b) { b.style.display = "none"; }
+      } catch (e) {}
+    };
+    /* failsafe: a JS error later must never leave a blank page */
+    window.__bootTimer = setTimeout(function () {
+      if (window.__readiumReady) { window.__readiumReady(); }
+    }, 6000);
+  })();
+</script>
 
 
 
@@ -243,6 +298,25 @@
 </style>
 </head>
 <body>
+<div id="boot-screen"><img src="logo-goat.png" alt="Readium!"><p>loading readium...</p></div>
+<script>
+  /* copy saved appearance onto body before the rest of the page parses */
+  (function () {
+    try {
+      var a = window.__bootAppearance || {};
+      var cls = [];
+      if (a.theme === "dark" || a.theme === "colorsoft") { cls.push(a.theme); }
+      if (a.size === "large" || a.size === "xlarge") { cls.push("bigfont"); }
+      else if (a.size === "small") { cls.push("smallfont"); }
+      var kindle = /Kindle|Silk|KF[A-Z]{2}|AmazonWebAppPlatform/i.test(navigator.userAgent || "");
+      if (a.pcmode && !kindle) { cls.push("pc-mode"); }
+      if (a.sidebar === "1") { cls.push("sb-on"); }
+      if (a.sidebarCollapsed === "1") { cls.push("sb-collapsed"); }
+      if (cls.length) { document.body.className = cls.join(" "); }
+      document.body.style.zoom = a.size === "xlarge" ? "1.55" : (a.size === "large" ? "1.3" : (a.size === "small" ? "0.8" : "1"));
+    } catch (e) {}
+  })();
+</script>
 <div id="notif-wrap"></div>
 <div id="side-nav">
   <button id="sn-toggle" class="mini secondary">▲</button>
@@ -264,7 +338,8 @@
   </div>
   <img id="home-logo" src="logo-goat.png" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
   <div class="logo-bar" style="display:none"></div>
-  <p class="subtext" id="home-tagline">December event is LIVE!!! -chickn</p>
+  <p class="subtext" id="home-tagline">welcome to readium! -chickn (the founder)</p>
+  <script>try{var __ct=localStorage.getItem("readium_tagline");if(__ct){document.getElementById("home-tagline").textContent=__ct;}}catch(e){}</script>
   <p id="home-streak" style="font-size:16px"></p>
   <div id="home-widgets" class="hidden"></div>
   <button id="tagline-edit-btn" class="mini secondary hidden">edit tagline</button>
@@ -1980,6 +2055,7 @@
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 1, 2027</h2>
+    <p><b>loading screen</b> - readium now shows a simple loading screen with the new goat logo while it starts up, instead of flashing old layouts, logos and taglines first. your saved theme and text size apply right away too.</p>
     <p><b>the stolen stars</b> - the january event is live! the village went dark and its stars were scattered. find today's main code hidden somewhere on readium to unlock the event, solve the shadow puzzles, hunt for hidden codes, and return stars with your team to light the village again. codes are personal - a hiding spot shows your own code, so sharing yours will not work for anyone else. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
     <p><b>xp reset + safer xp</b> - everyone's xp starts fresh at 0, and xp changes are now recorded in a ledger so balances, store buys and tips can't be faked. store items you own stay yours.</p>
     <p><b>kindle layout fix</b> - pc mode no longer turns on on kindles, so home keeps the normal kindle layout with the right-size logo and buttons.</p>
@@ -2916,7 +2992,8 @@
         k === "readium_fontsize" || k === "readium_tz" ||
         k === "readium_clock24" || k === "readium_pastel" ||
         k === "readium_pastel_color" || k === "readium_pcmode" ||
-        k === "readium_sidebar" || k === "readium_sendOnEnter";
+        k === "readium_sidebar" || k === "readium_sendOnEnter" ||
+        k === "readium_tagline";
     };
     var a = __lsAudit(), freed = 0;
     for (var i = 0; i < a.items.length; i++) {
@@ -4655,9 +4732,16 @@
   function loadTagline() {
     var el = document.getElementById("home-tagline");
     if (!el) { return; }
+    try {
+      var cachedTag = localStorage.getItem("readium_tagline");
+      if (cachedTag) { el.textContent = cachedTag; }
+    } catch (eTag) {}
     db.ref("siteConfig/tagline").once("value", function (snap) {
       var t = snap.val();
-      if (t) { el.textContent = t; }
+      if (t) {
+        el.textContent = t;
+        try { localStorage.setItem("readium_tagline", t); } catch (eTag2) {}
+      }
     });
     // show edit button for founder
     var btn = document.getElementById("tagline-edit-btn");
@@ -24798,7 +24882,7 @@ function alcRenderRecipes() {
     show("log-countdown-entry", phase !== "dec" || betaDefault);
     show("log-jan-entry", phase === "jan" || betaDefault);
     var tag = document.getElementById("home-tagline");
-    if (tag && /december event is LIVE/i.test(tag.textContent)) {
+    if (tag && /(december event is LIVE|welcome to readium)/i.test(tag.textContent)) {
       if (phase === "countdown") { tag.textContent = "watch this space \u2606 -chickn"; }
       else if (phase === "jan") { tag.textContent = "the january event is LIVE!!! \u2605 -chickn"; }
       else if (phase === "after") { tag.textContent = "welcome to readium! -chickn (the founder)"; }
@@ -25229,6 +25313,8 @@ function alcRenderRecipes() {
   toggle("dm-requests-btn", "dm-requests-wrap");
   toggle("pet-tricks-btn", "pet-tricks-wrap");
 })();
+  /* loading flash fix: init done, reveal the app */
+  if (window.__readiumReady) { window.__readiumReady(); }
 </script>
 </body>
 </html>
