@@ -341,7 +341,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   #fishing-screen #water-fish img{max-height:150px}
   #fishing-screen #fish-cast,#fishing-screen #fish-reelin,#fishing-screen #fish-reel{
     display:block;width:100%;min-height:64px;font-size:21px !important;border-radius:12px !important}
-  #fishing-screen #fish-giveup{display:block;width:100%;min-height:50px;margin-top:8px}
+  #fishing-screen button.hidden{display:none !important} /* countdown211: cast/reelin/reel display:block outranks .hidden */
   #fishing-screen #fish-coll-btn,#fishing-screen #fish-mkt-btn,#fishing-screen #fish-upg-btn{
     min-width:30%;min-height:52px;border-radius:10px !important}
   #fishing-screen .mkt-row,#fishing-screen .coll-row{border:2px solid #ccc;border-radius:10px;
@@ -460,7 +460,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
 <style id="jan-spot165">.jan-spot-host{display:none}</style>
 </head>
 <body>
-<div id="boot-screen"><img src="logo-goat-lunar.png?v=196" alt="Readium!" fetchpriority="high"><p>loading readium...</p></div>
+<div id="boot-screen"><img src="logo-goat-lunar.png?v=212" alt="Readium!" fetchpriority="high"><p>loading readium...</p></div>
 <script>
   /* copy saved appearance onto body before the rest of the page parses */
   (function () {
@@ -498,7 +498,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
       <button id="top-board-btn" class="mini secondary hidden" title="leaderboard"><img class="emoji-img" src="split/art-5c6fefd902.png" alt="leaderboard" style="width:14px;height:14px"></button><span id="user-chip" class="hidden"><span id="chip-pfp"></span><span id="chip-name"></span></span><button id="top-logout" class="mini secondary hidden">log out</button><button id="top-signin" class="mini secondary hidden">sign in</button>
     </span>
   </div>
-  <img id="home-logo" src="logo-goat-lunar.png?v=196" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
+  <img id="home-logo" src="logo-goat-lunar.png?v=212" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
   <div class="logo-bar" style="display:none"></div>
   <div id="tagline-row"><button id="tagline-edit-btn" class="hidden" aria-label="edit tagline" title="edit tagline"><img src="edit-pencil.png" alt="edit tagline" draggable="false"></button><p class="subtext" id="home-tagline">welcome to readium! -chickn (the founder)</p></div>
   <script>try{var __ct=localStorage.getItem("readium_tagline");if(__ct){document.getElementById("home-tagline").textContent=__ct;}}catch(e){}</script>
@@ -991,7 +991,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
 <div style="clear:both"></div></div>
         <div id="jan-game">
         <section class="janfx-stack">
-          <div class="janfx-section-title janfx-clear"><h2 class="janfx-section-h">team totals</h2><span class="janfx-label janfx-section-aside">everyone together</span></div>
+          <div class="janfx-section-title janfx-clear"><h2 class="janfx-section-h">team totals</h2><span class="janfx-label janfx-section-aside">each team separate</span></div>
           <div id="jan-teams"></div>
         </section>
         
@@ -1528,15 +1528,17 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   <div id="set-body-sb" class="hidden section-body">
     <p style="font-size:16px">A slim bar at the bottom of the screen with quick jumps to home, chat, DMs, games, apps, and settings. It's off by default — turn it on here. Tap the ▲ nav button on the bar to collapse it. It remembers your choice on this device.</p>
     <button id="set-sidebar-toggle" class="secondary set-row"><span>sidebar</span><span class="set-val" id="set-sidebar-toggle-val">off</span></button>
+    <p style="font-size:16px">Choose what shows on the sidebar. Pinned apps and games show there too unless you turn them off here.</p>
+    <div id="sidebar-custom-list"></div>
   </div>
   <button id="set-sec-enter" class="secondary section-head">send on enter +</button>
   <div id="set-body-enter" class="hidden section-body">
     <p style="font-size:16px">When on, pressing Enter sends your message. When off, Enter makes a new line (use the Send button to send).</p>
     <button id="set-enter-toggle" class="secondary set-row"><span>send on enter</span><span class="set-val" id="set-enter-toggle-val">on</span></button>
   </div>
-  <button id="set-sec-pins" class="secondary section-head">pin apps +</button>
+  <button id="set-sec-pins" class="secondary section-head">pin apps + games +</button>
   <div id="set-body-pins" class="hidden section-body">
-    <p style="font-size:16px">Pin apps to your home page for quick access.</p>
+    <p style="font-size:16px">Pin any app or game to your home page and sidebar for quick access.</p>
     <div id="pin-list"></div>
   </div>
   <button id="set-sec-full" class="secondary section-head">fullscreen +</button>
@@ -2308,7 +2310,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 2, 2027</h2>
-    <p>small daily stars are scattered around home, apps, games, chat, profile, and store, and claimed stars stay hidden until tomorrow. home got a faster january banner with a black border, white sides and gold stars, equal gaps, a smaller leaderboard trophy, one clean messages box, and a red logo with only the goat and exclamation dot gold. docs autosave, dm deleting, create room at the top of rooms, copy and paste only in messages, rooms, and dms, remember me, black-and-white app icons, settings search, clearer pet shades, birthday format, tile names, find-user info, dashboard and readium+ checks, a simpler changelog, and 143 inactive rooms removed are also in. the gold stars beside the january banner are a little bigger with rounded edges now. attaching a drawing to a neighborhood post works again, with a preview, and you can post a drawing by itself, and the team icons except the tiger have a white outline so the animals show up better, and the online dot beside names is smaller and centered now, and your login streak shows up right away when the page loads, and the january banner box is stretched a little taller around its stars, and the loading logo is the color one now, and the gold dot on the home logo is plain gold again, and the january event box is now the same height as the other home boxes, and the message count is now a white number in a white circle instead of a white box, and the leaderboard trophy box at the top is smaller now, and pictionary drag drawing works on kindle now, so you can draw lines instead of tapping boxes, and if you quit a live game you can't rejoin it, and live games remove themselves after 5 minutes of inactivity or when the game ends, you can't join a game that's already started, and waiting for players pings everyone online and pops up in games, and you can return up to 10 stars a day now, and copy and paste works in docs, and the rooms box says join/create a room. find user in the mod dashboard has a search button now, and tapping a result opens their info once, and chickn Crossy Road and krillion have their new art and names, and docs have version history, undo and redo, public and private options, text style choices, and a three-dot menu by the doc name for editing the title, sharing, deleting, and starring, and you can find things in suggestions, the changelog, and docs, pin a doc to home, format doc text with bold, italics, strike, underline, bullets, hyphens, checkboxes, and highlight, comment on docs, add emojis and preloaded graphics, and share a doc with multiple people with a note.</p><!-- countdown210-changelog --><!-- countdown209-changelog --><!-- countdown208-changelog --><!-- countdown207-changelog --><!-- countdown206-changelog --><!-- countdown205-changelog --><!-- countdown204-changelog --><!-- countdown203-changelog --><!-- countdown202-changelog --><!-- countdown201-changelog --><!-- countdown200-changelog --><!-- countdown199-changelog --><!-- countdown198-changelog --><!-- countdown197-changelog --><!-- countdown196-changelog --><!-- countdown195-changelog --><!-- countdown194-changelog --><!-- countdown193-changelog --><!-- countdown192-changelog --><!-- countdown191-changelog --><!-- countdown190-changelog --><!-- countdown189-changelog --><!-- countdown188-changelog --><!-- countdown187-changelog --><!-- countdown186-changelog --><!-- countdown185-changelog --><!-- countdown184-changelog -->
+    <p>small daily stars are scattered around home, apps, games, chat, profile, and store, and claimed stars stay hidden until tomorrow. home got a faster january banner with a black border, white sides and gold stars, equal gaps, a smaller leaderboard trophy, one clean messages box, and a red logo with only the goat and exclamation dot gold. docs autosave, dm deleting, create room at the top of rooms, copy and paste only in messages, rooms, and dms, remember me, black-and-white app icons, settings search, clearer pet shades, birthday format, tile names, find-user info, dashboard and readium+ checks, a simpler changelog, and 143 inactive rooms removed are also in. the gold stars beside the january banner are a little bigger with rounded edges now. attaching a drawing to a neighborhood post works again, with a preview, and you can post a drawing by itself, and the team icons except the tiger have a white outline so the animals show up better, and the online dot beside names is smaller and centered now, and your login streak shows up right away when the page loads, and the january banner box is stretched a little taller around its stars, and the loading logo is the color one now, and the gold dot on the home logo is plain gold again, and the january event box is now the same height as the other home boxes, and the message count is now a white number in a white circle instead of a white box, and the leaderboard trophy box at the top is smaller now, and pictionary drag drawing works on kindle now, so you can draw lines instead of tapping boxes, and if you quit a live game you can't rejoin it, and live games remove themselves after 5 minutes of inactivity or when the game ends, you can't join a game that's already started, and waiting for players pings everyone online and pops up in games, and you can return up to 10 stars a day now, and copy and paste works in docs, and the rooms box says join/create a room. find user in the mod dashboard has a search button now, and tapping a result opens their info once, and chickn Crossy Road and krillion have their new art and names, and docs have version history, undo and redo, public and private options, text style choices, and a three-dot menu by the doc name for editing the title, sharing, deleting, and starring, and you can find things in suggestions, the changelog, and docs, pin a doc to home, format doc text with bold, italics, strike, underline, bullets, hyphens, checkboxes, and highlight, comment on docs, add emojis and preloaded graphics, and share a doc with multiple people with a note. docs also got a save button, 6-digit doc codes, share suggestions, and view and edit choices, fishing got clearer buttons and 150 fish, every game leaderboard is in the main leaderboard too, typing @assistant in chat gets an assistant reply, and you can pin every app and game to home and the sidebar and customize the sidebar in settings, the home logo is black with a silver goat, and team stars are separated in the main leaderboard.</p><!-- countdown212-changelog --><!-- countdown211-changelog --><!-- countdown210-changelog --><!-- countdown209-changelog --><!-- countdown208-changelog --><!-- countdown207-changelog --><!-- countdown206-changelog --><!-- countdown205-changelog --><!-- countdown204-changelog --><!-- countdown203-changelog --><!-- countdown202-changelog --><!-- countdown201-changelog --><!-- countdown200-changelog --><!-- countdown199-changelog --><!-- countdown198-changelog --><!-- countdown197-changelog --><!-- countdown196-changelog --><!-- countdown195-changelog --><!-- countdown194-changelog --><!-- countdown193-changelog --><!-- countdown192-changelog --><!-- countdown191-changelog --><!-- countdown190-changelog --><!-- countdown189-changelog --><!-- countdown188-changelog --><!-- countdown187-changelog --><!-- countdown186-changelog --><!-- countdown185-changelog --><!-- countdown184-changelog -->
 <h2>jan 1, 2027</h2>
     <p>the january event is live: find today's personal lantern code, sort into a team, solve the shadow puzzles, and return stars to light the village and rescue Li Na. chat can now send images, files, docs, stories, poems, and polls with viewers and image downloads, and pictionary fits 8 players with smooth drawing and hosting pings. journal, one in a krillion, bio backgrounds, copy and paste, december badges, event badges in find user, founder checkmarks for mango and lunavibe, an online-status switch, an xp reset with a safer ledger, the goat logo, a loading screen, and many fixes also arrived. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
 </div>
@@ -2612,7 +2614,6 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   <p style="text-align:center;"><button id="fish-reelin" class="hidden">REEL IN!</button></p>
   <p style="text-align:center;">
     <button id="fish-reel" class="hidden">reel</button>
-    <button id="fish-giveup" class="secondary hidden">give up</button>
   </p>
   <p id="fish-msg" style="text-align:center;"></p>
   <p style="text-align:center;">
@@ -3887,6 +3888,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
     var tv = document.getElementById("set-sidebar-toggle-val"); if (tv) { tv.textContent = on ? "on" : "off"; }
     var st = document.getElementById("sn-toggle");
     if (st) { st.textContent = collapsed ? "▼" : "▲"; }
+    if (typeof renderSidebarPins211 === "function") { renderSidebarPins211(); } /* countdown211 */
   }
   document.getElementById("set-sidebar-toggle").onclick = function () {
     var on = !isSidebarOn();
@@ -5071,7 +5073,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   document.getElementById("set-sec-appear").onclick = function () { setSectionToggle("appear", "appearance"); };
   document.getElementById("set-sec-online").onclick = function () { setSectionToggle("online", "online list"); };
   document.getElementById("set-sec-biobg").onclick = function () { setSectionToggle("biobg", "bio background"); bioBgLoadSettings(); };
-  document.getElementById("set-sec-sb").onclick = function () { setSectionToggle("sb", "sidebar"); };
+  document.getElementById("set-sec-sb").onclick = function () { setSectionToggle("sb", "sidebar"); if (typeof renderSidebarCustom211 === "function") { renderSidebarCustom211(); } }; /* countdown211 */
   document.getElementById("set-sec-pins").onclick = function () { setSectionToggle("pins", "pin apps"); renderPinList(); };
   document.getElementById("set-sec-enter").onclick = function () { setSectionToggle("enter", "send on enter"); };
   document.getElementById("set-sec-acct").onclick = function () { setSectionToggle("acct", "account"); };
@@ -5348,17 +5350,56 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   updateEnterToggle();
 
   /* ---------- pin apps to home ---------- */
-  var PINNABLE_APPS = [
-    { id: "suggest", label: "suggestions", fn: "enterSuggest" },
-    { id: "store", label: "store", fn: "enterStore" },
-    { id: "board", label: "leaderboard", fn: "enterBoard" },
-    { id: "poll", label: "polls", fn: "enterPolls" },
-    { id: "log", label: "changelog", fn: "showLog" },
-    { id: "settings", label: "settings", fn: "enterSettings" },
-    { id: "chatbot", label: "assistant", fn: "enterChatbot" },
-    { id: "games", label: "games", fn: "enterGames" },
-    { id: "hood", label: "neighborhood", fn: "enterHood" },
-    { id: "jan", label: "january event", fn: "enterJan" }
+  var PINNABLE_APPS = [ /* countdown211: every app + every game */
+    { id: "messages", label: "messages", btn: "apps-messages-btn" },
+    { id: "hood", label: "neighborhood", btn: "apps-hood-btn" },
+    { id: "poll", label: "polls", btn: "apps-poll-btn" },
+    { id: "invite", label: "invite friends", btn: "apps-invite-btn" },
+    { id: "pinterest", label: "pinterest", btn: "apps-pinterest-btn" },
+    { id: "reddit", label: "reddit +", btn: "apps-reddit-btn" },
+    { id: "poems", label: "poems + stories", btn: "apps-poems-btn" },
+    { id: "blog", label: "blogs", btn: "apps-blog-btn" },
+    { id: "games", label: "games", btn: "apps-games-btn" },
+    { id: "jan", label: "january event", btn: "apps-jan-btn" },
+    { id: "board", label: "leaderboard", btn: "apps-board-btn" },
+    { id: "pet", label: "my pet", btn: "apps-pet-btn" },
+    { id: "poxel", label: "poxel", btn: "apps-poxel-btn" },
+    { id: "flip", label: "flipbook", btn: "apps-flip-btn" },
+    { id: "lifehub", label: "lifestyle", btn: "apps-lifehub-btn" },
+    { id: "weather", label: "weather", btn: "apps-weather-btn" },
+    { id: "news", label: "news", btn: "apps-news-btn" },
+    { id: "journal", label: "journal", btn: "apps-journal-btn" },
+    { id: "store", label: "store", btn: "apps-store-btn" },
+    { id: "docs", label: "docs", btn: "apps-docs-btn" },
+    { id: "ai", label: "ai assistant", btn: "apps-ai-btn" },
+    { id: "chatbot", label: "assistant", btn: "apps-chatbot-btn" },
+    { id: "maps", label: "maps +", btn: "apps-maps-btn" },
+    { id: "wiki", label: "wikipedia", btn: "apps-wiki-btn" },
+    { id: "suggest", label: "suggestions", btn: "apps-suggest-btn" },
+    { id: "log", label: "changelog", btn: "apps-log-btn" },
+    { id: "settings", label: "settings", btn: "apps-settings-btn" },
+    { id: "mhapply", label: "apply to be a mod!", btn: "apps-mhapply-btn" },
+    { id: "donate", label: "support readium", btn: "apps-donate-btn" },
+    { id: "game-ttt", label: "tic tac toe", btn: "g-tile-ttt", game: true },
+    { id: "game-c4", label: "connect four", btn: "g-tile-c4", game: true },
+    { id: "game-chess", label: "chess", btn: "g-tile-chess", game: true },
+    { id: "game-pic", label: "pictionary", btn: "g-tile-pic", game: true },
+    { id: "game-life", label: "life sim", btn: "g-tile-life", game: true },
+    { id: "game-gol", label: "game of life", btn: "g-tile-gol", game: true },
+    { id: "game-sol", label: "solitaire", btn: "g-tile-sol", game: true },
+    { id: "game-critter", label: "critter catch", btn: "g-tile-critter", game: true },
+    { id: "game-alc", label: "alchemy", btn: "g-tile-alc", game: true },
+    { id: "game-gamble", label: "play your luck", btn: "g-tile-gamble", game: true },
+    { id: "game-snake", label: "snake", btn: "g-tile-snake", game: true },
+    { id: "game-cookie", label: "cookie clicker", btn: "g-tile-cookie", game: true },
+    { id: "game-starfall", label: "starfall", btn: "g-tile-starfall", game: true },
+    { id: "game-trail", label: "oregon trail", btn: "g-tile-trail", game: true },
+    { id: "game-2048", label: "2048", btn: "g-tile-2048", game: true },
+    { id: "game-outbreak", label: "outbreak", btn: "g-tile-outbreak", game: true },
+    { id: "game-fishing", label: "fishing", btn: "g-tile-fishing", game: true },
+    { id: "game-crossy", label: "chickn Crossy Road", btn: "g-tile-crossy", game: true },
+    { id: "game-krillion", label: "krillion", btn: "g-tile-krillion", game: true },
+    { id: "game-wyr", label: "would you rather", btn: "g-tile-wyr", game: true }
   ];
   function getPinnedApps() {
     try {
@@ -5370,6 +5411,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
     try { localStorage.setItem("readium_pinnedApps", JSON.stringify(arr)); } catch (e) {}
     backupSetting("readium_pinnedApps", JSON.stringify(arr));
     renderPinnedHome();
+    if (typeof renderSidebarPins211 === "function") { renderSidebarPins211(); } /* countdown211 */
   }
   function isPinned(appId) {
     return getPinnedApps().indexOf(appId) !== -1;
@@ -5387,7 +5429,16 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
     if (!box) { return; }
     box.innerHTML = "";
     var pins = getPinnedApps();
+    var lastGroup211 = "";
     PINNABLE_APPS.forEach(function (app) {
+      var group211 = app.game ? "games" : "apps";
+      if (group211 !== lastGroup211) {
+        lastGroup211 = group211;
+        var gh = document.createElement("p");
+        gh.style.cssText = "font-weight:bold;margin:12px 0 2px";
+        gh.textContent = group211;
+        box.appendChild(gh);
+      }
       if ((app.id === "jan" || app.id === "beta-jan") && !(typeof evtPhase === "function" && evtPhase() === "jan")) { return; }
       var row = document.createElement("div");
       row.style.cssText = "margin:8px 0;";
@@ -5417,22 +5468,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
       var btn = document.createElement("button");
       btn.className = "secondary";
       btn.textContent = app.label;
-      (function (fn) {
-        btn.onclick = function () {
-          if (fn === "enterSuggest") { enterSuggest(); }
-          else if (fn === "enterStore") { enterStore(); }
-          else if (fn === "enterBoard") { enterBoard(); }
-          else if (fn === "enterPolls") { enterPolls(); }
-          else if (fn === "showLog") { showScreen("log-screen"); }
-          else if (fn === "enterSettings") { settingsReturn = "home"; enterSettings(); }
-          else if (fn === "enterChatbot") { enterChatbot(); }
-          else if (fn === "enterGames") { enterGames(); }
-          else if (fn === "enterEvent") { enterEvent(); }
-          else if (fn === "enterFeast") { enterFeast(); }
-          else if (fn === "enterHood") { enterHood(); }
-          else if (fn === "enterJan") { enterJan(); }
-        };
-      })(app.fn);
+      (function (a211) { btn.onclick = function () { pinOpen211(a211); }; })(app); /* countdown211 */
       box.appendChild(btn);
     });
     /* no pinned apps: hide the whole pinned section (2027-01-01) */
@@ -5443,6 +5479,102 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
     } else {
       box.className = "";
       if (__pe) { __pe.className = "eyebrow home-eyebrow"; }
+    }
+  }
+
+  /* countdown211: pins open by clicking the real app/game button, so
+     plus gates, founder gates and the january phase behave exactly
+     as they do from apps/games. Game tiles need split/games.js. */
+  function pinOpen211(app) {
+    if (!app) { return; }
+    if (app.id === "settings") { settingsReturn = "home"; }
+    var clickIt = function () {
+      var b = document.getElementById(app.btn);
+      if (b) { b.click(); }
+    };
+    if (app.game && typeof loadSplit === "function") { loadSplit("games.js", clickIt); }
+    else { clickIt(); }
+  }
+  function pinnableById211(aid) {
+    for (var i = 0; i < PINNABLE_APPS.length; i++) {
+      if (PINNABLE_APPS[i].id === aid) { return PINNABLE_APPS[i]; }
+    }
+    return null;
+  }
+  /* countdown211: sidebar customize. Hidden ids (core sn-* items and
+     pinned app/game ids) live in readium_sidebarHidden; everything
+     not hidden shows, so new pins appear in the sidebar by default. */
+  var SIDEBAR_CORE211 = [
+    { id: "sn-home", label: "home" }, { id: "sn-chat", label: "chat" },
+    { id: "sn-dms", label: "dms" }, { id: "sn-games", label: "games" },
+    { id: "sn-apps", label: "apps" }, { id: "sn-settings", label: "setup" }
+  ];
+  function getSidebarHidden211() {
+    try {
+      var s = localStorage.getItem("readium_sidebarHidden");
+      return s ? JSON.parse(s) : [];
+    } catch (e) { return []; }
+  }
+  function setSidebarHidden211(arr) {
+    try { localStorage.setItem("readium_sidebarHidden", JSON.stringify(arr)); } catch (e) {}
+    backupSetting("readium_sidebarHidden", JSON.stringify(arr));
+    renderSidebarPins211();
+    renderSidebarCustom211();
+  }
+  function toggleSidebarItem211(id) {
+    var hidden = getSidebarHidden211();
+    var i = hidden.indexOf(id);
+    if (i === -1) { hidden.push(id); } else { hidden.splice(i, 1); }
+    setSidebarHidden211(hidden);
+  }
+  function renderSidebarPins211() {
+    var nav = document.getElementById("side-nav");
+    if (!nav) { return; }
+    var hidden = getSidebarHidden211();
+    SIDEBAR_CORE211.forEach(function (item) {
+      var b = document.getElementById(item.id);
+      if (b) { b.style.display = hidden.indexOf(item.id) !== -1 ? "none" : ""; }
+    });
+    var old = nav.getElementsByClassName("sn-pin211");
+    while (old.length) { old[0].parentNode.removeChild(old[0]); }
+    getPinnedApps().forEach(function (aid) {
+      if (hidden.indexOf(aid) !== -1) { return; }
+      if ((aid === "jan" || aid === "beta-jan") && !(typeof evtPhase === "function" && evtPhase() === "jan")) { return; }
+      var app = pinnableById211(aid);
+      if (!app) { return; }
+      var btn = document.createElement("button");
+      btn.className = "mini secondary sn-pin211";
+      btn.textContent = app.label;
+      (function (a211) { btn.onclick = function () { pinOpen211(a211); }; })(app);
+      nav.appendChild(btn);
+    });
+  }
+  function renderSidebarCustom211() {
+    var box = document.getElementById("sidebar-custom-list");
+    if (!box) { return; }
+    box.innerHTML = "";
+    var hidden = getSidebarHidden211();
+    var items = SIDEBAR_CORE211.slice();
+    getPinnedApps().forEach(function (aid) {
+      var app = pinnableById211(aid);
+      if (app) { items.push({ id: aid, label: app.label + (app.game ? " (pinned game)" : " (pinned app)") }); }
+    });
+    items.forEach(function (item) {
+      var row = document.createElement("div");
+      row.style.cssText = "margin:8px 0;";
+      var btn = document.createElement("button");
+      btn.className = "secondary";
+      btn.style.width = "100%";
+      btn.textContent = (hidden.indexOf(item.id) !== -1 ? "[ ] " : "[x] ") + item.label;
+      (function (id) { btn.onclick = function () { toggleSidebarItem211(id); }; })(item.id);
+      row.appendChild(btn);
+      box.appendChild(row);
+    });
+    if (!getPinnedApps().length) {
+      var note = document.createElement("p");
+      note.style.fontSize = "15px";
+      note.textContent = "pin apps and games below and they can show here too.";
+      box.appendChild(note);
     }
   }
   document.getElementById("settings-back-btn").onclick = function () {
@@ -13164,6 +13296,63 @@ function lhWbInit() {
       if (!editingId) { sb.textContent = "Send"; }
     } catch (e) {}
   }
+
+  /* countdown211: @assistant in chat. Rooms + DMs (both go through
+     sendMessage). Message rules bind name+uid to the sender and cap
+     text at 500 chars, so the reply is posted by the person who
+     asked, under their own name, prefixed "assistant reply: " --
+     never impersonating anyone. Counts against their shared ai
+     quota (same localStorage key as split/ai.js, 20/day), 1 per
+     30s, 1 in flight, reply censored and capped. No xp. */
+  var asstBusy211 = false, asstLast211 = 0;
+  function asstQuotaKey211() {
+    var now = new Date(), y = now.getUTCFullYear();
+    function nthSunday(month, n) { var d = new Date(Date.UTC(y, month, 1)); return 1 + ((7 - d.getUTCDay()) % 7) + (n - 1) * 7; }
+    var dstStart = Date.UTC(y, 2, nthSunday(2, 2), 8), dstEnd = Date.UTC(y, 10, nthSunday(10, 1), 7);
+    var offset = (now.getTime() >= dstStart && now.getTime() < dstEnd) ? 5 : 6;
+    var c = new Date(now.getTime() - offset * 3600000);
+    function pad(n) { return (n < 10 ? "0" : "") + n; }
+    return "ai_limit_" + myUid() + "_" + c.getUTCFullYear() + "-" + pad(c.getUTCMonth() + 1) + "-" + pad(c.getUTCDate());
+  }
+  function asstUsed211() { try { return parseInt(localStorage.getItem(asstQuotaKey211()) || "0", 10) || 0; } catch (e) { return 0; } }
+  function asstSetUsed211(n) { try { localStorage.setItem(asstQuotaKey211(), String(Math.max(0, n))); } catch (e) {} }
+  function maybeAssistantReply(text, refPath, me) {
+    if (!text || !refPath || !me || me !== myUid()) { return; }
+    if (!/(^|\s)@assistant\b/i.test(text)) { return; }
+    var q = text.replace(/@assistant\b/gi, " ").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+    if (!q) { flashNotice("ask the assistant something, like: @assistant what games are there?"); return; }
+    if (asstBusy211) { flashNotice("the assistant is already answering you \u2014 wait for that reply."); return; }
+    var wait = 30000 - (Date.now() - asstLast211);
+    if (wait > 0) { flashNotice("wait " + Math.ceil(wait / 1000) + "s before asking the assistant again."); return; }
+    if (asstUsed211() >= 20) { flashNotice("you used all 20 ai messages for today \u2014 come back tomorrow!"); return; }
+    asstBusy211 = true;
+    asstLast211 = Date.now();
+    asstSetUsed211(asstUsed211() + 1);
+    flashNotice("assistant is thinking...");
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", "https://readium-ai.mshendrickson11.workers.dev/chat", true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) { return; }
+      asstBusy211 = false;
+      var reply = "";
+      try { reply = (JSON.parse(xhr.responseText || "{}") || {}).reply || ""; } catch (e) {}
+      if (!(xhr.status >= 200 && xhr.status < 300 && reply)) {
+        asstSetUsed211(asstUsed211() - 1);
+        flashNotice(xhr.status === 429
+          ? "too many questions right now \u2014 wait a minute and try @assistant again."
+          : "could not reach the assistant \u2014 try @assistant again in a bit.");
+        return;
+      }
+      var body = censor(String(reply).replace(/\s+/g, " ").replace(/^\s+|\s+$/g, ""));
+      var prefix = "assistant reply: ";
+      if (body.length > 500 - prefix.length) { body = body.substring(0, 500 - prefix.length - 3) + "..."; }
+      db.ref(refPath).push(
+        { name: displayName(), text: prefix + body, ts: Date.now(), uid: me },
+        function (err) { if (err) { flashNotice("assistant reply could not post \u2014 try again."); } });
+    };
+    xhr.send(JSON.stringify({ messages: [{ role: "user", text: censor(q.substring(0, 1000)) }] }));
+  }
   function sendMessage() {
     hideMsgEmojiPicker();
     var input = document.getElementById("msg-input");
@@ -13212,6 +13401,7 @@ function lhWbInit() {
         return;
       }
       var msg = { name: displayName(), text: isMod ? text : censor(text), ts: Date.now(), uid: me };
+      var _asstPath211 = currentRefPath; /* countdown211: reply lands where asked */
       if (replyTarget) {
         msg.replyTo = { name: replyTarget.name, text: String(replyTarget.text).substring(0, 120) };
       }
@@ -13234,6 +13424,7 @@ function lhWbInit() {
         }
         clearTyping();
         sendMentions(text, sentRef ? sentRef.key : null);
+        maybeAssistantReply(text, _asstPath211, me); /* countdown211 */
         // notify the person you replied to (2026-11-25, suggestion #37).
         // replyTarget still holds the original message here (cleared
         // below). Skip it when the message already @mentions them by
@@ -16597,7 +16788,7 @@ function openXpBoardPopup() {
   openBoardPopup("leaderboard");
   document.getElementById("board-popup").classList.add("board-full");
   var tabsBox = document.getElementById("board-popup-tabs");
-  [["day", "today"], ["week", "week"], ["month", "month"], ["all", "all time"]].forEach(function (pair) {
+  [["day", "today"], ["week", "week"], ["month", "month"], ["all", "all time"], ["games", "games"], ["teams", "team stars"]].forEach(function (pair) { /* countdown211 */
     var t = document.createElement("button");
     t.className = "mini secondary board-tab";
     t.setAttribute("data-b", pair[0]);
@@ -16616,6 +16807,16 @@ function loadBoard(listEl, tabsBox) {
     })(tabs[i]);
   }
   var list = listEl || document.getElementById("board-list");
+  if (boardTab === "games") { /* countdown211: every game board, also here */
+    if (boardRef) { boardRef.off("value"); boardRef = null; }
+    renderMainGameBoards(list, tabsBox);
+    return;
+  }
+  if (boardTab === "teams") { /* countdown212: team stars, separated */
+    if (boardRef) { boardRef.off("value"); boardRef = null; }
+    renderTeamStars212(list);
+    return;
+  }
   list.innerHTML = "<p>loading...</p>";
   var now = new Date();
   var isAll = boardTab === "all";
@@ -16703,6 +16904,126 @@ function loadBoard(listEl, tabsBox) {
     }
   });
 }
+
+  /* countdown211: every game leaderboard, also in the main leaderboard.
+     Same nodes/fields the in-game boards read; those stay where they are. */
+  function allGameBoards211() {
+    var out = [];
+    for (var g in WINBOARD_TITLES) {
+      if (WINBOARD_TITLES.hasOwnProperty(g)) {
+        out.push({ title: "most wins \u2014 " + WINBOARD_TITLES[g],
+          node: "gameWins/" + g, field: "count", unit: " wins",
+          empty: "nobody has won yet \u2014 be the first!" });
+      }
+    }
+    for (var s in SCOREBOARD_DEFS) {
+      if (SCOREBOARD_DEFS.hasOwnProperty(s)) {
+        var d = SCOREBOARD_DEFS[s];
+        out.push({ title: d.label + " \u2014 " + d.title,
+          node: d.node + "/" + s, field: d.node === "gameWins" ? "count" : "score",
+          unit: d.unit, empty: d.empty });
+      }
+    }
+    out.push({ title: "longest snake", node: "snakeScores/length", field: "length", unit: "", empty: "no scores yet!" });
+    out.push({ title: "most food \u2014 snake", node: "snakeScores/food", field: "food", unit: "", empty: "no scores yet!" });
+    out.push({ title: "top anglers \u2014 fishing", node: "fishBoard", field: "total", unit: " fish", empty: "no catches yet \u2014 be the first!" });
+    out.push({ title: "most cookies \u2014 cookie clicker", node: "cookieScores", field: "best", alt: "cookies", unit: " cookies", empty: "nobody yet \u2014 be the first!" });
+    out.push({ title: "most elements \u2014 alchemy", node: "alcScores", field: "count", unit: " elements", empty: "nobody yet \u2014 be the first!" });
+    out.push({ title: "biggest winners \u2014 play your luck", node: "gambleStats", field: "won", unit: " xp won", empty: "nobody has won xp yet!" });
+    out.push({ title: "biggest losers \u2014 play your luck", node: "gambleStats", field: "lost", unit: " xp lost", empty: "nobody has lost xp yet!" });
+    return out;
+  }
+  function renderMainGameBoards(list, tabsBox) {
+    list.innerHTML = "";
+    var head = document.createElement("p");
+    head.textContent = "every game leaderboard, in one place. tap one:";
+    list.appendChild(head);
+    allGameBoards211().forEach(function (def) {
+      var b = document.createElement("button");
+      b.className = "secondary";
+      b.style.cssText = "display:block;width:98%;margin:4px 1%;text-align:left";
+      b.textContent = def.title;
+      b.onclick = function () { openMainGameBoard(def, list, tabsBox); };
+      list.appendChild(b);
+    });
+  }
+  function openMainGameBoard(def, list, tabsBox) {
+    list.innerHTML = "<p>loading...</p>";
+    db.ref(def.node).once("value", function (snap) {
+      var v = snap.val() || {};
+      var rows = [];
+      for (var uid in v) {
+        if (!v.hasOwnProperty(uid)) { continue; }
+        var r = v[uid] || {};
+        var val = (typeof r[def.field] === "number" && r[def.field] > 0) ? r[def.field]
+          : (def.alt && typeof r[def.alt] === "number" ? r[def.alt] : 0);
+        if (val > 0) { rows.push({ uid: uid, name: r.name || "someone", val: val }); }
+      }
+      rows.sort(function (a, b2) { return b2.val - a.val; });
+      rows = rows.slice(0, 10);
+      list.innerHTML = "";
+      var back = document.createElement("button");
+      back.className = "mini secondary";
+      back.textContent = "\u2190 all game leaderboards";
+      back.onclick = function () { renderMainGameBoards(list, tabsBox); };
+      list.appendChild(back);
+      var h = document.createElement("h2");
+      h.textContent = def.title;
+      list.appendChild(h);
+      if (!rows.length) {
+        var e = document.createElement("p");
+        e.textContent = def.empty;
+        list.appendChild(e);
+        return;
+      }
+      var me = myUid();
+      for (var i = 0; i < rows.length; i++) {
+        var p = document.createElement("p");
+        p.textContent = (i + 1) + ". " + cleanName(rows[i].name, rows[i].uid) +
+          " \u2014 " + rows[i].val + def.unit;
+        if (rows[i].uid === me) { p.style.fontWeight = "bold"; }
+        list.appendChild(p);
+      }
+    }, function () { list.innerHTML = "<p>could not load.</p>"; });
+  }
+
+  /* countdown212: january team stars in the main leaderboard, each team
+     separated in its own row (same janTeamStars totals as the event). */
+  function renderTeamStars212(list) {
+    list.innerHTML = "<p>loading...</p>";
+    var teams212 = [
+      { id: "dragon", name: "Azure Dragon" },
+      { id: "bird", name: "Vermilion Bird" },
+      { id: "tiger", name: "White Tiger" },
+      { id: "tortoise", name: "Black Tortoise" }
+    ];
+    db.ref("janTeamStars").once("value", function (snap) {
+      var v = snap.val() || {};
+      var rows = teams212.map(function (t) {
+        return { id: t.id, name: t.name,
+                 total: (v[t.id] && typeof v[t.id].total === "number") ? v[t.id].total : 0 };
+      });
+      rows.sort(function (a, b) { return b.total - a.total; });
+      var draw = function (myTeam) {
+        list.innerHTML = "";
+        var head = document.createElement("p");
+        head.textContent = "january team stars, each team separate:";
+        list.appendChild(head);
+        rows.forEach(function (r, i) {
+          var row = document.createElement("div");
+          row.style.cssText = "border:2px solid currentColor;padding:8px 10px;margin:6px 0";
+          if (r.id === myTeam) { row.style.fontWeight = "bold"; }
+          row.textContent = (i + 1) + ". " + r.name +
+            (r.id === myTeam ? " (your team)" : "") + " \u2014 " + r.total + " stars";
+          list.appendChild(row);
+        });
+      };
+      if (myUid()) {
+        db.ref("janTeams/" + myUid()).once("value", function (ts) { draw(ts.val()); },
+          function () { draw(null); });
+      } else { draw(null); }
+    }, function () { list.innerHTML = "<p>could not load.</p>"; });
+  }
 function enterStore() {
   showScreen("store-screen");
   watchXp();
@@ -26585,7 +26906,7 @@ function alcRenderRecipes() {
     var afterJan = now >= EVT_JAN_END;
     var img = document.getElementById("home-logo");
     if (img) {
-      var want = "logo-goat-lunar.png?v=196"; /* lunar recolor, goat gold 2027-01-02 */
+      var want = "logo-goat-lunar.png?v=212"; /* black logo, silver goat 2027-01-02 */
       if ((img.getAttribute("src") || "") !== want) { img.src = want; }
     }
     var icons = [
