@@ -112,38 +112,26 @@
   #dec-home-wrap.hidden, #countdown-home-wrap.hidden, #jan-home-wrap.hidden {
     display: none !important;
   }
-  /* january home rows (2027-01-01): event tile, sort button and rescue
-     line are full-width rows that clear the paired-button floats, so
-     nothing overlaps the event button. Banner art is capped smaller. */
+  /* january home rows (2027-01-01): the event tile is a full-width row
+     that clears the paired-button floats, so nothing overlaps it.
+     Sort button and rescue progress live in the january event only. */
   #home-screen > #countdown-tile, #home-screen > #messages-btn {
     float: none; display: block; clear: both;
     width: 98%; margin: 1%; box-sizing: border-box;
   }
-  /* january event + sort buttons same size as the other home buttons:
-     paired 48% across, 60px tall (2027-01-01, Mia) */
+  /* january event banner: one full row, 90px tall (2027-01-01, Mia) */
   #home-screen > #jan-home-tile {
     float: none; display: block; clear: both;
     width: 98%; margin: 1%; box-sizing: border-box;
     min-height: 90px; height: 90px; padding: 0;
     font-size: 19px; overflow: hidden;
   }
-  #home-screen > #home-sort-btn {
-    float: left; display: block; clear: none;
-    width: 48%; margin: 1%; box-sizing: border-box;
-    min-height: 60px; height: 60px; padding: 4px;
-    font-size: 19px; overflow: hidden;
-  }
-  #home-screen > #home-sort-btn.hidden { display: none !important; }
   #home-screen > #jan-home-tile { padding: 0; }
   #home-screen > #jan-home-tile { background: #f8ccd8; }
   #jan-home-img {
     /* banner art undistorted: full height, natural width, centered */
     display: block; width: auto; height: 100%; margin: 0 auto;
   }
-  #home-rescue-line {
-    clear: both; text-align: center; font-size: 14px; margin: 4px 1% 8px 1%;
-  }
-  #home-rescue-line.hidden { display: none !important; }
   #home-screen .jan-spot-host { clear: both; }
 </style>
 <style id="games-figma-style">
@@ -296,6 +284,45 @@
   body.dark #jan-screen .janfx-btn2,body.dark #jan-screen .janfx-input { background:#222222 !important; color:#eeeeee !important; border-color:#555555 !important; }
   body.dark #jan-screen .janfx-body-text,body.dark #jan-screen .janfx-intro-text,body.dark #jan-screen .janfx-story-text { color:#bbbbbb !important; }
 </style>
+<style id="pc124">
+  /* edit tagline pencil (2027-01-01, Mia art): small image button
+     immediately left of the tagline, founders only (same gate as the
+     old text button, which is removed). */
+  #tagline-row { text-align: center; margin: 2px 0 6px 0; }
+  #tagline-row #home-tagline { display: inline; margin: 0; vertical-align: middle; }
+  #tagline-edit-btn {
+    display: inline-block; vertical-align: middle;
+    width: 36px; height: 36px; min-height: 36px; padding: 5px;
+    margin: 0 2px 0 0; background: transparent !important;
+    border: none !important; box-shadow: none !important; cursor: pointer;
+  }
+  #tagline-edit-btn.hidden { display: none !important; }
+  #tagline-edit-btn img { display: block; width: 26px; height: 26px; margin: 0 auto; }
+  body.dark #tagline-edit-btn img { filter: invert(1); }
+  /* pinned heading must clear the floated home buttons */
+  #pinned-eyebrow { clear: both; }
+  /* boot logo: cap width so it is not giant on wide screens, and
+     invert the black goat art on the dark boot background */
+  #boot-screen img { width: 82%; max-width: 640px; }
+  html.booting.boot-dark #boot-screen img { filter: invert(1); }
+  /* pc mode pass over the 2027-01-01 updates. Kindle never gets
+     body.pc-mode (suppressed in applyPcMode + boot script), so the
+     kindle layout is untouched by everything below. */
+  body.pc-mode #home-screen .logo-img { max-height: 150px; max-width: 820px; }
+  /* messages is a full row now (december button gone), so in pc mode
+     it should span the row instead of sitting alone at one-third */
+  body.pc-mode #home-screen > #messages-btn {
+    float: none; display: block; clear: both;
+    width: calc(100% - 8px); margin: 4px; box-sizing: border-box;
+  }
+  /* january banner: full row, a little taller on pc, art undistorted
+     and centered on its pink fill */
+  body.pc-mode #home-screen > #jan-home-tile {
+    float: none; clear: both; width: calc(100% - 8px); margin: 4px;
+    height: 110px; min-height: 110px;
+  }
+  body.pc-mode #tagline-row { margin: 4px 0 8px 0; }
+</style>
 </head>
 <body>
 <div id="boot-screen"><img src="logo-goat.png" alt="Readium!"><p>loading readium...</p></div>
@@ -338,17 +365,14 @@
   </div>
   <img id="home-logo" src="logo-goat.png" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
   <div class="logo-bar" style="display:none"></div>
-  <p class="subtext" id="home-tagline">welcome to readium! -chickn (the founder)</p>
+  <div id="tagline-row"><button id="tagline-edit-btn" class="hidden" aria-label="edit tagline" title="edit tagline"><img src="edit-pencil.png" alt="edit tagline" draggable="false"></button><p class="subtext" id="home-tagline">welcome to readium! -chickn (the founder)</p></div>
   <script>try{var __ct=localStorage.getItem("readium_tagline");if(__ct){document.getElementById("home-tagline").textContent=__ct;}}catch(e){}</script>
   <p id="home-streak" style="font-size:16px"></p>
   <div id="home-widgets" class="hidden"></div>
-  <button id="tagline-edit-btn" class="mini secondary hidden">edit tagline</button>
   <button id="messages-btn">messages<span id="home-msg-badge" class="notif-badge hidden"></span></button>
   
   <button id="countdown-tile" class="hidden" style="width:98%;min-height:96px;"><span style="font-size:22px;letter-spacing:3px;">&#9734; watch this space &#9734;</span><br><span id="countdown-tile-line" style="font-size:30px;font-weight:bold;"></span></button>
   <button id="jan-home-tile" class="hidden" onclick="enterJan()" style="overflow:hidden;" aria-label="January Event"><img id="jan-home-img" alt="January Event" style="display:block;width:auto;height:100%;margin:0 auto;"></button>
-  <button id="home-sort-btn" class="hidden">&#9733; sort me into a team &#9733;</button>
-  <p id="home-rescue-line" class="hidden"></p>
   <button id="games-btn" class="secondary">games</button>
   <button id="hood-btn" class="secondary">neighborhood</button>
   <button id="home-apps-btn" class="secondary">see all apps</button>
@@ -2055,6 +2079,8 @@
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 1, 2027</h2>
+    <p><b>home tidy + puzzle check</b> - the sort button and rescue line left the home screen (both live in the january event now), and every january puzzle was checked so each one can be solved. puzzle answers also accept hyphens and a leading "the".</p>
+    <p><b>pencil tagline + pc mode tidy</b> - founders now tap the little pencil next to the tagline to edit it, and pc mode got a pass so the new logo, january banner, sort button and messages line up properly on wide screens.</p>
     <p><b>loading screen</b> - readium now shows a simple loading screen with the new goat logo while it starts up, instead of flashing old layouts, logos and taglines first. your saved theme and text size apply right away too.</p>
     <p><b>the stolen stars</b> - the january event is live! the village went dark and its stars were scattered. find today's main code hidden somewhere on readium to unlock the event, solve the shadow puzzles, hunt for hidden codes, and return stars with your team to light the village again. codes are personal - a hiding spot shows your own code, so sharing yours will not work for anyone else. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
     <p><b>xp reset + safer xp</b> - everyone's xp starts fresh at 0, and xp changes are now recorded in a ledger so balances, store buys and tips can't be faked. store items you own stay yours.</p>
