@@ -147,6 +147,8 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
     float: none; display: block; clear: both;
     width: 98%; margin: 1%; box-sizing: border-box;
   }
+  /* messages box: one box, no double/shadow edge (countdown183, Mia) */
+  #home-screen > #messages-btn { box-shadow: none !important; }
   /* january event banner: one full row, 90px tall (2027-01-01, Mia) */
   #home-screen > #jan-home-tile {
     float: none; display: block; clear: both;
@@ -167,17 +169,17 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
      84px tall / 300px wide; side space = (100% - 300px) / 2. */
   #jan-home-tile .jan-side-star {
     position: absolute; top: 50%; z-index: 2;
-    width: 64px; height: 64px; line-height: 64px;
+    width: 56px; height: 56px; line-height: 0;
     transform: translate(-50%, -50%);
     background: transparent;
     border: none; box-shadow: none;
-    color: #C08A00; font-size: 46px; text-align: center;
     pointer-events: none;
   }
+  #jan-home-tile .jan-side-star svg { display: block; width: 100%; height: 100%; }
   #jan-home-tile .jan-side-star-l { left: calc((100% - 300px) / 4); }
   #jan-home-tile .jan-side-star-r { left: calc(100% - (100% - 300px) / 4); }
   body.pc-mode #jan-home-tile .jan-side-star {
-    width: 78px; height: 78px; line-height: 78px; font-size: 56px;
+    width: 68px; height: 68px;
   }
   body.pc-mode #jan-home-tile .jan-side-star-l { left: calc((100% - 372px) / 4); }
   body.pc-mode #jan-home-tile .jan-side-star-r { left: calc(100% - (100% - 372px) / 4); }
@@ -476,7 +478,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   <button id="messages-btn">messages<span id="home-msg-badge" class="notif-badge hidden"></span></button>
   
   <button id="countdown-tile" class="hidden" style="width:98%;min-height:96px;"><span style="font-size:22px;letter-spacing:3px;">&#9734; watch this space &#9734;</span><br><span id="countdown-tile-line" style="font-size:30px;font-weight:bold;"></span></button>
-  <button id="jan-home-tile" class="hidden" onclick="enterJan()" style="overflow:hidden;" aria-label="January Event"><span class="jan-side-star jan-side-star-l" aria-hidden="true">&#9733;</span><img id="jan-home-img" src="split/jan-banner.jpg?v=178" width="786" height="220" fetchpriority="high" alt="January Event" style="display:block;width:auto;height:100%;margin:0 auto;"><span class="jan-side-star jan-side-star-r" aria-hidden="true">&#9733;</span></button>
+  <button id="jan-home-tile" class="hidden" onclick="enterJan()" style="overflow:hidden;" aria-label="January Event"><span class="jan-side-star jan-side-star-l" aria-hidden="true"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50.0,6.0 60.9,35.0 91.8,36.4 67.6,55.7 75.9,85.6 50.0,68.5 24.1,85.6 32.4,55.7 8.2,36.4 39.1,35.0" fill="#C08A00" stroke="#C08A00" stroke-width="9" stroke-linejoin="round"/></svg></span><img id="jan-home-img" src="split/jan-banner.jpg?v=178" width="786" height="220" fetchpriority="high" alt="January Event" style="display:block;width:auto;height:100%;margin:0 auto;"><span class="jan-side-star jan-side-star-r" aria-hidden="true"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50.0,6.0 60.9,35.0 91.8,36.4 67.6,55.7 75.9,85.6 50.0,68.5 24.1,85.6 32.4,55.7 8.2,36.4 39.1,35.0" fill="#C08A00" stroke="#C08A00" stroke-width="9" stroke-linejoin="round"/></svg></span></button>
   <button id="games-btn" class="secondary">games</button>
   <button id="hood-btn" class="secondary">neighborhood</button>
   <button id="home-apps-btn" class="secondary">see all apps</button>
@@ -1174,6 +1176,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   <h1>neighborhood</h1>
   <div><button id="hood-top-home-btn" class="mini secondary">home</button></div>
   <p style="font-size:16px">one post every 10 minutes. be nice.</p>
+  <div id="hood-art-preview" class="hidden" style="margin:6px 0"></div>
   <textarea id="hood-input" maxlength="1000" placeholder="share something..." autocomplete="off" rows="2" style="resize:vertical"></textarea>
   <button id="hood-post-btn">post</button>
   <div id="hood-msg"></div>
@@ -2251,291 +2254,86 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 2, 2027</h2>
-    <p><b>dashboard + apps cleanup</b> - the mod dashboard is tidier, fullscreen lives in settings only, readium+ apps double-check verified plus, settings has search, pet colors show as clearer shades on kindle, and docs warn before overwriting a collaborator. the critter catch tile spells critter right now. birthdays now show as month day, year. crossy roads and one in a krillion tiles show their names now. the january banner has big stars on each side, and hidden star spots say claim instead of dots. the january banner stars sit on clear boxes now. sign in has a remember me box that saves your username on this device. all app icons are black and white now so they match. claimed hidden stars stay hidden after a refresh now. the january banner stars have no boxes around them now. in find user, tapping a result shows their information. small daily stars are scattered around the site now - tap one to claim it, it hides for the day and pops back tomorrow. the home logo is lunar new year red now, with a gold goat. the january banner sides are white now, with gold stars. docs autosave is safer now - no false conflict warnings, it warns before leaving with unsaved changes, and long docs show a character count. the leaderboard trophy on home is a bit smaller now. the whole goat on the home logo is gold now. deleting a message in dms no longer makes old messages pop back up. create your own room now lives at the top of the rooms page. the whole goat and its r on the home logo are gold now. the dot on the exclamation mark is gold too. the january event banner loads faster on kindle now, and it has a black border around it. only the goat on the home logo is gold now, and the r is red again. the copy and paste symbols only show in messages, rooms, and dms now. there is a little space between the messages and january event boxes on home now. the gaps above and below the january event box on home are equal now.</p><!-- countdown182-changelog --><!-- countdown181-changelog --><!-- countdown180-changelog --><!-- countdown179-changelog --><!-- countdown178-changelog --><!-- countdown177-changelog --><!-- countdown176-changelog --><!-- countdown175-changelog --><!-- countdown174-changelog --><!-- countdown173-changelog --><!-- countdown172-changelog --><!-- countdown171-changelog --><!-- countdown170-changelog --><!-- countdown169-changelog --><!-- countdown168-changelog --><!-- countdown167-changelog --><!-- countdown166-changelog --><!-- countdown165-changelog --><!-- countdown164-changelog --><!-- countdown163-changelog --><!-- countdown155-changelog --><!-- countdown160-changelog --><!-- countdown156-changelog --><!-- countdown157-changelog -->
+    <p>small daily stars are scattered around home, apps, games, chat, profile, and store, and claimed stars stay hidden until tomorrow. home got a faster january banner with a black border, white sides and gold stars, equal gaps, a smaller leaderboard trophy, one clean messages box, and a red logo with only the goat and exclamation dot gold. docs autosave, dm deleting, create room at the top of rooms, copy and paste only in messages, rooms, and dms, remember me, black-and-white app icons, settings search, clearer pet shades, birthday format, tile names, find-user info, dashboard and readium+ checks, a simpler changelog, and 143 inactive rooms removed are also in. the gold stars beside the january banner are a little bigger with rounded edges now. attaching a drawing to a neighborhood post works again, with a preview, and you can post a drawing by itself.</p><!-- countdown186-changelog --><!-- countdown185-changelog --><!-- countdown184-changelog -->
 <h2>jan 1, 2027</h2>
-    <p><b>The stolen stars</b> - The January event is live! Find today's lantern code hidden somewhere on Readium to unlock the event, sort into a team, solve the shadow puzzles, and return stars to light the village and rescue Li Na. Codes are personal, so sharing yours will not work for anyone else. Puzzle help now shows the full morse, number, and alphabet charts, and the event page tells you which screen today's code is on with a button that takes you straight there. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
-    <p><b>Send more in chat</b> - Tap the + button in any room or DM to send an image, a small file, a doc, a story, a poem, or a poll you can vote on right in chat. Docs and files open in a viewer, images only appear when you tap show image, and chat images can be downloaded or sent to your Kindle email from settings.</p>
-    <p><b>Journal</b> - A new journal app in all apps: write today's entry from the big button on top, with optional ideas, mood, and a photo. Entries sit in a timeline with search and bookmarks, sync to your account, and can be downloaded one at a time or all together.</p>
-    <p><b>Pictionary with friends</b> - Pictionary now fits up to 8 players with smooth drag drawing, a pen, eraser, brush sizes, and undo. The drawer rotates each round and the first correct guess scores. Hosting any online game now pings everyone online - tap the ping to join.</p>
-    <p><b>XP reset + safer XP</b> - Everyone's XP starts fresh at 0, and XP changes are recorded in a ledger so balances, store buys, and tips can't be faked. Store items you own stay yours. XP logs are no longer in bios - your own log moved to settings.</p>
-    <p><b>Founders + online status</b> - lunavibe is now a founder with the founder checkmark, and mango gets the founder checkmark too. Settings also has a "show me as online" switch if you don't want other people to see you online - founders can always see the full list, and you'll still get game invites.</p>
-    <p><b>bio backgrounds</b> - upload a picture in settings to be the background of your bio.</p>
-    <p><b>copy + paste</b> - every text box has a small c button to copy, every typing area has a small p button to paste, and every chat message has a copy button. Copying inside Readium always works, even when the Kindle browser blocks the outside clipboard. The sign-in screen stays clean, with no c or p buttons.</p><!-- copy-paste150-changelog --><!-- countdown152-changelog --><p><b>dashboard + copy fix</b> - lunavibe can use every founder dashboard app, and the copy button works on every chat message, including other people's. Tap p in the chat box to paste it.</p><!-- countdown151-changelog --><p><b>december badges</b> - team snowman got the winner badge, and themagnifi got top elf.</p><!-- dec-badges148-changelog --><p><b>event badges in find user</b> - in the dashboard find user, tap a username to see their bio, and use event badges to give or remove top player and top team event badges.</p><!-- badge-picker149-changelog --><p><b>one in a krillion</b> - new game in games: seven prompts, one answer each, and the rarer your answer the more points it earns. the obvious answer is plankton, the gem is one in a krillion. one daily dive a day, endless and archive dives any time. 3 seconds to read, 25 seconds to answer, every point sinks you 10 metres.</p><!-- krillion154-changelog -->
-    <p><b>Home + fixes</b> - Home has the new goat logo and a loading screen, founders tap the pencil by the tagline to edit it, and PC mode and Kindle layout got tidied. Plus a round of suggestion fixes: names and profiles, sign-in button, dark mode, emoji pictures, critter XP labels, and a dashboard cleanup.</p>
+    <p>the january event is live: find today's personal lantern code, sort into a team, solve the shadow puzzles, and return stars to light the village and rescue Li Na. chat can now send images, files, docs, stories, poems, and polls with viewers and image downloads, and pictionary fits 8 players with smooth drawing and hosting pings. journal, one in a krillion, bio backgrounds, copy and paste, december badges, event badges in find user, founder checkmarks for mango and lunavibe, an online-status switch, an xp reset with a safer ledger, the goat logo, a loading screen, and many fixes also arrived. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
 </div>
 <div id="log-countdown-entry" class="hidden">
 <h2>dec 28, 2026</h2>
-    <p><b>the december event ends tonight</b> - santa's workshop closes at midnight tonight (dec 28). spend your candy canes while you can! &#9734;</p>
+    <p>santa's workshop closes at midnight tonight, so spend your candy canes while you can!</p>
 </div>
 <h2>dec 31, 2026</h2>
-    <p><b>online list fix</b> - "reader" entries are hidden from the online list entirely - people show up once their real name is ready.</p><!-- reader-presence110-changelog -->
-<h2>dec 27, 2026</h2>
-    <p><b>new years countdown</b> - home now counts down the days, hours, minutes, and seconds until the new years update.</p><!-- newyear-countdown98-changelog -->
-    <p><b>small fixes</b> - clearer login error, show password button, and blogs label.</p><!-- quickwins99-changelog -->
+    <p>"reader" entries are hidden from the online list, so people show up once their real name is ready.</p>
 <h2>dec 28, 2026</h2>
-    <p><b>fishing fix</b> - hooked fish can actually escape now! pace your reel taps: yanking snaps the line, letting it go slack shakes the hook, and big fish pull back. watch the tension bar.</p><!-- fishing-escape101-changelog -->
+    <p>hooked fish can escape now, so pace your reel taps and watch the tension bar.</p>
+<h2>dec 27, 2026</h2>
+    <p>home counts down to the new years update, and login errors, show password, and the blogs label got clearer.</p>
 <h2>dec 24, 2026</h2>
-    <p><b>games cleanup</b> - card clash and yahtzee are gone. crossy roads stays!</p><!-- remove-clash-yahtzee97-changelog -->
-    <p><b>fishing update</b> - the ocean is much kinder now, there are new fish and speckled/shiny/golden variants worth extra, customer orders pay bonuses at the market, and there are new upgrades for your rod and your business.</p><!-- fishing96-changelog -->
-    <p><b>critter catch update</b> - no more duplicating critters or farming free traps, levels take more wins as you grow, switching costs a turn, and exploring now finds little story moments for your trainer log.</p><!-- critter95-changelog -->
-    <p><b>life sim update</b> - no more maxing every stat as a baby: you get a few actions per year, some things unlock as you grow up, and there are new story arcs that follow you through life.</p><!-- life94-changelog -->
+    <p>card clash and yahtzee are gone, and crossy roads stays. fishing got kinder with new fish, variants, orders, and upgrades, critter catch and life sim got fairer pacing, and exploring can find story moments.</p>
 <h2>dec 23, 2026</h2>
-    <p><b>kindle login fix</b> - fixed kindles logging you out right after signing in.</p><!-- auth93-changelog -->
-    <p><b>invite friends fix</b> - tapping invite friends now opens a popup with the invite text ready to copy.</p><!-- invite-fix92-changelog -->
-    <p><b>games cleanup</b> - dino runner and island maker are gone, and the black chat bar no longer floats over games.</p><!-- remove-games91-changelog -->
-    <p><b>christmas tab icon</b> - the little icon next to readium in your browser tab is now a christmas R with a santa hat.</p><!-- favicon-mia-r90-changelog -->
-    <p><b>new tab icon</b> - the little icon next to readium in your browser tab is now an R instead of the plain globe.</p><!-- favicon-r89-changelog -->
-    <p><b>app groups</b> - all apps are now sorted into groups: socials, games, lifestyle, tools, and readium.</p><!-- app-groups88-changelog -->
-    <p><b>poems + stories moderation</b> - founders can now delete any published poem or story right from explore or the reader.</p><!-- founder-delete87-changelog -->
-    <p><b>neighborhood line breaks</b> - pressing enter in a neighborhood post now keeps the line break instead of squishing everything together.</p><!-- hood-newlines86-changelog -->
-    <p><b>more leaderboards</b> - life sim, game of life, 2048, would you rather, island maker, card clash, outbreak, oregon trail, dino runner, and crossy roads now have leaderboards too. tap the trophy button in each game!</p><!-- leaderboards79-changelog -->
-    <p><b>christmas countdown</b> - home now counts down the days, hours, minutes, and seconds until christmas.</p><!-- christmas-countdown76-changelog -->
-<h2>dec 22, 2026</h2><!-- batch2-changelog -->
-    <p><b>poems + stories upgrade</b> - explore now shows the whole poem or story right there, and read opens a clean reader window. you can comment on writing, add tags, download it as a .txt, and publish straight from one of your docs.</p><!-- poems74-changelog -->
-    <p><b>account deletion + extra large text</b> - deleting your account in settings now asks for your password and really removes your data. text size in settings also has a new extra large option.</p><!-- improvements73-changelog -->
-    <p><b>download .txt</b> - poems, stories, and maps directions now have a download .txt button, so you can save them as a file.</p><!-- txt-download-changelog -->
-    <p><b>yahtzee + island maker</b> - two new games! yahtzee dice with a full scorecard, and an island maker you can build and share with a code.<!-- batch3-changelog --></p>
-    <p><b>weather + news</b> - two new apps! weather shows your city's forecast (search once, it saves on your device), and news has headlines by category from the bbc and npr.<!-- weather-news-changelog --></p>
-    <p><b>dino runner + crossy roads</b> - two new games! jump cacti and duck birds as the dino, then hop across roads and rivers. big buttons, works with arrow keys too.<!-- dino-crossy-changelog --></p>
-    <p><b>founder files</b> - the founder can upload up to 200 files in docs (2mb each) and attach bigger files in chat.</p>
-    <p><b>docs file upload</b> - upload small files (txt, md, pdf, png, jpg, gif - up to 200kb, 10 max) into docs, then download them onto your kindle or any device. uploaded files have their own tab, with a refresh button if a file does not show up right away.<!-- docs-upload-changelog --></p>
-    <p><b>sign-in fix</b> - fixed getting logged out when opening other apps or docs. sign in once more and it should stay signed in.</p>
-    <p><b>stay signed in fix</b> - opening other apps or docs no longer bounces you back home.</p>
-    <p><b>logged in corner</b> - a little tag in the bottom corner now shows if you are logged in (and as who), on every screen. the floating chat button is gone from the games menu too - it still shows inside games.</p>
-    <p><b>see all apps fix</b> - tapping see all apps no longer logs you out or bounces you home. the corner tag shows checking login while it reconnects.</p>
-    <p><b>xp fairness</b> - xp you earn yourself is now capped per grant and per day, so editing the page cannot mint xp. normal play is unchanged.</p>
-    <p><b>stay signed in, fixed</b> - kindle sign-in sticks now, so the little corner tag is gone. thanks for your patience!</p>
-    <p><b>stay signed in, take nine</b> - if sign-in cannot be checked on kindle, readium now says so and offers a retry instead of acting logged out. the corner tag also shows device + error codes to help track it down.</p>
-    <p><b>stay signed in, take eight</b> - undid the update that broke kindle sign-in and styling. if sign-in takes too long, the sign-in box now appears anyway instead of checking forever.</p>
-    <p><b>stay signed in, take seven</b> - kindle sign-in now skips the broken storage kindles struggle with. sign in once more and check the corner tag.</p>
-    <p><b>stay signed in, take six</b> - if the sign-in blips, readium now holds your place instead of logging you out, and the corner tag shows timing codes to help us track it down.</p>
-    <p><b>stay signed in, take five</b> - found it: our own sign-in repair was logging kindles out. removed it. sign in once more.</p>
-    <p><b>stay signed in, take four</b> - more sign-in saving fixes for kindle, plus a clear device storage button in settings if sign-in still will not stick.</p>
-    <p><b>stay signed in, take three</b> - if your kindle storage was too full for the sign-in to save, readium now clears old news/ai caches (never your settings or game saves) so the sign-in fits. sign in once more and check the corner tag says saved.</p>
-    <p><b>stay signed in, take two</b> - sign-in now saves the way kindle browsers actually keep it, so it should stick between visits. the corner tag shows a little code next to logged in/out - if it still logs you out, tell us exactly what that code says.</p>
-    <p><b>poems + stories</b> - new app to write poems and tiny stories, save them, and publish them to the explore tab.</p>
-    <p><b>chat while you play</b> - game screens have a chat button now, and chat has a back-to-game button.</p>
-    <p><b>more alchemy</b> - 37 new recipes to discover, plus a world map in outbreak that darkens as it spreads.</p>
-    <p><b>polls + neighborhood sort</b> - search polls, filter pinned/mine, and sort the neighborhood by most comments.</p>
-    <p><b>gambling</b> - bets up to 25 xp and a shorter 15 second pause.</p>
-    <p><b>daily freebie + daily quests</b> - your profile now has a free daily claim (xp, plus candy canes while the december event runs) and three little daily quests that pay xp. both reset at midnight central time.</p>
-    <p><b>close a dm</b> - the dm menu has "delete chat" to take a chat off your list. you can message them again anytime, and it pops back if they message you.</p>
-    <p><b>pin to-do + timer to home</b> - in lifestyle, pin your to-do list or focus timer and they show right on home. the timer also got 5, 10 and 25 minute buttons.</p>
-    <p><b>calculator got better</b> - percent, plus/minus, backspace, square and square root buttons, and it shows your last calculation.</p>
-    <p><b>critter challenges show real stats</b> - a challenge now lists the other team with type, level, hp and attack, and your team is refreshed from your cloud save before a battle starts.</p>
-    <p><b>small fixes</b> - old messages show the year, the scroll to bottom button floats over the chat, the alchemy recipe book can be searched, and mods get a ban log in the dashboard.</p>
+    <p>kindle login, invite friends, neighborhood line breaks, and poems and stories moderation got fixed. games cleanup removed dino runner and island maker, all apps are sorted into groups, and there are more leaderboards. home got a christmas countdown and a christmas tab icon.</p>
+<h2>dec 22, 2026</h2>
+    <p>poems and stories got explore, reader, comments, tags, downloads, and publish from docs, plus account deletion, extra large text, and text-file downloads. new games and apps include yahtzee, island maker, dino runner, crossy roads, weather, and news, and docs can hold uploaded files. sign-in sticking, xp fairness, chat while you play, more alchemy, polls and neighborhood sort, gambling, daily quests, close a dm, pinned to-do and timer, calculator, critter challenge stats, and small fixes also landed.</p>
 <h2>dec 19, 2026</h2>
-    <p><b>security fixes</b> - usernames are now unique and locked to their owners, nobody can post pretending to be someone else, only the two people in a dm can write in it, and move-to-another-device codes are longer and harder to guess.</p>
+    <p>usernames are unique and locked to their owners, nobody can post as someone else, only the two people in a dm can write in it, and move-to-another-device codes are longer.</p>
 <h2>dec 16, 2026</h2>
-    <p><b>new home + apps look</b> - home and the all apps screen got a fresh coat: chunky square buttons with hard shadows, a pinned row with its own label, and neat shared-border app boxes. everything still opens its own page, same as before.</p>
-    <p><b>notification counts</b> - the messages button on home now shows how many notifications you have waiting, in a little square badge. the dms and mentions rows show their own counts too, so you can see exactly what is waiting before you tap.</p>
-    <p><b>chat layout fixes</b> - messages are back to the classic layout: the name on its own line with the message under it. the rooms/chats list is a proper side panel now (it slides over the left of the chat on a kindle, and sits beside it on wide screens) instead of dropping down from the top. and the chat screen fits the kindle screen exactly, so the type box and send button are always right there at the bottom.</p>
-    <p><b>messages + apps makeover</b> - the messages screens and all apps got the new look: apps are icon boxes in a neat grid, room and dm lists are tall rows with a little line under each name (how many messages, or when you last chatted), main chat stands out in black, and in chat the top bar is one bordered strip, your own messages sit in a bordered box on the right, and the type box and send button are chunky squares.</p>
-    <p><b>small polish</b> - the all apps grid is one neat set of boxes sharing borders now. your xp in the store sits in a black chip so it stands out, unread counts are chunky black squares, and home says so when you have no apps pinned yet.</p>
-    <p><b>chat tidier</b> - flipbooks in chat wait for you to press play instead of playing on their own. switching rooms is cleaner, tapping a name always opens the right person, and sending a message scrolls you down to see it.</p>
-    <p><b>home buttons fixed</b> - fixed the home buttons so they sit in pairs side by side like they were supposed to.</p>
-    <p><b>tidier lists + chat fixes</b> - room and dm lists are neat rows now, with unread chats bold and marked "new". the store shows items as cards side by side. neighborhood and suggestions show 10 at a time with a "show older" button. room star/report/delete moved into the menu button in chat (home stays put), and you can report someone right from their profile. buttons like send, buy and save now show they're working so double taps don't double-send. popups got big close buttons at the top. chat reading position stays steady when messages are deleted, the button says "new messages" when stuff arrives while you're scrolled up, and message buttons are bigger and easier to tap. mod dashboard tiles show how many reports, claims and applications are waiting. screen titles got a fancy double underline, and empty lists look nicer.</p>
-    <p><b>less clutter</b> - screens are tidier now: instructions hide behind ? buttons, leaderboards sit behind a leaderboard button, and things like dm requests, following and followers, decorations and pet tricks only open when you tap them. nothing is gone, it's just tucked away.</p>
-    <p><b>more compact everywhere</b> - the home screen logo is smaller and the buttons sit side by side in pairs, so everything fits without scrolling. chat has a slimmer one-line header and messages are denser, with the name and text on the same line. settings toggles are now neat rows with the on/off on the right.</p>
-    <p><b>compact apps + games</b> - the apps and games screens fit more on each row now, so there is way less scrolling to find things.</p>
-    <p><b>more from your suggestions</b> - the million-xp bug is fixed: opening an advent door no longer resets anyone over a million xp back down to exactly a million. alchemy recipe book now shows your progress and how many recipes are still undiscovered. critter catch has a store: buy traps and levels with xp. suggestions can be sorted by newest, oldest, most voted, or ones you have/haven't voted on. pastel look comes in new colors - blue, mint, lavender, and peach (settings, appearance). fishing is kinder: lines snap less, the ocean is actually fishable, and there are two new upgrades (fishing gloves and stronger arms). poll authors can delete their own polls.</p>
-    <p><b>fixes from your suggestions</b> - messages now show the date when they aren't from today. to-do items can be edited. the scroll to bottom button floats over the chat so you can actually find it. life sim pays xp as you grow up, not just at the end. moderator badges show on profiles properly. dm menu has "clear this chat" and it stays cleared. big xp wins (like high-level critter catch) now pay out in full instead of vanishing. tipping xp is paused for now because it wasn't reaching the other person. and would you rather has a brand new icon!</p>
-    <p><b>pc mode</b> - new setting under appearance: pc mode makes the site wider for computers, with buttons side by side and the room list next to the chat. it is off by default, so kindles look the same as always.</p>
+    <p>home, all apps, messages, rooms, dms, and chat got a compact new look with paired buttons, neat rows, notification counts, and a chat screen that fits kindle. lists, store cards, suggestions, popups, dashboard tiles, and empty states got tidier, with less clutter and instructions tucked behind help buttons. pc mode, pastel colors, alchemy progress, critter catch store, suggestion sorting, kinder fishing, poll deleting, and fixes from your suggestions also arrived.</p>
 <h2>dec 8, 2026</h2>
-    <p><b>pastel off by default</b> — the site now opens in the original look unless you turn pastel on in settings. if you already had pastel on, yours stays on.</p>
-    <p><b>monologue show app removed</b> — the monologue show app is gone from all apps.</p>
+    <p>pastel is off by default for new visitors, and the monologue show app is gone.</p>
 <h2>dec 6, 2026</h2>
-    <p><b>scrolling is back</b> - the no-scrolling layout is gone: screens scroll like they used to, with the home buttons stacked and the apps and games back to their normal sizes.</p>
-    <p><b>would you rather</b> - new game! pick one, then see what everyone else picked - 200 questions, and your votes are counted with the whole site. founders can add their own questions too.</p>
-    <p><b>move your stuff to another device</b> - settings has a new "move to another device" section: tap "get a code" on your kindle and it shows a 6-digit code, then type that code on your other device and your game saves and stuff saved only on the kindle move over. the code works once and only for 15 minutes.</p>
+    <p>scrolling is back, with home buttons stacked and apps and games at their normal sizes. would you rather and move your stuff to another device with a one-time code are new.</p>
 <h2>dec 5, 2026</h2>
-    <p><b>xp log</b> - your profile now has an xp log showing every bit of xp you've earned and what it was for, newest first. only you and mods can see it.</p>
-    <p><b>critter duels fixed</b> - when someone accepts your challenge, the battle now shows up on the critter screen under "your battles", so you can jump back in even if you missed the popup. your friend's profile also shows "battle!" while a battle is going, instead of letting you send another challenge.</p>
-    <p><b>cancelling dm requests fixed</b> - the cancel button on a dm request you sent now actually takes it back.</p>
+    <p>your profile has an xp log, and critter duels, cancelling dm requests, and battle invites got fixed.</p>
 <h2>dec 1, 2026</h2>
-    <p><b>december event daily delivery limit</b> — sleigh deliveries now pay up to 500 candy canes a day, so nobody can grind deliveries all day long. the kitchen (50 a day), wheel, daily gift, and advent doors are unchanged, and there is no limit on how many candy canes you can save up in total.</p>
+    <p>december event sleigh deliveries now pay up to 500 candy canes a day, with no limit on how many you can save.</p>
 <h2>nov 29, 2026</h2>
-    <p><b>emoji button</b> — tap the :) button next to the message box to pick an emoji to add to your message. the emojis show as little pictures, even on Kindle.</p>
-    <p><b>login history</b> — settings has a new login history list showing the day and time of each of your logins, newest first.</p>
-    <p><b>sidebar no longer covers the bottom of the screen</b> — the bottom quick-nav bar used to hide the last row (like the last user on the online list), even when collapsed. the page now leaves room for it.</p>
+    <p>tap the emoji button to add emoji pictures to messages, even on kindle. settings has login history, and the bottom nav no longer covers the last row.</p>
 <h2>nov 28, 2026</h2>
-    <p><b>changelog notifications</b> — when the changelog changes, you get a little popup the next time you're on here. tap it to read what's new.</p>
-    <p><b>emojis are pictures now</b> — Kindles can't show color emoji, so reactions, the sidebar icons, the november games, and emoji in chat messages now show as little pictures instead of blank boxes. the pictures are Twemoji art (CC-BY 4.0, twitter/twemoji on GitHub). reactions still save the same way, so old reactions still work.</p>
-    <p><b>XP cap removed</b> — your XP total can now go past 1,000,000.</p>
-    <p><b>Verified star for moderators</b> — Moderators now have a blue verified star next to their username and bio.</p>
-    <p><b>support readium</b> — the donate via Ko-fi button is gone; the Venmo shop is still there.</p>
-    <p><b>settings now stay after logout</b> — your theme, pastel on/off, text size, sidebar, pinned apps, and game settings (snake speed/walls, neighborhood sort, last Pinterest link) now save to your account and come back when you sign in again, even on a different device or after the browser forgets them.</p>
+    <p>changelog changes now pop up once, and emoji show as little pictures instead of blank boxes. xp can pass 1,000,000, moderators get a verified star, and support readium keeps the venmo shop. your settings save to your account and come back when you sign in again.</p>
 <h2>nov 25, 2026</h2>
-    <p><b>outbreak</b> — new game! you are a virus. infect the whole world before the cure is finished. pick a virus type, name it, pick where patient zero starts, then tap next day to spread and spend DNA on upgrades. three difficulties, saves on your device, with a personal best.</p>
-
+    <p>outbreak is a new game where you are a virus spreading across the world, with three difficulties, device saves, and a personal best.</p>
 <h2>nov 16, 2026</h2>
-    <p><b>november event: starting money fixed + more ways to earn</b> — everyone now starts with 50 pumpkin dollars saved to the server (buying stations works now), and your balance shows big at the top of the event. new: a daily gift (+100 pumpkin dollars every day), a mini games tab with two simple fall games (find the pumpkin and leaf match, +30 pumpkin dollars each once a day), and reactions on thankful posts. the event also has a home button at the top now.</p>
-    <p><b>DMs</b> — the back button is at the top of the DM screen now, and you can search your chats by name.</p>
-    <p><b>bios</b> — profiles now show when someone was last online ("last online 3 hours ago", or "last online more than thirty days ago" if it's been a while).</p>
-    <p><b>clocks fixed</b> — the time next to messages now uses the same timezone as the home page clock, so they always match.</p>
-<h2>nov 15, 2026</h2>
-    <p><b>oregon trail</b> — new game! lead a wagon party 2,000 miles from Independence, Missouri to Oregon City in 1848. pick your party and job, buy supplies at the store, choose your pace and rations, ford rivers, hunt for food, and try not to die of dysentery. saves on your device, with a personal best.</p>
+    <p>the november event starts everyone with 50 pumpkin dollars and adds a daily gift, mini games, reactions, and a home button. dms got search and a top back button, profiles show last online, and message clocks match home.</p>
 <h2>nov 14, 2026</h2>
-    <p><b>november event is LIVE</b> — pick a team (the acorns, the leaves, the pilgrams, or the turkeys), buy cooking stations for corn, mashed potatoes, stuffing, cranberry sauce, and pumpkin pie, and tap your turkey to collect pumpkin dollars. runs nov 14–30, with a team leaderboard and a gratitude wall.</p>
+    <p>the november event is live with four teams, cooking stations, pumpkin dollars, a team leaderboard, and a gratitude wall.</p>
 <h2>nov 13, 2026</h2>
-    <p><b>console warning</b> — if you open the browser console now, it warns you never to paste code there. pasted code runs as your account, so anyone telling you to paste something is trying to hack you. readium staff will never ask you to paste code.</p>
-    <p><b>deny is instant now</b> — in the account review tile, tapping deny bans the account right away, with no confirmation popup first. same for denying a ban appeal.</p>
-    <p><b>commands are private now</b> — only the founders can read the commands or mark them done. before, any logged-in user could read them.</p>
+    <p>the browser console now warns you never to paste code there. deny in account review and ban appeals is instant, and only founders can read commands.</p>
 <h2>nov 10, 2026</h2>
-    <p><b>see who's following you</b> — your profile now has a followers list under the people you follow, so you can see who's following you. tapping someone's profile also shows how many followers they have.</p>
-    <p><b>account review</b> — the mod dashboard has a new account review tile. mods can go through every account one at a time, see their bio and join date, and accept, deny, or flag them. denied accounts are banned, and flagged ones go in their own list to look at later.</p>
-    <p><b>ban appeals</b> — if your account is banned, you can now send an appeal from the sign-in screen instead of just being signed out. mods review appeals in the account review tile: approve to unban, deny to keep the ban (denying bans the account).</p>
-    <p><b>pinterest full screen</b> — the pinterest app has a full screen button now. it hides the link box and buttons and fills the whole screen with the board or profile so you can see it better.</p>
-    <p><b>october badges have their real art</b> — the 1st, 2nd, and 3rd place badges and the team bat badge now show the art mia made, instead of plain colored stars.</p>
-    <p><b>mod helper applications, one at a time</b> — reviewing helper applications in the mod dashboard now shows one person at a time with two big approve / deny buttons. tapping deny asks why: not a good fit, account too new, looks like an alt, broke rules before, or other.</p>
-    <p><b>leaderboards pop up now</b> — leaderboards don't take over the whole screen anymore. there's a small trophy button in the top corner of home, and on every game, cookie clicker, alchemy, and the october event. tap it and the leaderboard pops up in a small window about the size of a bio.</p>
-    <p><b>my space is gone</b> — the my space screen and its store themes are gone. your free decorations still live on your profile, under your bio.</p>
-    <p><b>mods can delete rooms</b> — mods (and chickn) now get a "delete this room" button inside any room except #general. it asks first, then removes the room, its listing, and its pins.</p>
-    <p><b>public rooms: one every 5 hours</b> — you can only make a public room once every 5 hours now, so the room list doesn't fill up with spam. private rooms are unlimited, and mods aren't limited.</p>
-    <p><b>report rooms</b> — every room now has a "report this room" button. room reports show up in the mod dashboard, where mods can jump to the room or delete it.</p>
-    <p><b>command box fix</b> — what you type in the command box now always shows up: the text is always visible, your command appears in the list the second you send it, and the list refreshes itself while you're looking at it.</p>
-    <p><b>pinterest username + zoom</b> — in the pinterest app you can just type a username and it fills in the link for you (like mia → pinterest.com/mia/). there are also zoom in / zoom out buttons so you can see pins up close.</p>
-    <p><b>mod dashboard tiles</b> — the mod dashboard used to be one long scrolling list. now it opens on a grid of tiles: stats, find user, give xp, reports, DM reports, banned users, moderators, mod helpers, and applications. tap a tile to open just that part, and "back to dashboard" takes you back to the tiles.</p>
+    <p>profiles show followers, and the mod dashboard got account review, ban appeals, tiles, and one-at-a-time helper applications. leaderboards pop up from a trophy button, october badges have their real art, and my space is gone. mods can delete rooms, public rooms are limited to one every 5 hours, rooms can be reported, and pinterest got full screen, username entry, and zoom.</p>
 <h2>nov 9, 2026</h2>
-    <p><b>+1 reaction shows the count</b> — the +1 (and -1) reaction used to show its name plus a count, like "+1 1". now the number is the count: 1 person shows "+1", 3 people show "+3". other reactions are unchanged.</p>
-    <p><b>chats on the side</b> — inside a DM, your chat list now sits on the left side of the screen, like the screenshot — tap any chat to switch to it, and tap "new message" at the top to start a new DM. tap "☰ chats" at the top to hide the list. in rooms the list still drops down from the top like before.</p>
+    <p>+1 and -1 reactions show the count as the number. dm chats sit on the left side so you can switch chats without going back.</p>
 <h2>nov 8, 2026</h2>
-    <p><b>ToT reaction</b> — you can now react with ToT on chat messages, next to :3 and the rest.</p>
-    <p><b>pinterest navigation</b> — paste any pinterest board or profile link in the box at the top to load it here, and "open on pinterest" now opens the full site at the board you're looking at, logged in as you. pinterest itself blocks embedding its whole site, so boards and profiles still load one at a time here.</p>
-    <p><b>solitaire stuck warning + hint button</b> — if a game runs out of moves, it now says so instead of leaving you guessing. the new hint button points out a move you can make (and highlights the card) when you're stuck.</p>
-    <p><b>command box always visible</b> — the command box now stays pinned at the bottom of the screen, so a long command history can't push it out of view.</p>
-    <p><b>chat sidebar</b> — inside any chat, tap "☰ rooms" or "☰ chats" at the top to open a list of all your rooms or DM chats and jump straight to another one without going back first. it remembers if you left it open.</p>
-    <p><b>DM menu</b> — inside a DM, tap "⋮ menu" in the top corner to star the chat (starred chats stay at the top), block or unblock the person, report the DM, or view their profile.</p>
-    <p><b>smaller text everywhere</b> — the whole site is smaller now: buttons, headings, and messages all take up less room, so a lot more messages fit on screen at once in chat. the small/large text options in settings still work on top of this.</p>
+    <p>chat got ToT reactions, a rooms and chats sidebar, and a dm menu to star, block, report, or view a profile. pinterest navigation, solitaire stuck warnings and hints, and an always-visible command box also landed. text everywhere is smaller, so more messages fit on screen.</p>
 <h2>nov 5, 2026</h2>
-    <p><b>smaller back + home buttons in chat</b> — the back and home buttons moved up into a small row at the top of the chat screen, so the messages box is taller and more fits on screen.</p>
-    <p><b>your messages on the right</b> — your own messages now show on the right side of the chat in a dark grey bubble, like text messages. everyone else's stay on the left.</p>
-    <p><b>own messages, discord-style</b> — your messages are now a light grey square on the right, like discord. everyone else's stay on the left.</p>
-    <p><b>pinterest fills the page</b> — the link box is gone, the embed fills the whole screen. tap 'open on pinterest' at the top to log in on pinterest.com.</p>
+    <p>your messages sit on the right in a light grey square, and everyone else's stay on the left. chat back and home buttons are smaller at the top, and pinterest fills the page.</p>
 <h2>nov 2, 2026</h2>
-    <p><b>chat shows about 7 messages</b> — messages are a little tighter now, so around 7 fit on screen at once instead of just a few.</p>
-    <p><b>lifestyle tiles</b> — the lifestyle app now opens on a grid of tiles instead of everything stacked at once. tap a tile to open just that app: to-do list, habits, water, mood journal, focus timer, or note to self.</p>
-    <p><b>flipbooks to main chat</b> — sending a flipbook now has a main chat button at the top of the picker, so you can send one to the global chat, not just chat rooms.</p>
+    <p>chat shows about 7 messages at once. lifestyle opens on tiles, and flipbooks can be sent to main chat.</p>
 <h2>nov 1, 2026</h2>
-    <p><b>bigger text boxes, smaller text</b> — text boxes are full-width again with a slightly smaller font, so more of what you type fits. the chat message box now stretches across the bar instead of getting squeezed.</p>
-    <p><b>pinterest actually embeds now</b> — opening the pinterest app shows an embedded profile right away (pinterest's own profile to start). paste your own board or profile link and tap "show it" to replace it, and it reloads automatically next time. pinterest itself still blocks a full-site embed, so boards and profiles use its official widget — "open on pinterest" still opens the full site logged in as you.</p>
-    <p><b>time on readium on profiles</b> — tap anyone's name and their profile now shows how many minutes they have spent on readium. it starts counting from today — past time can't be recovered.</p>
+    <p>text boxes are full-width with smaller text, so more of what you type fits. pinterest embeds boards and profiles, and profiles show time spent on readium from today on.</p>
 <h2>oct 27, 2026</h2>
-    <p><b>lifestyle app</b> — a new hub in all apps with six little everyday apps inside: a to-do list, a daily habit tracker, a water counter, a mood journal, a 25-minute focus timer, and a note to self. everything saves on your device.</p>
-    <p><b>pinterest app</b> — open pinterest to log in with your own account, or paste a board or profile link and it loads here with pinterest's own official widget. if a kindle browser blocks it, the "open on pinterest" button opens it there instead.</p>
-    <p><b>founder checkmark</b> — chickn and chicknofficial now show a blue verified checkmark next to their names everywhere: chat, profiles, leaderboards, dms, neighborhood, polls, and suggestions. it's a real free icon (octicons "verified", mit license), not a generated image.</p>
-    <p><b>gambling made super hard</b> — bets are capped at 10 xp, there's a 60-second pause between rounds, slots pairs pay nothing, dice pays 1x, and blackjack pays half even on a natural. xp already earned from gambling is untouched.</p>
-    <p><b>chat shows more messages</b> — the back and home buttons under the chat now share one compact row instead of two full-width rows, and the chat list now fills the screen, so more messages fit on screen at once. if you still only see a few, try settings &gt; small text.</p>
-    <p><b>clearer "username taken" message</b> — that message only ever comes from the "Create account" button, and it means the username already has an account. it now says so plainly and points you to "Log in" instead, so you don't get stuck in a loop trying to re-create your own account.</p>
-    <h2>oct 26, 2026</h2>
-    <p><b>flipbook send fixed</b> — sending a flipbook to chat used to ask which room with a popup that never shows on kindle, so nothing happened. now it shows tappable room buttons instead, so sending works everywhere.</p>
-    <p><b>critter release fixed + release to wild</b> — releasing a critter from your team now always keeps it in your collection (before, starters vanished for good since they were never in the collection). plus a new "release to wild" button on collection critters that removes one forever, team included, for when the collection gets too cluttered.</p>
-    <p><b>pictionary: mouse drawing, more rounds, faster = more points</b> — drawing with a mouse only painted one cell per click, now drag-painting works with a mouse just like touch. matches are now 8 rounds instead of 4, and guessing fast scores more (up to 100 for the guesser, 50 for the drawer) instead of flat points.</p>
-    <h2>oct 25, 2026</h2>
-    <p><b>critter catch: heal + team management</b> — new "heal all" button on the critter screen restores your whole team to full hp. every team member now has a "release" button (asks first, and the critter stays in your collection), and every collection critter has an "add to team" button, so you can swap your party around. also fixed: fainting from a failed trap or a failed run now switches to your next critter (or sends you home to recover) instead of leaving the battle stuck.</p>
-    <p><b>mod helper applications fixed</b> — the applications list in the mod dashboard was stuck on "loading..." forever because the rules didn't allow listing them. fixed the rules and the app: new applications now register in your own list too, and old ones get picked up the first time you open the dashboard.</p>
-    <p><b>dm dots that actually stick</b> — the red dot next to each unread dm used to only show for messages that arrived while you were already on the site. now every dm tracks what you've read, so dots show for messages that came in while you were away too, and clear when you open that dm.</p>
-    <p><b>event countdown moved to halloween</b> — the october event countdown now counts down to halloween at 12am instead of nov 8. doors and candy still run until nov 8.</p>
-    <h2>oct 24, 2026</h2>
-    <p><b>chess refresh</b> — clearer board with rank/file coordinates on the edges, better contrast squares, a gold highlight for the selected piece, a red ring for captures, and a real red check warning (it used to be grey and easy to miss). pieces also got a soft shadow so they stand out more. same game, just easier on the eyes.</p>
-    <p><b>life sim ribbons on the title screen</b> — the ribbons tab already showed your collected vs not-collected ribbons during a life, but now there's a ribbons button on the life sim title screen too, so you can check your collection before starting a new life.</p>
-    <p><b>notification tap fix</b> — custom "notify me when someone talks" popups used to do nothing when tapped (they called a function that didn't exist). now tapping one jumps straight into that room, like the DM, poll, and mention popups already did.</p>
-    <h2>oct 21, 2026</h2>
-    <p><b>cookie clicker upgrades x9</b> — mega finger (+10/click), diamond finger (+25/click), plasma finger (+60/click), cookie factory (+25/sec), cookie mine (+100/sec), cookie portal (+500/sec), lucky charm (golden cookies show up twice as often and pay double), and two recipes that double ALL your production: butter recipe and secret recipe. happy clicking!</p>
-    <h2>oct 18, 2026</h2>
-    <p><b>mod helpers (MH)</b> — new helper tier below mods! helpers can delete messages and mute rule-breakers for up to an hour. helper names show in <i>italics</i>.</p>
-    <p><b>apply to be a mod!</b> — new app where you can apply to become a mod helper. chickn reviews every application.</p>
-    <p><b>8 games removed</b> — mind reader, quiz zone, character creator, cube dash, recipe rush, slide puzzle, find the impostor, and one night at readium's are gone. 2048 stays!</p>
-    <p><b>pets gone for now</b> — the ghost and turkey leg pets are out of the store, and pet tags no longer show by anyone's name.</p>
-    <p><b>pictionary rebuilt for kindle</b> — the drawing board is now a tap-and-drag pixel grid (like flipbook) instead of a canvas, so drawing actually works on the kindle browser.</p>
-    <p><b>unread dm dot in chat</b> — the red dot for unread dms now shows right on the chat screen too, not just inside the messages app. also fixed: the very first message in a new dm now pops up a notification like the rest.</p>
-    <p><b>new games fixed</b> — the new games (2048, mind reader, quiz zone, character creator, cube dash, recipe rush, slide puzzle, find the impostor, one night at readium's) were opening to a blank screen. they work now.</p>
-    <p><b>sidebar moved</b> — the nav bar is off by default now (turn it on in settings), sits at the bottom of the screen instead of the side, and collapses with the ▲ nav button so it takes up less space.</p>
-    <p><b>9 new games</b> — impostor (find the impostor among the crew), mind reader (think of something, answer yes/no), 2048, quiz zone (personality quizzes), character creator (design a 16x16 character), cube dash, recipe rush (cooking game), slide puzzle, and five nights (survive the nights). all in the games tab!</p>
-    <p><b>solitaire upgrades</b> — winning now shows a big "you win! +10 xp", the game auto-completes when everything's face-up (counts as a win even if you didn't sort every card yourself), and starting a new game mid-game asks for confirmation first.</p>
-    <p><b>per-account game saves</b> — your cookie clicker, critter, life sim, alchemy, starfall and other saves are now tied to your account, so logging out and making a new account won't show someone else's progress. old saves carry over automatically.</p>
-    <p><b>life sim ribbons</b> — new ribbons tab shows every ribbon you've earned and the ones you haven't. also fixed money showing $NaN when continuing as your child.</p>
-    <p><b>chess glow-up</b> — warmer board colors and a cleaner frame.</p>
-    <p><b>notifications</b> — tapping a popup notification now takes you straight to what it's about.</p>
-    <p><b>sidebar</b> — new slim quick-nav bar with jumps to home, chat, DMs, games, apps, and settings. off by default, turn it on in settings.</p>
-    <p><b>kindle sites</b> — new section on the all-apps screen with links to other kindle-made spots.</p>
-    <p><b>limited-time pets</b> — ghost pet (until nov 8) and turkey leg (until nov 30) in the store for 500 xp each. when they're gone, they're gone!</p>
-    <h2>oct 17, 2026</h2>
-    <p><b>security fix</b> — mod and founder powers are now locked to chickn's exact account. before, anyone with "chickn" in their email or name could get mod powers, and impersonator accounts were abusing it. that's gone now.</p>
-    <p><b>username screening</b> — inappropriate usernames are now blocked at signup and show as "readerXXXX" everywhere instead of the dirty name. swept all existing usernames and banned the offenders.</p>
-    <p><b>stronger word filter</b> — the filter now catches way more: more slurs, more sexual terms, more insults, plus smarter leetspeak tricks (like 8 for b, 6 for g). polls are now filtered too, like everything else.</p>
-    <p><b>starfall</b> — a brand-new mini RPG! explore 3 areas, dodge enemy bullet patterns, recruit Pip and Bramble, and pick your ending: fight or spare? 9 enemies and 3 bosses.</p>
-    <p><b>critter pvp battles</b> — challenge other players from their profile! turn-based battles with your real team, winner gets 20 xp. challenges expire after 5 minutes.</p>
-    <p><b>critter catch update</b> — 24 critters now (stone, wind, and ice types are new!), with common/uncommon/rare rarities. starters evolve at level 8-10, and 5% of wilds are shiny! also harder: wilds can be stronger than you, bad matchups get resisted, traps are rarer, and wipes only revive at 25% hp. bug fixes too: caught critters now have the right stats for their level.</p>
-    <p><b>polls show who posted</b> — every poll now says "posted by [name]" so you don't have to type your name in the question anymore.</p>
-    <p><b>alchemy cloud backup</b> — your discovered elements are now backed up online, so they come back even if the kindle wipes its saved data.</p>
-    <p><b>cookie clicker upgrades</b> — spend cookies on finger upgrades (+cookies per click), auto bakers, and bakeries that earn while you play! watch for golden cookies. leaderboard now ranks by total cookies.</p>
-    <p><b>critter cloud save</b> — your critter team and collection are now backed up online and restored if the kindle wipes its data.</p>
-    <p><b>chess board fix</b> — the 8th square doesn't wrap anymore, the board fits properly now.</p>
-    <p><b>what did you miss</b> — when you sign in, a screen now shows what happened while you were away: mentions, new DM requests, new DMs, and new polls!</p>
-    <p><b>colorsoft mode</b> — new appearance option in settings! soft colors made for the kindle colorsoft screen.</p>
-    <p><b>request dm button</b> — profiles now have a "request dm" button that sends a DM request in one tap!</p>
-    <p><b>chat pfps fixed</b> — profile pictures show next to names in chat again for everyone (no more blanks!).</p>
-    <p><b>profile decorations</b> — my space is gone for now! the free decorations moved to your profile instead — pick up to 5 in your profile, they show under your bio.</p>
-    <p><b>delete polls</b> — chickn can now delete any poll (asks to confirm first), and polls show two in each row now.</p>
-    <p><b>games grid</b> — snake and cookie clicker tiles moved to the bottom of the games screen.</p>
-    <p><b>space decorations</b> — decorate your space! free borders and decorations in the space editor.</p>
-    <p><b>font size fixed</b> — the text size section in settings actually opens now. sorry about that!</p>
-    <p><b>fullscreen in settings</b> — fullscreen toggle is now in settings.</p>
-    <p><b>delete account</b> — new option in settings to delete your account forever (double confirm first).</p>
-    <p><b>polls back button</b> — back button at the top of polls, no more scrolling down.</p>
-    <p><b>games grid fix</b> — snake and cookie clicker tiles now sit side by side instead of stacking.</p>
-    <p><b>cookie clicker</b> — new game! tap the cookie as fast as you can! most clicks leaderboard! features your custom cookie art!</p>
-    <p><b>976 alchemy elements</b> — alchemy exploded from 60 to 976 elements! animals, food, fantasy, space, tech, and way more!</p>
-    <p><b>alchemy recipes fixed</b> — 29 recipes weren't working (like mud+fire). all fixed now!</p>
-    <p><b>alchemy redesign</b> — new mixing UI with two big boxes! tap elements to fill them, most recent at top, side menu so no scrolling!</p>
-    <p><b>poxel</b> — new pixel art studio app! draw on 8x8, 16x16, or 32x32, save to gallery, set as your pfp!</p>
-    <p><b>custom notifications</b> — tell the assistant bot "notify me when [username] talks" for custom popups! or "notify me when anyone talks"!</p>
-    <p><b>smarter bot</b> — the assistant remembers your name, knows about all new features, and has 10 jokes!</p>
-    <p><b>open polls</b> — anyone can post polls now! chickn can pin favorites to the top!</p>
-    <p><b>small text</b> — new font size option! shrink text to 80% to see more messages!</p>
-    <p><b>gamble boards side by side</b> — biggest winners and losers now display next to each other!</p>
-    <p><b>pfp fix</b> — profile pictures always show now, no more blanks!</p>
-    <h2>oct 16, 2026</h2>
-    <p><b>poll comments</b> — you can now comment under polls! tap "comments" on any poll.</p>
-    <p><b>most wins boards</b> — every game with wins (tic tac toe, connect four, chess, solitaire, critter catch, pictionary) now shows a "most wins" leaderboard under the game!</p>
-    <p><b>notifications fixed</b> — popups now appear wherever you are for new DM requests, new DM messages, mentions, and replies. tap one to jump right there!</p>
-    <p><b>play your luck fixed</b> — the game opens again (it was crashing on start).</p>
-    <p><b>october event leaderboard fixed</b> — the top candy collectors board loads again.</p>
-    <p><b>play your luck</b> — new game! bet your xp on coin flips, dice rolls, and slots. biggest losers + biggest winners boards track it all!</p>
-    <p><b>neighborhood comments fixed</b> — commenting on posts works again.</p>
-    <p><b>:3 reaction</b> — you can now react with :3 on chat messages!</p>
-    <p><b>assistant app</b> — public chatbot for everyone! ask about games, events, xp, or just chat. say 'joke' for a laugh!</p>
-    <p><b>XP reasons</b> — mods can add a reason when granting XP, and the user sees a popup explaining why they got it!</p>
-    <p><b>mention dot fixed</b> — the messages dot now goes away when you check your mentions.</p>
-    <p><b>DM send errors</b> — if a DM fails to send, you'll now see what went wrong instead of silence.</p>
-    <p><b>smarter assistant</b> — the chatbot now actually answers questions about games, events, xp, dms, and more!</p>
-    <h2>oct 15, 2026</h2>
-    <p><b>alchemy</b> — new crafting game! mix elements to discover 60+ items.</p>
-    <p><b>game title screens</b> — every game now has a title screen with description, settings, and start button.</p>
-    <p><b>popup notifications</b> — toast popups for important events.</p>
-    <p><b>solitaire fixed</b> — can now stack tableau cards by tapping them.</p>
-    <p><b>blank pfps fixed</b> — now show a default face instead of invisible.</p>
-    <p><b>pets removed</b> — all pets removed from store, bought pets cleaned up.</p>
-    <p><b>DM requests</b> — better error messages when sending requests.</p>
-    <p><b>bug check</b> — fixed fullscreen crash, poll dot, chess save/load, clock, logout button, dashboard feedback.</p>
-    <p><b>apps grid</b> — all-apps screen now shows apps in a 2-column grid.</p>
-    <p><b>apps grid fix</b> — the grid was wrapping into a single list on some browsers; buttons are now proper tiles in 2 columns, and the founder button stays hidden for non-founders.</p>
-    <h2>oct 14, 2026</h2>
-    <p><b>22-item update</b> — dark mode, polls app, critter catch, store redesign, solitaire, and more!</p>
-    <h2>oct 13, 2026</h2>
-    <p><b>Zaya's game of life</b> — new sandbox game! tap cells, press play, try the pulsar stamp.</p>
-    <p><b>DMs fixed</b> — accepting a DM request works for everyone now.</p>
-    <p><b>mod dashboard</b> — find-user search, and take away XP.</p>
-    <p><b>leaderboards fixed</b> — event + XP boards load again.</p>
-    <p><b>october event v2</b> — team logos by your name everywhere, exact candy per door.</p>
-    <p><b>october event is LIVE</b> — pick a team, knock on doors, win candy, climb the boards!</p>
-    <h2>oct 9, 2026</h2>
-    <p><b>store v2</b> — pixel pets, profile themes, XP boost, mystery box.</p>
-    <p><b>XP leaderboard</b> — today / week / month / all-time boards.</p>
-    <p><b>suggestions</b> — post ideas &amp; bug reports, upvote/downvote, comment.</p>
-    <p><b>mod dashboard</b> — reports queue, temp bans, moderator management.</p>
-    <p><b>life sim</b> — full bitlife-style game: school, jobs, love, crime, fame.</p>
+    <p>lifestyle and pinterest apps arrived, and chickn and chicknofficial got founder checkmarks. gambling got much harder, and chat shows more messages. the username taken message now says plainly that the name already has an account.</p>
+<h2>oct 26, 2026</h2>
+    <p>flipbook sending works with tappable room buttons, and critter release keeps critters in your collection or releases them to the wild. pictionary mouse drag-painting works, matches are 8 rounds, and fast guesses score more.</p>
+<h2>oct 25, 2026</h2>
+    <p>critter catch got heal all, release, add to team, and fainting switches to your next critter. mod helper applications load again, and dm unread dots stick for messages from while you were away. the october event countdown now points to halloween.</p>
+<h2>oct 24, 2026</h2>
+    <p>chess got a clearer board with coordinates, highlights, and a real check warning. life sim ribbons show on the title screen, and notification taps jump to the right room.</p>
+<h2>oct 21, 2026</h2>
+    <p>cookie clicker got nine upgrades, including golden cookies twice as often and recipes that double production.</p>
+<h2>oct 18, 2026</h2>
+    <p>mod helpers, apply to be a mod, pictionary rebuilt for kindle, notifications, a sidebar, kindle sites, and limited-time pets arrived. eight games and the old pets were removed, while 2048 stays. unread dm dots, new game blanks, per-account saves, life sim ribbons, solitaire wins, and chess colors also got fixed or polished.</p>
+<h2>oct 17, 2026</h2>
+    <p>mod and founder powers, username screening, and the word filter got much stronger. starfall, critter pvp, a bigger critter catch, cookie clicker, poxel, 976 alchemy elements, open polls, custom notifications, and a smarter assistant arrived. cloud backups, what did you miss, colorsoft mode, request dm, chat pfps, decorations, delete polls, font size, fullscreen, delete account, and other fixes also landed.</p>
+<h2>oct 16, 2026</h2>
+    <p>poll comments, most wins boards, play your luck, and the assistant app arrived. notifications, october event leaderboard, neighborhood comments, mention dots, and dm send errors got fixed. mods can add xp reasons, and :3 reactions are here.</p>
+<h2>oct 15, 2026</h2>
+    <p>alchemy, game title screens, popup notifications, and a two-column apps grid arrived. solitaire, blank pfps, pets, dm requests, fullscreen, poll dots, chess saves, clock, logout, and dashboard feedback got fixed.</p>
+<h2>oct 14, 2026</h2>
+    <p>a 22-item update brought dark mode, polls, critter catch, a store redesign, solitaire, and more.</p>
+<h2>oct 13, 2026</h2>
+    <p>the october event went live with teams, doors, candy, and boards, then got team logos and exact candy per door. game of life, dm accepting, mod dashboard find-user and xp removal, and leaderboards also landed.</p>
+<h2>oct 9, 2026</h2>
+    <p>store v2, xp leaderboards, suggestions, and a mod dashboard arrived. life sim lets you live a full life from school to old age.</p>
   </div>
   <button id="log-back-btn" class="secondary">back</button>
 </div>
@@ -5875,7 +5673,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = (typeof evtPhase === "function" && evtPhase() === "jan") ? "2027-01-02-a" : "2026-12-28-b";
+  var CHANGELOG_VERSION = "2027-01-02-b";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -14703,7 +14501,8 @@ function lhWbInit() {
     var input = document.getElementById("hood-input");
     var text = input.value.replace(/^\s+|\s+$/g, "");
     var msg = document.getElementById("hood-msg");
-    if (!text || !auth.currentUser) { return; }
+    var _hasArt = !!(window._b3HoodArt && window._b3HoodArt.length === 256); /* countdown186 */
+    if ((!text && !_hasArt) || !auth.currentUser) { if (!text && !_hasArt) { msg.textContent = "write something or attach a drawing first."; msg.style.color = "#990000"; } return; }
     var me = myUid();
     db.ref("bans/" + me).once("value", function (snap) {
       if (hoodBanActive(snap.val())) { msg.textContent = "you are banned."; msg.style.color = "#990000"; return; }
@@ -14723,7 +14522,7 @@ function lhWbInit() {
         }, function (err, committed) {
           if (!committed) { msg.textContent = "too soon — wait a bit."; msg.style.color = "#990000"; return; }
           var _hoodRec = { name: displayName(), uid: me, text: isMod ? text : censor(text), ts: now }; /* batch3-hood-art-post */
-          if (window._b3HoodArt && window._b3HoodArt.length === 256) { _hoodRec.art = window._b3HoodArt; window._b3HoodArt = null; var _ab = document.getElementById("hood-art-btn"); if (_ab) { _ab.textContent = "attach drawing"; } }
+          if (window._b3HoodArt && window._b3HoodArt.length === 256) { _hoodRec.art = window._b3HoodArt; } /* countdown186: clear only after success */
           db.ref("hoodPosts").push(
             _hoodRec,
             function (err) {
@@ -14733,7 +14532,7 @@ function lhWbInit() {
                 msg.style.color = "#990000";
                 return;
               }
-              input.value = "";
+              input.value = ""; window._b3HoodArt = null; var _ab2 = document.getElementById("hood-art-btn"); if (_ab2) { _ab2.textContent = "attach drawing"; } var _pv = document.getElementById("hood-art-preview"); if (_pv) { _pv.innerHTML = ""; _pv.className = "hidden"; }
               msg.textContent = "posted!";
               msg.style.color = "#115511";
               notifyFollowers(text);
@@ -16188,14 +15987,16 @@ function b3Invite() { /* invite-fix92 */
   // social drawings: attach poxel art to a neighborhood post
   var hoodInput = document.getElementById("hood-input");
   if (hoodInput && !document.getElementById("hood-art-btn")) {
-    var artBtn = b3Btn("attach drawing", "mini secondary", function () {
-      var gallery = (typeof getPoxelGallery === "function") ? getPoxelGallery() : [];
+    var artBtn = b3Btn("attach drawing", "mini secondary", function () { /* countdown186 */
+      var gallery = ((typeof getPoxelGallery === "function") ? getPoxelGallery() : []).filter(function (it) { return it && typeof it.data === "string" && (it.size === 8 || it.size === 16 || it.size === 32) && it.data.length === it.size * it.size; });
       if (!gallery.length) { flashNotice("make a drawing in poxel first, save it to the gallery!"); return; }
       var idx = window._b3ArtIdx || 0;
       var item = gallery[idx % gallery.length];
       window._b3ArtIdx = idx + 1;
-      window._b3HoodArt = (typeof poxelScaleTo16 === "function") ? poxelScaleTo16(item.data, item.size) : null;
-      artBtn.textContent = "drawing attached ✓ (tap for next)";
+      window._b3HoodArt = poxelScaleTo16(item.data, item.size);
+      artBtn.textContent = "drawing attached \u2713 (tap for next)";
+      var pv = document.getElementById("hood-art-preview");
+      if (pv) { pv.innerHTML = ""; pv.className = ""; pv.appendChild(pfpImg(window._b3HoodArt, 6)); var rm = b3Btn("remove drawing", "mini secondary", function () { window._b3HoodArt = null; pv.innerHTML = ""; pv.className = "hidden"; artBtn.textContent = "attach drawing"; }); pv.appendChild(document.createTextNode(" ")); pv.appendChild(rm); }
       flashNotice("drawing attached to your post!");
     });
     artBtn.id = "hood-art-btn";
