@@ -1226,9 +1226,9 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
 <div id="hood-screen" class="hidden">
   <h1>neighborhood</h1>
   <div><button id="hood-top-home-btn" class="mini secondary">home</button></div>
-  <p style="font-size:16px">one post every 10 minutes. be nice.</p>
+  <p style="font-size:16px">one post every 10 minutes. be nice. max 500 characters. <span id="hood-count">0 / 500</span></p>
   <div id="hood-art-preview" class="hidden" style="margin:6px 0"></div>
-  <textarea id="hood-input" maxlength="1000" placeholder="share something..." autocomplete="off" rows="2" style="resize:vertical"></textarea>
+  <textarea id="hood-input" maxlength="500" placeholder="share something..." autocomplete="off" rows="2" style="resize:vertical"></textarea>
   <button id="hood-post-btn">post</button>
   <div id="hood-msg"></div>
   <div style="margin-bottom:8px"><label for="hood-sort" style="font-size:15px">sort by: </label><select id="hood-sort"><option value="new">newest first</option><option value="old">oldest first</option><option value="comments">most comments</option></select><!-- batch3-hood-sort-ui --></div>
@@ -1521,6 +1521,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
     <img id="bio-bg-preview" alt="your bio background">
     <input id="bio-bg-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none">
     <button id="bio-bg-pick-btn" class="secondary">upload a picture</button>
+    <div id="bio-bg-saved" style="margin:6px 0"></div>
     <button id="bio-bg-remove-btn" class="secondary hidden">remove background</button>
     <p id="bio-bg-msg" style="font-size:15px"></p>
   </div>
@@ -1944,6 +1945,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
     <div class="doc-row"><select id="journal-entry-journal" class="doc-input" style="display:inline-block;width:48%"></select><span id="journal-moods"></span></div>
     <p class="doc-note" id="journal-entry-prompt"></p>
     <div class="doc-row"><button id="journal-photo-btn" class="doc-btn doc-btn2">add a photo</button><button id="journal-photo-remove" class="doc-btn doc-btn2 doc-hidden">remove photo</button></div>
+    <div id="journal-photo-saved" style="margin:6px 0"></div>
     <img id="journal-photo" alt="entry photo" style="display:none;max-width:100%;max-height:300px;border:2px solid #111;border-radius:10px;margin:0 0 10px">
     <input id="journal-photo-input" type="file" accept="image/*" class="doc-hidden">
     <input id="journal-title" class="doc-input" type="text" maxlength="120" placeholder="title (optional)">
@@ -2310,7 +2312,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 2, 2027</h2>
-    <p>small daily stars are scattered around home, apps, games, chat, profile, and store, and claimed stars stay hidden until tomorrow. home got a faster january banner with a black border, white sides and gold stars, equal gaps, a smaller leaderboard trophy, one clean messages box, and a red logo with only the goat and exclamation dot gold. docs autosave, dm deleting, create room at the top of rooms, copy and paste only in messages, rooms, and dms, remember me, black-and-white app icons, settings search, clearer pet shades, birthday format, tile names, find-user info, dashboard and readium+ checks, a simpler changelog, and 143 inactive rooms removed are also in. the gold stars beside the january banner are a little bigger with rounded edges now. attaching a drawing to a neighborhood post works again, with a preview, and you can post a drawing by itself, and the team icons except the tiger have a white outline so the animals show up better, and the online dot beside names is smaller and centered now, and your login streak shows up right away when the page loads, and the january banner box is stretched a little taller around its stars, and the loading logo is the color one now, and the gold dot on the home logo is plain gold again, and the january event box is now the same height as the other home boxes, and the message count is now a white number in a white circle instead of a white box, and the leaderboard trophy box at the top is smaller now, and pictionary drag drawing works on kindle now, so you can draw lines instead of tapping boxes, and if you quit a live game you can't rejoin it, and live games remove themselves after 5 minutes of inactivity or when the game ends, you can't join a game that's already started, and waiting for players pings everyone online and pops up in games, and you can return up to 10 stars a day now, and copy and paste works in docs, and the rooms box says join/create a room. find user in the mod dashboard has a search button now, and tapping a result opens their info once, and chickn Crossy Road and krillion have their new art and names, and docs have version history, undo and redo, public and private options, text style choices, and a three-dot menu by the doc name for editing the title, sharing, deleting, and starring, and you can find things in suggestions, the changelog, and docs, pin a doc to home, format doc text with bold, italics, strike, underline, bullets, hyphens, checkboxes, and highlight, comment on docs, add emojis and preloaded graphics, and share a doc with multiple people with a note. docs also got a save button, 6-digit doc codes, share suggestions, and view and edit choices, fishing got clearer buttons and 150 fish, every game leaderboard is in the main leaderboard too, typing @assistant in chat gets an assistant reply, and you can pin every app and game to home and the sidebar and customize the sidebar in settings, the home logo is black with a silver goat, and team stars are separated in the main leaderboard.</p><!-- countdown212-changelog --><!-- countdown211-changelog --><!-- countdown210-changelog --><!-- countdown209-changelog --><!-- countdown208-changelog --><!-- countdown207-changelog --><!-- countdown206-changelog --><!-- countdown205-changelog --><!-- countdown204-changelog --><!-- countdown203-changelog --><!-- countdown202-changelog --><!-- countdown201-changelog --><!-- countdown200-changelog --><!-- countdown199-changelog --><!-- countdown198-changelog --><!-- countdown197-changelog --><!-- countdown196-changelog --><!-- countdown195-changelog --><!-- countdown194-changelog --><!-- countdown193-changelog --><!-- countdown192-changelog --><!-- countdown191-changelog --><!-- countdown190-changelog --><!-- countdown189-changelog --><!-- countdown188-changelog --><!-- countdown187-changelog --><!-- countdown186-changelog --><!-- countdown185-changelog --><!-- countdown184-changelog -->
+    <p>small daily stars are scattered around home, apps, games, chat, profile, and store, and claimed stars stay hidden until tomorrow. home got a faster january banner with a black border, white sides and gold stars, equal gaps, a smaller leaderboard trophy, one clean messages box, and a red logo with only the goat and exclamation dot gold. docs autosave, dm deleting, create room at the top of rooms, copy and paste only in messages, rooms, and dms, remember me, black-and-white app icons, settings search, clearer pet shades, birthday format, tile names, find-user info, dashboard and readium+ checks, a simpler changelog, and 143 inactive rooms removed are also in. the gold stars beside the january banner are a little bigger with rounded edges now. attaching a drawing to a neighborhood post works again, with a preview, and you can post a drawing by itself, and the team icons except the tiger have a white outline so the animals show up better, and the online dot beside names is smaller and centered now, and your login streak shows up right away when the page loads, and the january banner box is stretched a little taller around its stars, and the loading logo is the color one now, and the gold dot on the home logo is plain gold again, and the january event box is now the same height as the other home boxes, and the message count is now a white number in a white circle instead of a white box, and the leaderboard trophy box at the top is smaller now, and pictionary drag drawing works on kindle now, so you can draw lines instead of tapping boxes, and if you quit a live game you can't rejoin it, and live games remove themselves after 5 minutes of inactivity or when the game ends, you can't join a game that's already started, and waiting for players pings everyone online and pops up in games, and you can return up to 10 stars a day now, and copy and paste works in docs, and the rooms box says join/create a room. find user in the mod dashboard has a search button now, and tapping a result opens their info once, and chickn Crossy Road and krillion have their new art and names, and docs have version history, undo and redo, public and private options, text style choices, and a three-dot menu by the doc name for editing the title, sharing, deleting, and starring, and you can find things in suggestions, the changelog, and docs, pin a doc to home, format doc text with bold, italics, strike, underline, bullets, hyphens, checkboxes, and highlight, comment on docs, add emojis and preloaded graphics, and share a doc with multiple people with a note. docs also got a save button, 6-digit doc codes, share suggestions, and view and edit choices, fishing got clearer buttons and 150 fish, every game leaderboard is in the main leaderboard too, typing @assistant in chat gets an assistant reply, and you can pin every app and game to home and the sidebar and customize the sidebar in settings, the home logo is black with a silver goat, and team stars are separated in the main leaderboard, neighborhood posts show the 500 character max with a counter, and pictures you uploaded in docs now show up under the upload buttons in blogs, journal, and bio background so you can pick them on kindle.</p><!-- countdown213-changelog --><!-- countdown212-changelog --><!-- countdown211-changelog --><!-- countdown210-changelog --><!-- countdown209-changelog --><!-- countdown208-changelog --><!-- countdown207-changelog --><!-- countdown206-changelog --><!-- countdown205-changelog --><!-- countdown204-changelog --><!-- countdown203-changelog --><!-- countdown202-changelog --><!-- countdown201-changelog --><!-- countdown200-changelog --><!-- countdown199-changelog --><!-- countdown198-changelog --><!-- countdown197-changelog --><!-- countdown196-changelog --><!-- countdown195-changelog --><!-- countdown194-changelog --><!-- countdown193-changelog --><!-- countdown192-changelog --><!-- countdown191-changelog --><!-- countdown190-changelog --><!-- countdown189-changelog --><!-- countdown188-changelog --><!-- countdown187-changelog --><!-- countdown186-changelog --><!-- countdown185-changelog --><!-- countdown184-changelog -->
 <h2>jan 1, 2027</h2>
     <p>the january event is live: find today's personal lantern code, sort into a team, solve the shadow puzzles, and return stars to light the village and rescue Li Na. chat can now send images, files, docs, stories, poems, and polls with viewers and image downloads, and pictionary fits 8 players with smooth drawing and hosting pings. journal, one in a krillion, bio backgrounds, copy and paste, december badges, event badges in find user, founder checkmarks for mango and lunavibe, an online-status switch, an xp reset with a safer ledger, the goat logo, a loading screen, and many fixes also arrived. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
 </div>
@@ -8514,6 +8516,50 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
     if (!auth.currentUser) { bioBgMsg("sign in first."); return; }
     document.getElementById("bio-bg-input").click();
   };
+  /* countdown213: saved uploads under the bio background button */
+  function bioBgSetFromUri(uri) {
+    var u = auth.currentUser;
+    if (!u) { bioBgMsg("sign in first."); return; }
+    bioBgMsg("shrinking picture...");
+    var fake = { type: "image/jpeg" };
+    var img = new Image();
+    img.onload = function () {
+      var cap = bioBgMaxFor(u.uid);
+      var dims = cap > BIO_BG_MAX ? [1280, 1024, 800, 640] : [800, 640, 512, 400];
+      for (var di = 0; di < dims.length; di++) {
+        var w = Math.min(dims[di], img.width), h = Math.round(w * 3 / 4);
+        if (h > img.height) { h = img.height; w = Math.round(h * 4 / 3); }
+        var sx = Math.max(0, Math.round((img.width - w) / 2));
+        var sy = Math.max(0, Math.round((img.height - h) / 2));
+        var cv = document.createElement("canvas");
+        cv.width = Math.max(1, w); cv.height = Math.max(1, h);
+        cv.getContext("2d").drawImage(img, sx, sy, w, h, 0, 0, cv.width, cv.height);
+        var qs = [0.82, 0.7, 0.55, 0.4];
+        for (var qi = 0; qi < qs.length; qi++) {
+          var out = cv.toDataURL("image/jpeg", qs[qi]);
+          var b64 = out.substring(out.indexOf(",") + 1);
+          if (Math.floor(b64.length * 3 / 4) <= cap) {
+            bioBgMsg("saving...");
+            db.ref("bioBackgrounds/" + u.uid).set({ data: out, at: Date.now() }, function (err) {
+              if (err) { bioBgMsg("could not save - try again."); return; }
+              bioBgCache[u.uid] = out;
+              bioBgShowSettings(out);
+              bioBgApply(document.getElementById("profile-screen"), out);
+              bioBgMsg("saved! it shows on your bio now.");
+            });
+            return;
+          }
+        }
+      }
+      bioBgMsg("could not shrink that picture on this device.");
+    };
+    img.onerror = function () { bioBgMsg("could not use that picture."); };
+    img.src = uri;
+  }
+  savedFilesPicker("bio-bg-saved", function (uri) { bioBgSetFromUri(uri); });
+  /* also (re)load when the bio background section opens, after sign-in */
+  var _bioSecBtn = document.getElementById("set-sec-biobg");
+  if (_bioSecBtn) { var _bioSecOld = _bioSecBtn.onclick; _bioSecBtn.onclick = function () { if (_bioSecOld) { _bioSecOld(); } savedFilesPicker("bio-bg-saved", function (uri) { bioBgSetFromUri(uri); }); }; }
   document.getElementById("bio-bg-input").onchange = function () {
     var file = this.files && this.files[0];
     this.value = "";
@@ -11783,6 +11829,26 @@ function lhWbInit() {
       jrRender();
     };
     jrEl("journal-photo-btn").onclick = function () { jrEl("journal-photo-input").click(); };
+    /* countdown213: saved uploads under journal add-a-photo */
+    if (typeof savedFilesPicker === "function") {
+      savedFilesPicker("journal-photo-saved", function (uri) {
+        var e = jrCurrent(); if (!e) { return; }
+        var img = new Image();
+        img.onload = function () {
+          var jrFounder = false; try { jrFounder = isFounderMaxUid(myUid()); } catch (e2) {}
+          var max = jrFounder ? 1600 : 800, w = img.width, h = img.height;
+          if (w > max || h > max) { var r = max / Math.max(w, h); w = Math.round(w * r); h = Math.round(h * r); }
+          var c = document.createElement("canvas"); c.width = w; c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          var out = c.toDataURL("image/jpeg", 0.72);
+          if (out.length > (jrFounder ? 1400000 : 200000)) { out = c.toDataURL("image/jpeg", 0.5); }
+          if (out.length > (jrFounder ? 1400000 : 200000)) { jrEl("journal-msg").textContent = "that photo is too big even shrunk - try a smaller one."; return; }
+          e.photo = out; e.updated = Date.now(); jrSave(); jrOpen(e.id);
+        };
+        img.onerror = function () { jrEl("journal-msg").textContent = "could not use that picture."; };
+        img.src = uri;
+      });
+    }
     jrEl("journal-photo-remove").onclick = function () {
       var e = jrCurrent(); if (!e) { return; }
       e.photo = ""; e.updated = Date.now(); jrSave(); jrOpen(e.id);
@@ -14014,6 +14080,64 @@ function lhWbInit() {
     reader.onerror = function () { flashNotice("could not read that file on this device."); };
     reader.readAsDataURL(file);
   }
+
+  /* countdown213: saved-uploads picker. Files uploaded to docs (on a
+     computer) appear under upload buttons automatically, so on Kindle
+     - which cannot upload files - you can still pick them. Reads the
+     same docFiles/docFileData nodes chat attachments already use.
+     onPick(dataUri, name, mime, size). */
+  function savedFilesPicker(boxId, onPick) {
+    var box = document.getElementById(boxId);
+    if (!box || box.getAttribute("data-saved213")) { return; }
+    if (!myUid()) { return; } /* retry after sign-in */
+    box.setAttribute("data-saved213", "1");
+    box.innerHTML = "";
+    var head = document.createElement("div");
+    head.style.fontSize = "15px";
+    head.textContent = "or pick from your uploaded files:";
+    box.appendChild(head);
+    var list = document.createElement("div");
+    list.textContent = "loading your files...";
+    box.appendChild(list);
+    var uid = myUid();
+    db.ref("docFiles/" + uid).once("value", function (snap) {
+      var files = snap.val() || {};
+      list.innerHTML = "";
+      var ids = Object.keys(files).filter(function (fid) {
+        var f = files[fid] || {};
+        return /^image\/(png|jpeg|gif|webp)$/.test(f.mime || "") ||
+               /\.(png|jpe?g|gif|webp)$/i.test(f.name || "");
+      });
+      if (!ids.length) {
+        list.textContent = "no uploaded pictures yet - upload one in docs on a computer and it will show up here.";
+        return;
+      }
+      ids.sort(function (a, b) { return (files[b].at || 0) - (files[a].at || 0); });
+      ids.forEach(function (fid) {
+        var f = files[fid];
+        var b = document.createElement("button");
+        b.className = "mini secondary";
+        b.textContent = attCleanName(f.name) + " (" + attKb(f.size) + ")";
+        b.onclick = function () {
+          b.textContent = "loading...";
+          db.ref("docFileData/" + uid + "/" + fid).once("value", function (ds) {
+            var data = ds.val();
+            b.textContent = attCleanName(f.name) + " (" + attKb(f.size) + ")";
+            if (!data || typeof data !== "string") {
+              flashNotice("that file's data is missing - try uploading it again in docs.");
+              return;
+            }
+            var mime = f.mime || "image/jpeg";
+            onPick("data:" + mime + ";base64," + data, f.name, mime, f.size);
+          }, function () {
+            b.textContent = attCleanName(f.name) + " (" + attKb(f.size) + ")";
+            flashNotice("could not load that file.");
+          });
+        };
+        list.appendChild(b);
+      });
+    }, function () { list.textContent = "could not load your uploaded files."; });
+  }
   function attDocsPicker() {
     var box = document.getElementById("att-docs-picker");
     if (!box) { return; }
@@ -14817,6 +14941,7 @@ function lhWbInit() {
     var msg = document.getElementById("hood-msg");
     var _hasArt = !!(window._b3HoodArt && window._b3HoodArt.length === 256); /* countdown186 */
     if ((!text && !_hasArt) || !auth.currentUser) { if (!text && !_hasArt) { msg.textContent = "write something or attach a drawing first."; msg.style.color = "#990000"; } return; }
+    if (text.length > 500) { msg.textContent = "posts max 500 characters - yours is " + text.length + "."; msg.style.color = "#990000"; return; } /* countdown213 */
     var me = myUid();
     db.ref("bans/" + me).once("value", function (snap) {
       if (hoodBanActive(snap.val())) { msg.textContent = "you are banned."; msg.style.color = "#990000"; return; }
@@ -14846,7 +14971,7 @@ function lhWbInit() {
                 msg.style.color = "#990000";
                 return;
               }
-              input.value = ""; window._b3HoodArt = null; var _ab2 = document.getElementById("hood-art-btn"); if (_ab2) { _ab2.textContent = "attach drawing"; } var _pv = document.getElementById("hood-art-preview"); if (_pv) { _pv.innerHTML = ""; _pv.className = "hidden"; }
+              input.value = ""; var _hc = document.getElementById("hood-count"); if (_hc) { _hc.textContent = "0 / 500"; } window._b3HoodArt = null; var _ab2 = document.getElementById("hood-art-btn"); if (_ab2) { _ab2.textContent = "attach drawing"; } var _pv = document.getElementById("hood-art-preview"); if (_pv) { _pv.innerHTML = ""; _pv.className = "hidden"; }
               msg.textContent = "posted!";
               msg.style.color = "#115511";
               notifyFollowers(text);
@@ -14858,6 +14983,11 @@ function lhWbInit() {
     });
   }
   document.getElementById("hood-post-btn").onclick = hoodPost;
+  /* countdown213: live character count for the 500-char post max */
+  document.getElementById("hood-input").oninput = function () {
+    var c = document.getElementById("hood-count");
+    if (c) { c.textContent = this.value.length + " / 500"; }
+  };
   document.getElementById("hood-sort").onchange = function () {
     hoodSort = this.value;
     try { localStorage.setItem("readium_hood_sort", hoodSort); } catch (e) {}
