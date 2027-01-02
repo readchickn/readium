@@ -142,9 +142,11 @@
   #home-screen > #jan-home-tile { padding: 0; }
   #home-screen > #jan-home-tile { background: #f8ccd8; }
   #jan-home-img {
-    /* banner art undistorted: full height, natural width, centered */
-    display: block; width: auto; height: 100%; margin: 0 auto;
+    /* banner art stretched to fit the whole button (Mia 2027-01-01) */
+    display: block; width: 100%; height: 100%; margin: 0;
+    object-fit: fill;
   }
+  .jan-deai-banner { display: block; width: 100%; height: auto; }
   #home-screen .jan-spot-host { clear: both; }
 </style>
 <style id="games-figma-style">
@@ -328,8 +330,8 @@
     float: none; display: block; clear: both;
     width: calc(100% - 8px); margin: 4px; box-sizing: border-box;
   }
-  /* january banner: full row, a little taller on pc, art undistorted
-     and centered on its pink fill */
+  /* january banner: full row, a little taller on pc, art stretched
+     to fit the whole button */
   body.pc-mode #home-screen > #jan-home-tile {
     float: none; clear: both; width: calc(100% - 8px); margin: 4px;
     height: 110px; min-height: 110px;
@@ -385,7 +387,7 @@
   <button id="messages-btn">messages<span id="home-msg-badge" class="notif-badge hidden"></span></button>
   
   <button id="countdown-tile" class="hidden" style="width:98%;min-height:96px;"><span style="font-size:22px;letter-spacing:3px;">&#9734; watch this space &#9734;</span><br><span id="countdown-tile-line" style="font-size:30px;font-weight:bold;"></span></button>
-  <button id="jan-home-tile" class="hidden" onclick="enterJan()" style="overflow:hidden;" aria-label="January Event"><img id="jan-home-img" alt="January Event" style="display:block;width:auto;height:100%;margin:0 auto;"></button>
+  <button id="jan-home-tile" class="hidden" onclick="enterJan()" style="overflow:hidden;" aria-label="January Event"><img id="jan-home-img" alt="January Event" style="display:block;width:100%;height:100%;margin:0;object-fit:fill;"></button>
   <button id="games-btn" class="secondary">games</button>
   <button id="hood-btn" class="secondary">neighborhood</button>
   <button id="home-apps-btn" class="secondary">see all apps</button>
@@ -2097,6 +2099,7 @@
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 1, 2027</h2>
+    <p><b>january banner stretch</b> - the january event banner on home now stretches to fill the whole button.</p>
     <p><b>send more in chat</b> - tap the + button in any room or dm to send a file, a doc, a story, a poem, or a poll. polls can be voted on right in chat. sending a doc in a dm shares it with that person; in a room only a title and short preview show.</p>
     <p><b>attachment tidy</b> - file names no longer show in chat, images are shorter and only appear when you tap show image, and messages with attachments can't be pinned.</p>
     <p><b>small fixes</b> - critter battle wins now say the xp you really got (and when the daily cap is hit), way more emoji show as pictures on kindle instead of boxes, and the mod dashboard got a cleanup.</p>
