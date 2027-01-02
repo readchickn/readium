@@ -1925,6 +1925,7 @@
 <button id="g-tile-outbreak" class="tile"><img loading="lazy" class="g-logo-img" src="split/outbreak.png" alt="outbreak"></button>
 <button id="g-tile-fishing" class="tile"><img loading="lazy" class="g-logo-img" src="split/img.png"></button>
 <!-- crossy-tile --><button id="g-tile-crossy" class="tile"><span class="row-name">crossy roads</span><span class="row-sub">hop, dodge, float</span></button>
+<!-- krillion-tile --><button id="g-tile-krillion" class="tile"><span class="row-name">one in a krillion</span><span class="row-sub">rarest answer wins</span></button>
 <button id="g-tile-wyr" class="tile"><img loading="lazy" class="g-logo-img" src="split/would-you-rather.jpg" alt="would you rather"></button>
   <h2>open games</h2>
   <div id="open-games"><p>loading...</p></div>
@@ -2146,6 +2147,31 @@
   <button id="crossy-back-btn" class="secondary">back to games</button>
 </div>
 <!-- /crossy-screen -->
+<!-- krillion-screen -->
+<div id="krillion-screen" class="hidden">
+  <h1>one in a krillion <button class="mini secondary game-help-btn" data-help="seven prompts, one answer each. the rarer your answer, the more points it earns - the obvious answer is plankton (10), a truly obscure one can be one in a krillion (100). answers are graded for fit and rarity when you finish. one daily dive a day, practice dives any time.">?</button></h1>
+  <p id="krillion-status" style="font-size:16px"></p>
+  <div id="krillion-play" class="hidden">
+    <p id="krillion-round" style="font-size:15px;margin:8px 0 2px 0"></p>
+    <p id="krillion-prompt" style="font-size:24px;font-weight:bold;margin:6px 0 12px 0"></p>
+    <input id="krillion-input" type="text" maxlength="60" autocomplete="off" placeholder="type the rarest answer you can" style="font-size:20px;padding:12px;width:100%;box-sizing:border-box">
+    <div style="margin:12px 0">
+      <button id="krillion-submit-btn" style="font-size:19px;padding:14px 22px">answer</button>
+      <button id="krillion-skip-btn" class="secondary" style="font-size:17px;padding:14px 18px">skip</button>
+    </div>
+    <p id="krillion-msg" style="font-size:16px;font-weight:bold"></p>
+    <div id="krillion-so-far"></div>
+  </div>
+  <div id="krillion-results" class="hidden"></div>
+  <div style="margin:12px 0">
+    <button id="krillion-daily-btn" style="font-size:18px;padding:14px 20px">today's dive</button>
+    <button id="krillion-practice-btn" class="secondary" style="font-size:18px;padding:14px 20px">practice dive</button>
+  </div>
+  <div id="scoreboard-krillion" style="margin-top:14px"></div>
+  <button id="krillion-back-btn" class="secondary">back to games</button>
+</div>
+<!-- /krillion-screen -->
+
 
 
 <!-- POLLS -->
@@ -2181,7 +2207,7 @@
     <p><b>XP reset + safer XP</b> - Everyone's XP starts fresh at 0, and XP changes are recorded in a ledger so balances, store buys, and tips can't be faked. Store items you own stay yours. XP logs are no longer in bios - your own log moved to settings.</p>
     <p><b>Founders + online status</b> - lunavibe is now a founder with the founder checkmark, and mango gets the founder checkmark too. Settings also has a "show me as online" switch if you don't want other people to see you online - founders can always see the full list, and you'll still get game invites.</p>
     <p><b>bio backgrounds</b> - upload a picture in settings to be the background of your bio.</p>
-    <p><b>copy + paste</b> - every text box has a small c button to copy, every typing area has a small p button to paste, and every chat message has a copy button. Copying inside Readium always works, even when the Kindle browser blocks the outside clipboard. The sign-in screen stays clean, with no c or p buttons.</p><!-- copy-paste150-changelog --><!-- countdown152-changelog --><p><b>dashboard + copy fix</b> - lunavibe can use every founder dashboard app, and the copy button works on every chat message, including other people's. Tap p in the chat box to paste it.</p><!-- countdown151-changelog --><p><b>december badges</b> - team snowman got the winner badge, and themagnifi got top elf.</p><!-- dec-badges148-changelog --><p><b>event badges in find user</b> - in the dashboard find user, tap a username to see their bio, and use event badges to give or remove top player and top team event badges.</p><!-- badge-picker149-changelog -->
+    <p><b>copy + paste</b> - every text box has a small c button to copy, every typing area has a small p button to paste, and every chat message has a copy button. Copying inside Readium always works, even when the Kindle browser blocks the outside clipboard. The sign-in screen stays clean, with no c or p buttons.</p><!-- copy-paste150-changelog --><!-- countdown152-changelog --><p><b>dashboard + copy fix</b> - lunavibe can use every founder dashboard app, and the copy button works on every chat message, including other people's. Tap p in the chat box to paste it.</p><!-- countdown151-changelog --><p><b>december badges</b> - team snowman got the winner badge, and themagnifi got top elf.</p><!-- dec-badges148-changelog --><p><b>event badges in find user</b> - in the dashboard find user, tap a username to see their bio, and use event badges to give or remove top player and top team event badges.</p><!-- badge-picker149-changelog --><p><b>one in a krillion</b> - new game in games: seven prompts, one answer each, and the rarer your answer the more points it earns. the obvious answer is plankton, the gem is one in a krillion. one daily dive a day, practice any time.</p><!-- krillion153-changelog -->
     <p><b>Home + fixes</b> - Home has the new goat logo and a loading screen, founders tap the pencil by the tagline to edit it, and PC mode and Kindle layout got tidied. Plus a round of suggestion fixes: names and profiles, sign-in button, dark mode, emoji pictures, critter XP labels, and a dashboard cleanup.</p>
 </div>
 <div id="log-countdown-entry" class="hidden">
@@ -4012,7 +4038,7 @@
     }, true);
   } catch (eTG) {}
   function showScreen(id) {
-    var screens = ["home-screen", "msgs-screen", "mentions-screen", "hood-screen", "suggest-screen", "store-screen", "board-screen", "create-screen", "join-screen", "dm-screen", "dash-screen", "profile-screen", "settings-screen", "pfp-screen", "chat-screen", "games-screen", "gamemenu-screen", "life-screen", "trail-screen", "ttt-screen", "c4-screen", "chess-screen", "pic-screen", "gol-screen", "sol-screen", "log-screen", "poll-screen", "apps-screen", "muse-screen", "mhapply-screen", "chatbot-screen", "critter-screen", "critter-pvp-screen", "alc-screen", "gamble-screen", "gametitle-screen", "event-screen", "feast-screen", "dec-screen", "jan-screen", "donate-screen", "poxel-screen", "lifehub-screen", "pinterest-screen", "docs-screen", "journal-screen", "ai-screen", "reddit-screen", "maps-screen", "wiki-screen", "cookie-screen", "flipbook-screen", "snake-screen", "starfall-screen", "2048-screen", "pet-screen", "pet-room-screen", "outbreak-screen", "fishing-screen", "wyr-screen", "countdown-screen", "poems-screen", "weather-screen", "news-screen", "crossy-screen"] /* batch3-show-screens */;
+    var screens = ["home-screen", "msgs-screen", "mentions-screen", "hood-screen", "suggest-screen", "store-screen", "board-screen", "create-screen", "join-screen", "dm-screen", "dash-screen", "profile-screen", "settings-screen", "pfp-screen", "chat-screen", "games-screen", "gamemenu-screen", "life-screen", "trail-screen", "ttt-screen", "c4-screen", "chess-screen", "pic-screen", "gol-screen", "sol-screen", "log-screen", "poll-screen", "apps-screen", "muse-screen", "mhapply-screen", "chatbot-screen", "critter-screen", "critter-pvp-screen", "alc-screen", "gamble-screen", "gametitle-screen", "event-screen", "feast-screen", "dec-screen", "jan-screen", "donate-screen", "poxel-screen", "lifehub-screen", "pinterest-screen", "docs-screen", "journal-screen", "ai-screen", "reddit-screen", "maps-screen", "wiki-screen", "cookie-screen", "flipbook-screen", "snake-screen", "starfall-screen", "2048-screen", "pet-screen", "pet-room-screen", "outbreak-screen", "fishing-screen", "wyr-screen", "countdown-screen", "poems-screen", "weather-screen", "news-screen", "crossy-screen", "krillion-screen"] /* batch3-show-screens */;
     for (var i = 0; i < screens.length; i++) {
       var el = document.getElementById(screens[i]);
       if (el) { var __fx = (screens[i] === "jan-screen" || screens[i] === "countdown-screen") ? "janfx-root" : ""; el.className = (screens[i] === id) ? __fx : (__fx ? __fx + " hidden" : "hidden"); }
@@ -4024,7 +4050,7 @@
     try {
       var wbGames = { "ttt-screen": "ttt", "c4-screen": "c4", "chess-screen": "chess", "sol-screen": "sol", "critter-screen": "critter", "pic-screen": "pic", "starfall-screen": "starfall" };
       if (wbGames[id]) { loadWinBoard(wbGames[id]); }
-      var sbGames = { "life-screen": "lifesim", "gol-screen": "gol", "2048-screen": "g2048", "wyr-screen": "wyr", "outbreak-screen": "outbreak", "trail-screen": "trail", "crossy-screen": "crossy" }; /* leaderboards79 */
+      var sbGames = { "life-screen": "lifesim", "gol-screen": "gol", "2048-screen": "g2048", "wyr-screen": "wyr", "outbreak-screen": "outbreak", "trail-screen": "trail", "crossy-screen": "crossy", "krillion-screen": "krillion" }; /* leaderboards79 */
       if (sbGames[id] && typeof loadScoreBoard === "function") { loadScoreBoard(sbGames[id]); }
     } catch (e3) {}
     __lastShowAt = Date.now();
@@ -4118,6 +4144,7 @@
     else if (h === "weather-screen") { enterWeather(); }
     else if (h === "news-screen") { enterNews(); }
     else if (h === "crossy-screen") { enterCrossy(); }
+    else if (h === "krillion-screen") { enterKrillion(); }
     else { goHome(); }
   }
   /* 12h/24h time for message stamps, follows the clock setting.
@@ -14726,6 +14753,11 @@ function lhWbInit() {
     showScreen("crossy-screen");
     loadSplit("games.js", function () { enterCrossy(); });
   }
+  /* krillion-stub: real code in split/games.js */
+  function enterKrillion() {
+    showScreen("krillion-screen");
+    loadSplit("games.js", function () { enterKrillion(); });
+  }
   function g48Move(dir) {
     loadSplit("games.js", function () { g48Move(dir); });
   }
@@ -14957,7 +14989,7 @@ function xpLabelForKey(key) {
   var k = String(key || "");
   if (k.indexOf("fishfirst-") === 0) { return "first " + k.slice(10) + " caught today"; }
   if (k.indexOf("mate1-") === 0) { return "solved a chess puzzle"; }
-  var labels = { msg: "sent a chat message", comment: "left a comment", hoodpost: "posted in the neighborhood", gamewin: "won a game", fishcatch: "caught a fish", lifesim: "finished a life in life sim", "lifesim-year": "grew up in life sim", trailwin: "finished the oregon trail", outbreakwin: "beat outbreak", outbreakfirst: "infected your first region in outbreak", outbreakall: "infected all 8 regions in outbreak", suggestpost: "posted a suggestion", feastgrat: "posted on the gratitude wall", crossy: "crossed far in crossy roads" };
+  var labels = { msg: "sent a chat message", comment: "left a comment", hoodpost: "posted in the neighborhood", gamewin: "won a game", fishcatch: "caught a fish", lifesim: "finished a life in life sim", "lifesim-year": "grew up in life sim", trailwin: "finished the oregon trail", outbreakwin: "beat outbreak", outbreakfirst: "infected your first region in outbreak", outbreakall: "infected all 8 regions in outbreak", suggestpost: "posted a suggestion", feastgrat: "posted on the gratitude wall", crossy: "crossed far in crossy roads", "krillion-daily": "finished the daily krillion dive" };
   return labels[k] || "earned xp";
 }
 function bumpXpDown(path, n) {
@@ -15907,6 +15939,7 @@ function b3Invite() { /* invite-fix92 */
 (function () {
   function on(id, fn) { var el = document.getElementById(id); if (el) { el.onclick = fn; } }
   on("g-tile-crossy", function () { enterCrossy(); });
+  on("g-tile-krillion", function () { enterKrillion(); });
   on("apps-poems-btn", enterPoems);
   on("apps-invite-btn", b3Invite);
   on("poem-back-btn", function () { showScreen("apps-screen"); });
@@ -16272,7 +16305,8 @@ var SCOREBOARD_DEFS = {
   wyr: { title: "would you rather", label: "most votes", unit: " votes", node: "gameWins", empty: "no votes yet \u2014 pick one!" },
   outbreak: { title: "outbreak", label: "most wins", unit: " wins", node: "gameWins", empty: "nobody has infected the world yet \u2014 be the first!" },
   trail: { title: "oregon trail", label: "most arrivals", unit: " arrivals", node: "gameWins", empty: "nobody has reached oregon city yet \u2014 be the first!" },
-  crossy: { title: "crossy roads", label: "best score", unit: " pts", node: "gameScores", empty: "no hops yet \u2014 be the first!" }
+  crossy: { title: "crossy roads", label: "best score", unit: " pts", node: "gameScores", empty: "no hops yet \u2014 be the first!" },
+  krillion: { title: "one in a krillion", label: "best dive", unit: " pts", node: "gameScores", empty: "no dives yet \u2014 be the first!" }
 };
 var __sbSent = {};
 function recordBoardBest(game, value) {
