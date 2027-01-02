@@ -47,6 +47,8 @@
   .att-card { border:2px solid #191a17; background:#f8f6ee; padding:8px 10px; margin:6px 0; max-width:420px; font-size:15px; }
   .att-card img.att-img { max-width:100%; max-height:320px; display:block; margin:4px 0; border:1px solid #191a17; cursor:pointer; }
   body.dark #att-bar, body.dark #att-docs-picker, body.dark .att-card { background:#1c1c1c; border-color:#888; color:#eee; }
+  /* attachments129: little + attach button, square + composer-aligned */
+  #chat-bar #att-btn { flex:0 0 40px; width:40px; min-width:40px; min-height:40px; padding:0; margin:0; font-size:22px; line-height:1; text-align:center; align-self:stretch; box-sizing:border-box; }
 </style>
 <script>
   /* apply saved appearance before body paint (loading flash fix) */
@@ -279,7 +281,7 @@
   #critter-pvp-screen #pvp-main>div{width:auto !important}
 </style>
 <style id="sugg-fixes-121">
-  .emoji-img { max-width: 1.25em; height: auto; }
+  .emoji-img { max-width: 1.25em; height: auto; vertical-align: -3px; } .emoji-sprite { max-width: none; background-repeat: no-repeat; overflow: hidden; }
   .msg, .msg-body { overflow: visible; line-height: 1.45; }
   body.dark #missed-card, body.dark #poem-reader, body.dark #board-popup-card,
   body.dark .popup-card, body.dark #profile-card { background:#161616 !important; color:#eeeeee !important; }
@@ -1823,7 +1825,7 @@
   <div id="msg-emoji-picker" class="emoji-picker hidden"></div>
   <div id="chat-bar">
     <button id="emoji-btn" class="secondary" title="add an emoji">:)</button>
-    <button id="att-btn" class="secondary" title="attach a file">attach</button>
+    <button id="att-btn" class="secondary" title="attach a file" aria-label="attach a file">+</button>
     <input id="att-input" type="file" accept=".txt,.md,.pdf,.png,.jpg,.jpeg,.gif,.webp" style="display:none">
     <input id="msg-input" type="text" maxlength="500" placeholder="Type a message... (use @name to mention)" autocomplete="off">
     <button id="send-btn">Send</button>
@@ -2092,7 +2094,8 @@
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 1, 2027</h2>
-    <p><b>file attachments</b> - tap attach in any room or dm to send an image or a small file (png, jpg, gif, txt, md, pdf). big images shrink on your device first. you can also attach a file you uploaded in docs, and big images now shrink when you upload them to docs too.</p>
+    <p><b>small fixes</b> - critter battle wins now say the xp you really got (and when the daily cap is hit), way more emoji show as pictures on kindle instead of boxes, and the mod dashboard got a cleanup.</p>
+    <p><b>file attachments</b> - tap the + button in any room or dm to send an image or a small file (png, jpg, gif, txt, md, pdf). big images shrink on your device first. you can also attach a file you uploaded in docs, and big images now shrink when you upload them to docs too.</p>
     <p><b>home tidy + puzzle check</b> - the sort button and rescue line left the home screen (both live in the january event now), and every january puzzle was checked so each one can be solved. puzzle answers also accept hyphens and a leading "the".</p>
     <p><b>pencil tagline + pc mode tidy</b> - founders now tap the little pencil next to the tagline to edit it, and pc mode got a pass so the new logo, january banner, sort button and messages line up properly on wide screens.</p>
     <p><b>loading screen</b> - readium now shows a simple loading screen with the new goat logo while it starts up, instead of flashing old layouts, logos and taglines first. your saved theme and text size apply right away too.</p>
@@ -3484,9 +3487,44 @@
     "\ud83d\ude4f": "1f64f",
     "\ud83d\udc4f": "1f44f",
   };
+  var EMOJI_SPRITE = {"1f170":[0,0],"1f171":[1,0],"1f17e":[2,0],"1f17f":[3,0],"1f18e":[4,0],"1f191":[5,0],"1f194":[6,0],"1f19a":[7,0],"1f201":[8,0],"1f202":[9,0],"1f22f":[10,0],"1f232":[11,0],"1f233":[12,0],"1f234":[13,0],"1f235":[14,0],"1f236":[15,0],"1f237":[16,0],"1f238":[17,0],"1f23a":[18,0],"1f250":[19,0],"1f251":[0,1],"1f300":[1,1],"1f30b":[2,1],"1f30d":[3,1],"1f30e":[4,1],"1f30f":[5,1],"1f310":[6,1],"1f32d":[7,1],"1f32e":[8,1],"1f32f":[9,1],"1f336":[10,1],"1f33d":[11,1],"1f345":[12,1],"1f346":[13,1],"1f347":[14,1],"1f348":[15,1],"1f349":[16,1],"1f34a":[17,1],"1f34b":[18,1],"1f34c":[19,1],"1f34e":[0,2],"1f34f":[1,2],"1f350":[2,2],"1f351":[3,2],"1f353":[4,2],"1f354":[5,2],"1f355":[6,2],"1f356":[7,2],"1f357":[8,2],"1f358":[9,2],"1f359":[10,2],"1f35a":[11,2],"1f35b":[12,2],"1f35c":[13,2],"1f35d":[14,2],"1f35e":[15,2],"1f35f":[16,2],"1f360":[17,2],"1f361":[18,2],"1f364":[19,2],"1f365":[0,3],"1f36a":[1,3],"1f36b":[2,3],"1f36c":[3,3],"1f36d":[4,3],"1f36e":[5,3],"1f36f":[6,3],"1f370":[7,3],"1f371":[8,3],"1f375":[9,3],"1f376":[10,3],"1f377":[11,3],"1f378":[12,3],"1f379":[13,3],"1f37a":[14,3],"1f37b":[15,3],"1f37c":[16,3],"1f37d":[17,3],"1f37e":[18,3],"1f382":[19,3],"1f3a6":[0,4],"1f3c3":[1,4],"1f3ca":[2,4],"1f3cb":[3,4],"1f3d4":[4,4],"1f3d5":[5,4],"1f3d6":[6,4],"1f3d7":[7,4],"1f3d8":[8,4],"1f3da":[9,4],"1f3dc":[10,4],"1f3dd":[11,4],"1f3de":[12,4],"1f3df":[13,4],"1f3e0":[14,4],"1f3e1":[15,4],"1f3e2":[16,4],"1f3e3":[17,4],"1f3e4":[18,4],"1f3e5":[19,4],"1f3e6":[0,5],"1f3e7":[1,5],"1f3e8":[2,5],"1f3e9":[3,5],"1f3ea":[4,5],"1f3ec":[5,5],"1f3ed":[6,5],"1f3fa":[7,5],"1f402":[8,5],"1f403":[9,5],"1f404":[10,5],"1f405":[11,5],"1f406":[12,5],"1f408":[13,5],"1f40a":[14,5],"1f40b":[15,5],"1f40c":[16,5],"1f40d":[17,5],"1f40e":[18,5],"1f40f":[19,5],"1f410":[0,6],"1f411":[1,6],"1f412":[2,6],"1f413":[3,6],"1f414":[4,6],"1f415":[5,6],"1f416":[6,6],"1f417":[7,6],"1f418":[8,6],"1f41b":[9,6],"1f41c":[10,6],"1f41d":[11,6],"1f41e":[12,6],"1f41f":[13,6],"1f420":[14,6],"1f421":[15,6],"1f423":[16,6],"1f424":[17,6],"1f425":[18,6],"1f426":[19,6],"1f427":[0,7],"1f428":[1,7],"1f429":[2,7],"1f42a":[3,7],"1f42b":[4,7],"1f42c":[5,7],"1f42d":[6,7],"1f42e":[7,7],"1f42f":[8,7],"1f430":[9,7],"1f431":[10,7],"1f433":[11,7],"1f434":[12,7],"1f435":[13,7],"1f436":[14,7],"1f437":[15,7],"1f438":[16,7],"1f439":[17,7],"1f43a":[18,7],"1f43b":[19,7],"1f43c":[0,8],"1f441":[1,8],"1f442":[2,8],"1f443":[3,8],"1f444":[4,8],"1f445":[5,8],"1f446":[6,8],"1f447":[7,8],"1f448":[8,8],"1f449":[9,8],"1f44a":[10,8],"1f44b":[11,8],"1f450":[12,8],"1f463":[13,8],"1f464":[14,8],"1f465":[15,8],"1f466":[16,8],"1f467":[17,8],"1f468":[18,8],"1f469":[19,8],"1f46a":[0,9],"1f46b":[1,9],"1f46c":[2,9],"1f46d":[3,9],"1f46f":[4,9],"1f471":[5,9],"1f474":[6,9],"1f475":[7,9],"1f476":[8,9],"1f479":[9,9],"1f47a":[10,9],"1f47b":[11,9],"1f47d":[12,9],"1f47e":[13,9],"1f47f":[14,9],"1f480":[15,9],"1f483":[16,9],"1f485":[17,9],"1f48b":[18,9],"1f48f":[19,9],"1f491":[0,10],"1f493":[1,10],"1f494":[2,10],"1f495":[3,10],"1f496":[4,10],"1f497":[5,10],"1f498":[6,10],"1f499":[7,10],"1f49a":[8,10],"1f49b":[9,10],"1f49c":[10,10],"1f49d":[11,10],"1f49e":[12,10],"1f49f":[13,10],"1f4a0":[14,10],"1f4a2":[15,10],"1f4a4":[16,10],"1f4a9":[17,10],"1f4aa":[18,10],"1f4ae":[19,10],"1f4af":[0,11],"1f4b9":[1,11],"1f4db":[2,11],"1f4f3":[3,11],"1f4f4":[4,11],"1f4f5":[5,11],"1f4f6":[6,11],"1f505":[7,11],"1f506":[8,11],"1f51e":[9,11],"1f520":[10,11],"1f521":[11,11],"1f522":[12,11],"1f523":[13,11],"1f524":[14,11],"1f52a":[15,11],"1f52f":[16,11],"1f530":[17,11],"1f531":[18,11],"1f549":[19,11],"1f54a":[0,12],"1f54e":[1,12],"1f577":[2,12],"1f57a":[3,12],"1f590":[4,12],"1f596":[5,12],"1f5a4":[6,12],"1f5e3":[7,12],"1f5fa":[8,12],"1f5fb":[9,12],"1f5fe":[10,12],"1f608":[11,12],"1f60a":[12,12],"1f60b":[13,12],"1f60c":[14,12],"1f610":[15,12],"1f611":[16,12],"1f613":[17,12],"1f614":[18,12],"1f615":[19,12],"1f616":[0,13],"1f617":[1,13],"1f618":[2,13],"1f619":[3,13],"1f61a":[4,13],"1f620":[5,13],"1f621":[6,13],"1f623":[7,13],"1f624":[8,13],"1f625":[9,13],"1f626":[10,13],"1f627":[11,13],"1f628":[12,13],"1f629":[13,13],"1f62a":[14,13],"1f62b":[15,13],"1f62c":[16,13],"1f62f":[17,13],"1f630":[18,13],"1f633":[19,13],"1f635":[0,14],"1f636":[1,14],"1f637":[2,14],"1f638":[3,14],"1f639":[4,14],"1f63b":[5,14],"1f63d":[6,14],"1f63e":[7,14],"1f63f":[8,14],"1f640":[9,14],"1f641":[10,14],"1f643":[11,14],"1f645":[12,14],"1f646":[13,14],"1f648":[14,14],"1f649":[15,14],"1f64a":[16,14],"1f64b":[17,14],"1f64c":[18,14],"1f64d":[19,14],"1f64e":[0,15],"1f6a3":[1,15],"1f6ab":[2,15],"1f6ad":[3,15],"1f6ae":[4,15],"1f6af":[5,15],"1f6b1":[6,15],"1f6b3":[7,15],"1f6b5":[8,15],"1f6b7":[9,15],"1f6b8":[10,15],"1f6b9":[11,15],"1f6ba":[12,15],"1f6bb":[13,15],"1f6bc":[14,15],"1f6be":[15,15],"1f6c0":[16,15],"1f6c2":[17,15],"1f6c3":[18,15],"1f6c4":[19,15],"1f6c5":[0,16],"1f6cc":[1,16],"1f6d0":[2,16],"1f6d1":[3,16],"1f90c":[4,16],"1f90d":[5,16],"1f90e":[6,16],"1f90f":[7,16],"1f911":[8,16],"1f912":[9,16],"1f913":[10,16],"1f915":[11,16],"1f916":[12,16],"1f917":[13,16],"1f918":[14,16],"1f919":[15,16],"1f91a":[16,16],"1f91b":[17,16],"1f91c":[18,16],"1f91d":[19,16],"1f91e":[0,17],"1f91f":[1,17],"1f920":[2,17],"1f921":[3,17],"1f922":[4,17],"1f924":[5,17],"1f925":[6,17],"1f926":[7,17],"1f927":[8,17],"1f928":[9,17],"1f92a":[10,17],"1f92b":[11,17],"1f92c":[12,17],"1f92d":[13,17],"1f92e":[14,17],"1f92f":[15,17],"1f932":[16,17],"1f933":[17,17],"1f937":[18,17],"1f938":[19,17],"1f93c":[0,18],"1f93d":[1,18],"1f93e":[2,18],"1f942":[3,18],"1f943":[4,18],"1f944":[5,18],"1f950":[6,18],"1f951":[7,18],"1f952":[8,18],"1f953":[9,18],"1f954":[10,18],"1f955":[11,18],"1f956":[12,18],"1f957":[13,18],"1f959":[14,18],"1f95b":[15,18],"1f95c":[16,18],"1f95e":[17,18],"1f95f":[18,18],"1f960":[19,18],"1f964":[0,19],"1f966":[1,19],"1f967":[2,19],"1f968":[3,19],"1f969":[4,19],"1f96a":[5,19],"1f96b":[6,19],"1f96c":[7,19],"1f971":[8,19],"1f974":[9,19],"1f978":[10,19],"1f97a":[11,19],"1f980":[12,19],"1f981":[13,19],"1f982":[14,19],"1f983":[15,19],"1f984":[16,19],"1f985":[17,19],"1f986":[18,19],"1f987":[19,19],"1f988":[0,20],"1f989":[1,20],"1f98a":[2,20],"1f98b":[3,20],"1f98c":[4,20],"1f98d":[5,20],"1f98e":[6,20],"1f990":[7,20],"1f991":[8,20],"1f993":[9,20],"1f995":[10,20],"1f996":[11,20],"1f997":[12,20],"1f999":[13,20],"1f99b":[14,20],"1f99c":[15,20],"1f99f":[16,20],"1f9a2":[17,20],"1f9a5":[18,20],"1f9ae":[19,20],"1f9b0":[0,21],"1f9b1":[1,21],"1f9b2":[2,21],"1f9b3":[3,21],"1f9b4":[4,21],"1f9b5":[5,21],"1f9b6":[6,21],"1f9b7":[7,21],"1f9c0":[8,21],"1f9c1":[9,21],"1f9c2":[10,21],"1f9c3":[11,21],"1f9c6":[12,21],"1f9cf":[13,21],"1f9d0":[14,21],"1f9d1":[15,21],"1f9d2":[16,21],"1f9d3":[17,21],"1f9d6":[18,21],"1f9d7":[19,21],"1f9d8":[0,22],"1f9e0":[1,22],"1f9e1":[2,22],"1f9ed":[3,22],"1f9f1":[4,22],"1fac2":[5,22],"203c":[6,22],"2049":[7,22],"2139":[8,22],"24c2":[9,22],"261d":[10,22],"2622":[11,22],"2623":[12,22],"2626":[13,22],"262a":[14,22],"262e":[15,22],"262f":[16,22],"2638":[17,22],"2648":[18,22],"2649":[19,22],"264a":[0,23],"264b":[1,23],"264c":[2,23],"264d":[3,23],"264e":[4,23],"264f":[5,23],"2650":[6,23],"2651":[7,23],"2652":[8,23],"2653":[9,23],"2668":[10,23],"267b":[11,23],"267f":[12,23],"269b":[13,23],"269c":[14,23],"26a0":[15,23],"26ce":[16,23],"26d4":[17,23],"26f0":[18,23],"2705":[19,23],"270a":[0,24],"270b":[1,24],"270c":[2,24],"270d":[3,24],"271d":[4,24],"2721":[5,24],"2733":[6,24],"2734":[7,24],"2747":[8,24],"274c":[9,24],"274e":[10,24],"2753":[11,24],"2754":[12,24],"2755":[13,24],"2757":[14,24],"2763":[15,24],"2b55":[16,24],"303d":[17,24],"3297":[18,24],"3299":[19,24]};
+  /* generic emoji: any single emoji / ZWJ sequence, skin tones and
+     variation selectors stripped for lookup; sprite art is Twemoji
+     (CC-BY 4.0) in split/emoji-sprite.png, 20 cols of 36px cells. */
+  var EMOJI_GENERIC_RE = /(?:\uD83C[\uDFFB-\uDFFF])|(?:[\u2600-\u27BF\u2B00-\u2BFF\u203C\u2049\u3030\u303D\u3297\u3299]|\uD83C[\uDC04-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDD00-\uDFFF]|\uD83E[\uDE00-\uDEFF])(?:\uFE0F|\uD83C[\uDFFB-\uDFFF])*(?:\u200D(?:[\u2600-\u27BF\u2B00-\u2BFF]|\uD83C[\uDC04-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDD00-\uDFFF])(?:\uFE0F|\uD83C[\uDFFB-\uDFFF])*)*/g;
+  function emojiCodeOf(ch) {
+    var clean = String(ch).replace(/\uFE0F/g, "").replace(/\uD83C[\uDFFB-\uDFFF]/g, "");
+    if (EMOJI_CHAR_CODE[clean]) { return EMOJI_CHAR_CODE[clean]; }
+    var parts = [], i = 0;
+    while (i < clean.length) {
+      var c = clean.charCodeAt(i);
+      if (c >= 0xD800 && c <= 0xDBFF && i + 1 < clean.length) {
+        parts.push(((c - 0xD800) * 0x400 + (clean.charCodeAt(i + 1) - 0xDC00) + 0x10000).toString(16));
+        i += 2;
+      } else { parts.push(c.toString(16)); i++; }
+    }
+    var code = parts.join("-");
+    if (EMOJI_SPRITE[code]) { return code; }
+    if (parts.length > 1 && EMOJI_SPRITE[parts[0]]) { return parts[0]; }
+    return null;
+  }
+  function emojiSpriteEl(code, size) {
+    var p = EMOJI_SPRITE[code];
+    var sp = document.createElement("span");
+    var sz = size || 18;
+    sp.className = "emoji-img emoji-sprite";
+    sp.style.display = "inline-block";
+    sp.style.width = sz + "px"; sp.style.height = sz + "px";
+    sp.style.backgroundImage = "url(split/emoji-sprite.png)";
+    sp.style.backgroundSize = (20 * sz) + "px auto";
+    sp.style.backgroundPosition = (-p[0] * sz) + "px " + (-p[1] * sz) + "px";
+    sp.style.verticalAlign = "-3px";
+    return sp;
+  }
   var EMOJI_RE = new RegExp("(?:" + Object.keys(EMOJI_CHAR_CODE).join("|") + ")\\uFE0F?", "g");
   function emojiImgEl(code, size) {
     var src = EMOJI_IMG[code];
+    if (!src && EMOJI_SPRITE[code]) { return emojiSpriteEl(code, size); }
     if (!src) { return document.createElement("span"); }
     var im = document.createElement("img");
     im.className = "emoji-img";
@@ -3504,21 +3542,20 @@
   /* append text to parent, swapping known emoji chars for picture <img>s */
   function appendEmojiText(parent, text) {
     var s = String(text);
-    EMOJI_RE.lastIndex = 0;
+    EMOJI_GENERIC_RE.lastIndex = 0;
     var last = 0, m;
-    while ((m = EMOJI_RE.exec(s))) {
+    while ((m = EMOJI_GENERIC_RE.exec(s))) {
+      var code = emojiCodeOf(m[0]);
+      if (!code) { continue; }
       if (m.index > last) { parent.appendChild(document.createTextNode(s.substring(last, m.index))); }
-      var ch = m[0].replace(/\uFE0F/g, "");
-      var code = EMOJI_CHAR_CODE[ch];
-      if (code) { parent.appendChild(emojiImgEl(code)); }
-      else { parent.appendChild(document.createTextNode(m[0])); }
+      parent.appendChild(emojiImgEl(code));
       last = m.index + m[0].length;
     }
     if (last < s.length) { parent.appendChild(document.createTextNode(s.substring(last))); }
   }
   /* november game tile: show the picture for an emoji face, keep the char as data */
   function setTileEmoji(btn, ch) {
-    var code = EMOJI_CHAR_CODE[String(ch).replace(/\uFE0F/g, "")];
+    var code = emojiCodeOf(ch);
     btn.textContent = "";
     if (code) { btn.appendChild(emojiImgEl(code, 34)); }
     else { btn.textContent = ch; }
@@ -6690,6 +6727,7 @@
     document.getElementById("dash-back-btn").className = "secondary hidden";
   }
   function openDashSection(id) {
+    if ((id === "dash-sec-musechat" || id === "dash-sec-musetasks") && !isMuseChatAllowed(myUid())) { return; }
     var secs = document.getElementsByClassName("dash-sec");
     for (var i = 0; i < secs.length; i++) { secs[i].className = "dash-sec hidden"; }
     var sec = document.getElementById(id);
@@ -6701,7 +6739,7 @@
   /* ---------- talk to muse (mod dashboard, chickn + mango only) ---------- */
   var MUSECHAT_MANGO_UID = "IJLskVO9xxZKBOtiF2cTzYtPiiP2"; // mango
   var MUSECHAT_MUSE_UID = "HOUOQSDBzPYgoElZJCudLebA6ZI2"; // muse (Muse's own account, so it can reply here)
-  function isMuseChatAllowed(uid) { return !!uid && (isFounderUid(uid) || uid === MUSECHAT_MANGO_UID); }
+  function isMuseChatAllowed(uid) { return !!uid && (uid === FOUNDER_UID || uid === FOUNDER_UID2); } /* dashboard cleanup: chickn + chicknofficial only */
   var museChatRef = null;
   var museChatLastFrom = null;
   var museTypingTimer = null;
@@ -21167,6 +21205,7 @@ function alcRenderRecipes() {
     if (b.status === "done") {
       if (!pvpRewarded[pvpBattleId]) {
         pvpRewarded[pvpBattleId] = 1;
+        pvpRewarded[pvpBattleId + ":xp"] = 0;
         if (b.winner === myUid()) {
           var _pvpXp = 20; /* critter95: cap alt-farming */
           try {
@@ -21176,13 +21215,17 @@ function alcRenderRecipes() {
               else { critterSave.pvpXpToday++; critterStore(); }
             }
           } catch (e) {}
+          pvpRewarded[pvpBattleId + ":xp"] = _pvpXp;
           if (_pvpXp) { try { changeXp(myUid(), _pvpXp, "won a critter battle"); } catch (e) {} }
           try { xpWinOnce("critter", true); } catch (e) {}
         }
       }
       var w = document.createElement("p");
       w.style.cssText = "font-size:18px;font-weight:bold;";
-      w.textContent = b.winner === myUid() ? "you win! +20 xp" : (b.winner ? foe.name + " wins!" : "battle over");
+      var _wonXp = pvpRewarded[pvpBattleId + ":xp"];
+      w.textContent = b.winner === myUid()
+        ? (_wonXp ? "you win! +" + _wonXp + " xp" : "you win! (daily critter xp cap reached - no xp this time)")
+        : (b.winner ? foe.name + " wins!" : "battle over");
       box.appendChild(w);
       var back = document.createElement("button");
       back.textContent = "back to critters";
@@ -22227,7 +22270,7 @@ function alcRenderRecipes() {
   renderPayShop();
 
   /* ---------- muse assistant (founder only) ---------- */
-  function updateMuseBtn() { document.getElementById("apps-muse-btn").classList.toggle("hidden", !isFounderUid(myUid())); }
+  function updateMuseBtn() { document.getElementById("apps-muse-btn").classList.toggle("hidden", !isMuseChatAllowed(myUid())); }
   document.getElementById("apps-muse-btn").onclick = function () { enterMuse(); };
   document.getElementById("muse-back-btn").onclick = function () { showScreen("apps-screen"); };
   document.getElementById("muse-send-btn").onclick = sendMuseCmd;
@@ -22235,6 +22278,7 @@ function alcRenderRecipes() {
     if (e.key === "Enter") { sendMuseCmd(); }
   };
   function enterMuse() {
+    if (!isMuseChatAllowed(myUid())) { return; }
     showScreen("muse-screen");
     loadMuseHistory();
   }
