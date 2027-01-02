@@ -461,10 +461,10 @@
   <div id="topbar">
     <span id="clock">--:--</span>
     <span id="top-right">
-      <button id="top-board-btn" class="mini secondary hidden" title="leaderboard"><img class="emoji-img" src="split/art-5c6fefd902.png" alt="leaderboard" style="width:18px;height:18px"></button><span id="user-chip" class="hidden"><span id="chip-pfp"></span><span id="chip-name"></span></span><button id="top-logout" class="mini secondary hidden">log out</button><button id="top-signin" class="mini secondary hidden">sign in</button>
+      <button id="top-board-btn" class="mini secondary hidden" title="leaderboard"><img class="emoji-img" src="split/art-5c6fefd902.png" alt="leaderboard" style="width:14px;height:14px"></button><span id="user-chip" class="hidden"><span id="chip-pfp"></span><span id="chip-name"></span></span><button id="top-logout" class="mini secondary hidden">log out</button><button id="top-signin" class="mini secondary hidden">sign in</button>
     </span>
   </div>
-  <img id="home-logo" src="logo-goat-lunar.png?v=169" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
+  <img id="home-logo" src="logo-goat-lunar.png?v=173" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
   <div class="logo-bar" style="display:none"></div>
   <div id="tagline-row"><button id="tagline-edit-btn" class="hidden" aria-label="edit tagline" title="edit tagline"><img src="edit-pencil.png" alt="edit tagline" draggable="false"></button><p class="subtext" id="home-tagline">welcome to readium! -chickn (the founder)</p></div>
   <script>try{var __ct=localStorage.getItem("readium_tagline");if(__ct){document.getElementById("home-tagline").textContent=__ct;}}catch(e){}</script>
@@ -2247,7 +2247,7 @@
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 2, 2027</h2>
-    <p><b>dashboard + apps cleanup</b> - the mod dashboard is tidier, fullscreen lives in settings only, readium+ apps double-check verified plus, settings has search, pet colors show as clearer shades on kindle, and docs warn before overwriting a collaborator. the critter catch tile spells critter right now. birthdays now show as month day, year. crossy roads and one in a krillion tiles show their names now. the january banner has big stars on each side, and hidden star spots say claim instead of dots. the january banner stars sit on clear boxes now. sign in has a remember me box that saves your username on this device. all app icons are black and white now so they match. claimed hidden stars stay hidden after a refresh now. the january banner stars have no boxes around them now. in find user, tapping a result shows their information. small daily stars are scattered around the site now - tap one to claim it, it hides for the day and pops back tomorrow. the home logo is lunar new year red now, with a gold goat. the january banner sides are white now, with gold stars.</p><!-- countdown170-changelog --><!-- countdown169-changelog --><!-- countdown168-changelog --><!-- countdown167-changelog --><!-- countdown166-changelog --><!-- countdown165-changelog --><!-- countdown164-changelog --><!-- countdown163-changelog --><!-- countdown155-changelog --><!-- countdown160-changelog --><!-- countdown156-changelog --><!-- countdown157-changelog -->
+    <p><b>dashboard + apps cleanup</b> - the mod dashboard is tidier, fullscreen lives in settings only, readium+ apps double-check verified plus, settings has search, pet colors show as clearer shades on kindle, and docs warn before overwriting a collaborator. the critter catch tile spells critter right now. birthdays now show as month day, year. crossy roads and one in a krillion tiles show their names now. the january banner has big stars on each side, and hidden star spots say claim instead of dots. the january banner stars sit on clear boxes now. sign in has a remember me box that saves your username on this device. all app icons are black and white now so they match. claimed hidden stars stay hidden after a refresh now. the january banner stars have no boxes around them now. in find user, tapping a result shows their information. small daily stars are scattered around the site now - tap one to claim it, it hides for the day and pops back tomorrow. the home logo is lunar new year red now, with a gold goat. the january banner sides are white now, with gold stars. docs autosave is safer now - no false conflict warnings, it warns before leaving with unsaved changes, and long docs show a character count. the leaderboard trophy on home is a bit smaller now. the whole goat on the home logo is gold now. deleting a message in dms no longer makes old messages pop back up.</p><!-- countdown174-changelog --><!-- countdown173-changelog --><!-- countdown172-changelog --><!-- countdown171-changelog --><!-- countdown170-changelog --><!-- countdown169-changelog --><!-- countdown168-changelog --><!-- countdown167-changelog --><!-- countdown166-changelog --><!-- countdown165-changelog --><!-- countdown164-changelog --><!-- countdown163-changelog --><!-- countdown155-changelog --><!-- countdown160-changelog --><!-- countdown156-changelog --><!-- countdown157-changelog -->
 <h2>jan 1, 2027</h2>
     <p><b>The stolen stars</b> - The January event is live! Find today's lantern code hidden somewhere on Readium to unlock the event, sort into a team, solve the shadow puzzles, and return stars to light the village and rescue Li Na. Codes are personal, so sharing yours will not work for anyone else. Puzzle help now shows the full morse, number, and alphabet charts, and the event page tells you which screen today's code is on with a button that takes you straight there. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
     <p><b>Send more in chat</b> - Tap the + button in any room or DM to send an image, a small file, a doc, a story, a poem, or a poll you can vote on right in chat. Docs and files open in a viewer, images only appear when you tap show image, and chat images can be downloaded or sent to your Kindle email from settings.</p>
@@ -5676,13 +5676,15 @@
   function openDocNotif(n) {
     if (!__splitLoaded["docs.js"]) { loadSplit("docs.js", function () { openDocNotif(n); }); return; }
     var uid = myUid(), code = n.docId || n.text || "";
-    if (!uid || !code) { enterDocs(); return; }
+    /* countdown171 docs-A item 11: a doc code is a push id, never a path */
+    if (!uid || !/^[-_A-Za-z0-9]{8,64}$/.test(String(code))) { enterDocs(); return; }
     db.ref("docs/" + code).once("value", function (snap) {
-      if (!snap.exists()) { enterDocs(); docMsg("that doc is gone or you are not an editor."); return; }
+      if (!snap.exists()) { showScreen("docs-screen"); docMsg("that doc is gone or you are not an editor."); return; }
       db.ref("userDocs/" + uid + "/" + code).set(true, function () {
-        enterDocs(); docOpen(code);
+        /* docOpen guards unsaved typing itself; enterDocs would reset it */
+        showScreen("docs-screen"); docOpen(code);
       });
-    }, function () { enterDocs(); docMsg("no access to that doc — ask the owner to add your username."); });
+    }, function () { showScreen("docs-screen"); docMsg("no access to that doc — ask the owner to add your username."); });
   }
   function enterMentions() {
     showScreen("mentions-screen");
@@ -12535,18 +12537,33 @@ function lhWbInit() {
       msgEls = {};
       messagesRef = db.ref(refPath);
       messagesQuery = messagesRef.limitToLast(50);
-      var _floorKey = null, _initialLoaded = false;
-      messagesQuery.once("value", function () { _initialLoaded = true; });
-      messagesQuery.on("child_added", function (s2) {
+      var _floorKey = null, _floorReady = false, _pendingAdded = [], _removedKeys = {};
+      var _handleAdded = function (s2) {
+        if (_removedKeys[s2.key]) { return; }
         if (!_floorKey) { _floorKey = s2.key; }
-        else if (_initialLoaded && s2.key < _floorKey) { return; }
+        else if (s2.key < _floorKey) { return; } /* countdown174: limitToLast backfill after a delete — older than the initial window, never show */
         var mv = s2.val() || {};
         try { renderMessage(s2.key, mv); } catch (e) { try { renderMessageFallback(s2.key, mv); } catch (e2) {} }
         if (isDmChat && mv.uid && mv.uid !== myUid() && mv.ts && mv.ts > dmOpenedAt) {
           markDmRead(refPath.split("/")[1]); markDmSeen(refPath.split("/")[1]);
         }
+      };
+      messagesQuery.once("value", function (snap) {
+        snap.forEach(function (c) { if (!_floorKey) { _floorKey = c.key; } });
+        _floorReady = true;
+        var _pendA = _pendingAdded; _pendingAdded = [];
+        _pendA.forEach(_handleAdded);
+      }, function () {
+        _floorReady = true;
+        var _pendB = _pendingAdded; _pendingAdded = [];
+        _pendB.forEach(_handleAdded);
+      });
+      messagesQuery.on("child_added", function (s2) {
+        if (!_floorReady) { _pendingAdded.push(s2); return; }
+        _handleAdded(s2);
       });
       messagesQuery.on("child_removed", function (s2) {
+        _removedKeys[s2.key] = true; /* countdown174 */
         var rec = msgEls[s2.key];
         if (rec && rec.wrap && rec.wrap.parentNode) {
           // keep the reading position steady when a message above the
@@ -26598,7 +26615,7 @@ function alcRenderRecipes() {
     var afterJan = now >= EVT_JAN_END;
     var img = document.getElementById("home-logo");
     if (img) {
-      var want = "logo-goat-lunar.png?v=169"; /* lunar recolor, goat gold 2027-01-02 */
+      var want = "logo-goat-lunar.png?v=173"; /* lunar recolor, goat gold 2027-01-02 */
       if ((img.getAttribute("src") || "") !== want) { img.src = want; }
     }
     var icons = [
