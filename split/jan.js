@@ -910,7 +910,8 @@
         var t = btns[i].textContent || "";
         if (t.indexOf("join a team") >= 0 || t.indexOf("sort me into a team") >= 0 || t.indexOf("my team") >= 0) {
           var span = btns[i].getElementsByTagName("span")[0] || btns[i];
-          span.textContent = team ? "my team \u2192" : "sort me into a team \u2605";
+          span.textContent = "sort me into a team \u2605";
+          btns[i].style.display = team ? "none" : "";
           btns[i].onclick = janSortNow;
           break;
         }
