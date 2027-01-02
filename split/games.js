@@ -4395,3 +4395,284 @@ function enterCrossy() {
   });
 })();
 /* /crossy */
+
+/* ----- one in a krillion (countdown153, clean-room) -----
+   Rare-answer trivia: 7 prompts, one typed answer each. Answers are
+   graded for fit + rarity in ONE call to the existing AI worker at the
+   end of the dive (worker is rate-limited per minute). If the worker
+   is unreachable or its reply cannot be parsed, an on-device bank of
+   common answers grades instead and the results say so honestly.
+   Own prompts and answer lists; no third-party game code or data. */
+var KRILLION_TIERS = [
+  { key: "plankton", label: "plankton", pts: 10 },
+  { key: "tooclever", label: "too clever", pts: 15 },
+  { key: "schooler", label: "schooler", pts: 30 },
+  { key: "rare", label: "rare", pts: 60 },
+  { key: "deepcut", label: "deep cut", pts: 85 },
+  { key: "krillion", label: "one in a krillion", pts: 100 }
+];
+/* bank: [prompt, plankton[], schooler[], rare[], deep[]] - local fallback
+   + calibration examples for the AI judge. */
+var KRILLION_BANK = [
+  ["name a bird", ["robin","eagle","penguin","owl","duck","chicken"], ["flamingo","peacock","ostrich","puffin","cardinal"], ["shoebill","kakapo","hoatzin","oilbird"], ["kagu","sunbittern","lyrebird"]],
+  ["name a fruit", ["apple","banana","orange","grape","strawberry"], ["mango","pineapple","kiwi","peach","pear"], ["rambutan","dragon fruit","passion fruit","fig"], ["miracle fruit","soursop","ackee"]],
+  ["name a color", ["red","blue","green","yellow","purple","pink"], ["turquoise","magenta","lavender","teal"], ["chartreuse","periwinkle","mauve"], ["glaucous","smaragdine","wenge"]],
+  ["name a dog breed", ["labrador","golden retriever","poodle","bulldog","beagle"], ["corgi","husky","dachshund","dalmatian"], ["basenji","saluki","borzoi"], ["azawakh","mudi","lundehund"]],
+  ["name a planet or moon", ["earth","mars","jupiter","saturn","the moon"], ["venus","mercury","neptune","uranus","europa"], ["titan","enceladus","triton","io"], ["mimas","hyperion","phoebe"]],
+  ["name a musical instrument", ["piano","guitar","violin","drums","flute"], ["trumpet","cello","harp","clarinet","banjo"], ["oboe","bassoon","theremin","kalimba"], ["serpent","ondes martenot","glass harmonica"]],
+  ["name a vegetable", ["carrot","potato","broccoli","corn","onion"], ["spinach","cauliflower","zucchini","eggplant"], ["artichoke","parsnip","kohlrabi","leek"], ["salsify","scorzonera","oca"]],
+  ["name a country", ["usa","canada","mexico","france","england","japan"], ["brazil","egypt","india","australia","spain"], ["bhutan","estonia","uruguay","nepal"], ["kiribati","nauru","tuvalu","comoros"]],
+  ["name a board game", ["monopoly","chess","checkers","clue","scrabble"], ["risk","catan","uno","sorry","life"], ["carcassonne","ticket to ride","pandemic"], ["agricola","brass birmingham","gloomhaven"]],
+  ["name a sea creature", ["shark","whale","dolphin","octopus","jellyfish"], ["seahorse","stingray","lobster","squid"], ["anglerfish","mantis shrimp","narwhal"], ["dumbo octopus","vampire squid","yeti crab"]],
+  ["name a flower", ["rose","tulip","daisy","sunflower","lily"], ["orchid","dahlia","peony","iris"], ["foxglove","hellebore","anemone"], ["corpse flower","ghost orchid","jade vine"]],
+  ["name a sport", ["soccer","basketball","football","baseball","tennis"], ["volleyball","hockey","golf","swimming"], ["fencing","rowing","archery","curling"], ["sepak takraw","bandy","kabbadi"]],
+  ["name a cheese", ["cheddar","mozzarella","parmesan","swiss","american"], ["brie","gouda","feta","provolone"], ["gruyere","manchego","halloumi"], ["casu marzu","epoisses","vacherin"]],
+  ["name a tree", ["oak","pine","maple","apple tree","palm"], ["birch","willow","cedar","redwood"], ["baobab","jacaranda","ginkgo"], ["dragon blood tree","quiver tree","monkey puzzle"]],
+  ["name a gemstone", ["diamond","ruby","emerald","sapphire","pearl"], ["amethyst","topaz","opal","garnet"], ["tourmaline","aquamarine","peridot"], ["painite","grandidierite","benitoite"]],
+  ["name a breakfast food", ["pancakes","eggs","bacon","cereal","toast"], ["waffles","oatmeal","bagel","omelette"], ["shakshuka","congee","miso soup"], ["ful medames","ackee and saltfish","haggis"]],
+  ["name a superhero", ["batman","superman","spiderman","iron man","hulk"], ["wonder woman","thor","flash","aquaman"], ["doctor strange","shazam","green lantern"], ["moon knight","squirrel girl","plastic man"]],
+  ["name a car brand", ["ford","toyota","honda","tesla","chevrolet"], ["bmw","audi","subaru","mazda"], ["porsche","ferrari","lamborghini"], ["koenigsegg","pagani","rimac"]],
+  ["name a kitchen tool", ["spoon","fork","knife","spatula","whisk"], ["ladle","tongs","peeler","grater"], ["mandoline","zester","mortar"], ["spurtle","chinois","melon baller"]],
+  ["name a dinosaur", ["t rex","triceratops","stegosaurus","velociraptor","brontosaurus"], ["spinosaurus","ankylosaurus","pterodactyl"], ["therizinosaurus","deinonychus","gallimimus"], ["microraptor","yi qi","concavenator"]],
+  ["name a language", ["english","spanish","french","german","chinese"], ["japanese","italian","portuguese","korean"], ["swahili","finnish","vietnamese","arabic"], ["basque","quechua","sami","ainu"]],
+  ["name a candy", ["skittles","m&ms","snickers","twix","gummy bears"], ["sour patch kids","twizzlers","nerds","jolly rancher"], ["turkish delight","marzipan","rock candy"], ["salmiakki","violet crumble","peanut brittle"]],
+  ["name a hat", ["baseball cap","cowboy hat","beanie","top hat","crown"], ["fedora","beret","sun hat","helmet"], ["bowler","deerstalker","fez"], ["tricorne","pork pie","homburg"]],
+  ["name a river", ["mississippi","nile","amazon","colorado","ohio"], ["danube","thames","yukon","columbia"], ["mekong","zambezi","ganges"], ["irrawaddy","lena","ob"]],
+  ["name a dance", ["ballet","hip hop","salsa","tango","waltz"], ["tap","jazz","breakdancing","swing"], ["flamenco","hula","capoeira"], ["kathakali","butoh","morris dance"]],
+  ["name a metal", ["iron","gold","silver","copper","aluminum"], ["tin","lead","zinc","nickel","titanium"], ["platinum","tungsten","chromium"], ["osmium","iridium","rhodium"]],
+  ["name a pizza topping", ["pepperoni","cheese","sausage","mushroom","onion"], ["pineapple","bacon","olive","pepper"], ["anchovy","artichoke","prosciutto"], ["fig","pear","squid ink"]],
+  ["name a constellation", ["orion","ursa major","cassiopeia","leo","gemini"], ["scorpius","taurus","pegasus","lyra"], ["cygnus","aquila","perseus"], ["antlia","caelum","pictor"]],
+  ["name a soup", ["tomato soup","chicken noodle","clam chowder","miso","ramen"], ["minestrone","lentil","potato leek","pho"], ["borscht","gumbo","tom yum"], ["avgolemono","sopa de lima","ribollita"]],
+  ["name a shoe type", ["sneakers","boots","sandals","heels","flip flops"], ["loafers","cleats","slippers","moccasins"], ["espadrilles","oxfords","brogues"], ["geta","poulaines","winklepickers"]],
+  ["name a weather word", ["rain","snow","sunny","cloudy","storm"], ["hail","fog","thunder","lightning","windy"], ["sleet","drizzle","monsoon"], ["graupel","virga","haboob"]],
+  ["name a job", ["teacher","doctor","firefighter","chef","farmer"], ["electrician","plumber","librarian","pilot"], ["cartographer","beekeeper","blacksmith"], ["falconer","cooper","farrier"]],
+  ["name a shape", ["circle","square","triangle","rectangle","star"], ["hexagon","pentagon","oval","diamond"], ["octagon","trapezoid","crescent"], ["dodecagon","enneagon","rhombus"]],
+  ["name a board game piece or card game", ["poker","uno","go fish","war","solitaire"], ["hearts","spades","rummy","blackjack"], ["cribbage","euchre","canasta"], ["piquet","bezique","skat"]],
+  ["name an island", ["hawaii","cuba","iceland","madagascar","sicily"], ["bali","jamaica","greenland","tasmania"], ["galapagos","faroe","azores"], ["socotra","svalbard","tristan da cunha"]]
+];
+var krillionState = null; /* {mode, prompts:[bankIdx], answers:[], at} */
+function krillionNorm(s) {
+  return String(s || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\b(the|a|an)\b/g, " ").replace(/\s+/g, " ").replace(/^ | $/g, "");
+}
+function krillionTier(key) {
+  for (var i = 0; i < KRILLION_TIERS.length; i++) {
+    if (KRILLION_TIERS[i].key === key) { return KRILLION_TIERS[i]; }
+  }
+  return KRILLION_TIERS[0];
+}
+function krillionLocalGrade(bankIdx, answer) {
+  var a = krillionNorm(answer), bank = KRILLION_BANK[bankIdx];
+  if (!a) { return { valid: false, tier: "plankton", why: "no answer" }; }
+  var lists = ["plankton", "schooler", "rare", "deepcut"];
+  for (var li = 0; li < lists.length; li++) {
+    var list = bank[li + 1] || [];
+    for (var i = 0; i < list.length; i++) {
+      if (krillionNorm(list[i]) === a) { return { valid: true, tier: lists[li], why: "graded on this device" }; }
+    }
+  }
+  /* unknown to the bank: a real-looking specific answer gets schooler,
+     never the top tiers - only the AI judge can award those. */
+  if (a.length >= 3 && a.split(" ").length <= 4) {
+    return { valid: true, tier: "schooler", why: "graded on this device (not in the answer bank)" };
+  }
+  return { valid: false, tier: "plankton", why: "too vague" };
+}
+function krillionSeededPick(seedStr, count) {
+  var h = 2166136261, i;
+  for (i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 16777619); }
+  var idx = [], pool = [];
+  for (i = 0; i < KRILLION_BANK.length; i++) { pool.push(i); }
+  while (idx.length < count && pool.length) {
+    h ^= h << 13; h ^= h >>> 17; h ^= h << 5; h >>>= 0;
+    idx.push(pool.splice(h % pool.length, 1)[0]);
+  }
+  return idx;
+}
+function krillionToday() {
+  var now = new Date(), y = now.getUTCFullYear();
+  function nthSunday(month, n) { var d = new Date(Date.UTC(y, month, 1)); return 1 + ((7 - d.getUTCDay()) % 7) + (n - 1) * 7; }
+  var dstStart = Date.UTC(y, 2, nthSunday(2, 2), 8), dstEnd = Date.UTC(y, 10, nthSunday(10, 1), 7);
+  var offset = (now.getTime() >= dstStart && now.getTime() < dstEnd) ? 5 : 6;
+  var c = new Date(now.getTime() - offset * 3600000);
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  return c.getUTCFullYear() + "-" + pad(c.getUTCMonth() + 1) + "-" + pad(c.getUTCDate());
+}
+function krillionLoad() {
+  try { return JSON.parse(lsGet("readium_krillion") || "null") || {}; } catch (e) { return {}; }
+}
+function krillionSave(o) { try { lsSet("readium_krillion", JSON.stringify(o)); } catch (e) {} }
+function krillionStatus() {
+  var save = krillionLoad(), today = krillionToday();
+  var bits = [];
+  if (save.best) { bits.push("best dive: " + save.best + " pts"); }
+  if (save.streak) { bits.push("daily streak: " + save.streak + (save.streak === 1 ? " day" : " days")); }
+  bits.push(save.dailyDate === today ? "today's dive is done - practice any time!" : "today's dive is ready!");
+  dcEl("krillion-status").textContent = bits.join(" - ");
+  dcEl("krillion-daily-btn").disabled = (save.dailyDate === today);
+}
+function enterKrillion() {
+  showScreen("krillion-screen");
+  if (!krillionState) {
+    dcEl("krillion-play").className = "hidden";
+    dcEl("krillion-results").className = "hidden";
+  }
+  krillionStatus();
+}
+function krillionStart(mode) {
+  var prompts = mode === "daily"
+    ? krillionSeededPick("krillion-" + krillionToday(), 7)
+    : krillionSeededPick("krillion-practice-" + Date.now() + "-" + Math.random(), 7);
+  krillionState = { mode: mode, prompts: prompts, answers: [], at: 0 };
+  dcEl("krillion-results").className = "hidden";
+  dcEl("krillion-play").className = "";
+  krillionRenderPrompt();
+}
+function krillionRenderPrompt() {
+  var st = krillionState;
+  dcEl("krillion-round").textContent = (st.mode === "daily" ? "daily dive" : "practice dive") +
+    " - prompt " + (st.at + 1) + " of 7";
+  dcEl("krillion-prompt").textContent = KRILLION_BANK[st.prompts[st.at]][0];
+  var inp = dcEl("krillion-input"); inp.value = "";
+  dcEl("krillion-msg").textContent = "rarer is better. one answer only!";
+  var so = dcEl("krillion-so-far"); so.innerHTML = "";
+  for (var i = 0; i < st.answers.length; i++) {
+    var p = document.createElement("p");
+    p.style.cssText = "font-size:15px;margin:2px 0;color:#555555";
+    p.textContent = (i + 1) + ". " + (st.answers[i] || "(skipped)");
+    so.appendChild(p);
+  }
+  try { inp.focus(); } catch (e) {}
+}
+function krillionAnswer(skip) {
+  var st = krillionState; if (!st) { return; }
+  var val = skip ? "" : dcEl("krillion-input").value.replace(/^\s+|\s+$/g, "").slice(0, 60);
+  if (!skip && !val) { dcEl("krillion-msg").textContent = "type an answer, or tap skip."; return; }
+  if (val && typeof censor === "function") { val = censor(val); }
+  var norm = krillionNorm(val);
+  for (var i = 0; i < st.answers.length; i++) {
+    if (norm && krillionNorm(st.answers[i]) === norm) {
+      dcEl("krillion-msg").textContent = "you already used that one - try another!"; return;
+    }
+  }
+  st.answers.push(val); st.at++;
+  if (st.at >= 7) { krillionGrade(); } else { krillionRenderPrompt(); }
+}
+function krillionAiGrade(st, done) {
+  /* one worker call for the whole dive. signed-in only, like the assistant. */
+  if (typeof myUid !== "function" || !myUid()) { done(null); return; }
+  var lines = [];
+  for (var i = 0; i < 7; i++) {
+    var bank = KRILLION_BANK[st.prompts[i]];
+    lines.push((i + 1) + ". prompt: " + bank[0] + " | answer: " + (st.answers[i] || "(skipped)") +
+      " | obvious examples: " + bank[1].slice(0, 3).join(", ") +
+      " | uncommon examples: " + bank[3].slice(0, 2).join(", "));
+  }
+  var prompt = "You are the judge for a rare-answer trivia game for teens. For each numbered prompt and answer, " +
+    "decide if the answer truly fits the prompt and is a real, specific thing (not made up, not several things at once, not just repeating the prompt). " +
+    "Grade rarity by how few people would think of it: plankton = the obvious answer almost everyone gives; " +
+    "tooclever = a joke or meme answer; schooler = a solid but known pick; rare = genuinely uncommon; " +
+    "deepcut = true obscurity most people have never heard of; krillion = a real gem almost nobody would find. " +
+    "Be strict: common answers are plankton even if correct, and only award deepcut or krillion to answers that are both real and truly obscure. " +
+    "Skipped or non-fitting answers are valid:false. Reply with ONLY a JSON array of 7 objects like " +
+    "[{\"valid\":true,\"tier\":\"rare\",\"why\":\"short reason\"}] using tiers plankton, tooclever, schooler, rare, deepcut, krillion. No other text.\n" +
+    lines.join("\n");
+  var xhr = new XMLHttpRequest();
+  var finished = false;
+  function finish(v) { if (!finished) { finished = true; done(v); } }
+  try { xhr.timeout = 30000; } catch (eT) {}
+  xhr.open("POST", "https://readium-ai.mshendrickson11.workers.dev/chat", true);
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState !== 4) { return; }
+    var reply = "";
+    try { reply = (JSON.parse(xhr.responseText || "{}") || {}).reply || ""; } catch (e) {}
+    if (xhr.status < 200 || xhr.status >= 300 || !reply) { finish(null); return; }
+    var m = reply.match(/\[[\s\S]*\]/);
+    if (!m) { finish(null); return; }
+    var arr = null;
+    try { arr = JSON.parse(m[0]); } catch (e2) {}
+    if (!arr || arr.length !== 7) { finish(null); return; }
+    var out = [];
+    for (var j = 0; j < 7; j++) {
+      var r = arr[j] || {};
+      out.push({ valid: !!r.valid, tier: krillionTier(String(r.tier || "")).key,
+        why: String(r.why || "").slice(0, 90) });
+    }
+    finish(out);
+  };
+  xhr.onerror = function () { finish(null); };
+  xhr.ontimeout = function () { finish(null); };
+  xhr.send(JSON.stringify({ messages: [{ role: "user", content: prompt }] }));
+}
+function krillionGrade() {
+  var st = krillionState;
+  dcEl("krillion-play").className = "hidden";
+  var box = dcEl("krillion-results");
+  box.className = ""; box.innerHTML = "<p style=\"font-size:18px;font-weight:bold\">grading your dive...</p>";
+  krillionAiGrade(st, function (aiGrades) {
+    var grades = aiGrades, gradedBy = "graded by the judge";
+    if (!grades) {
+      grades = [];
+      for (var i = 0; i < 7; i++) { grades.push(krillionLocalGrade(st.prompts[i], st.answers[i])); }
+      gradedBy = "the judge could not be reached, so these were graded on this device - top tiers need the judge";
+    }
+    krillionShowResults(st, grades, gradedBy);
+  });
+}
+function krillionShowResults(st, grades, gradedBy) {
+  var total = 0, rows = [], i;
+  for (i = 0; i < 7; i++) {
+    var gr = grades[i], tier = krillionTier(gr.tier);
+    var pts = (gr.valid && st.answers[i]) ? tier.pts : 0;
+    total += pts;
+    rows.push({ prompt: KRILLION_BANK[st.prompts[i]][0], answer: st.answers[i] || "(skipped)",
+      label: pts ? tier.label : "no points", pts: pts, why: gr.why || "" });
+  }
+  var save = krillionLoad(), today = krillionToday();
+  if (total > (save.best || 0)) { save.best = total; }
+  if (st.mode === "daily" && save.dailyDate !== today) {
+    var tp = today.split("-"), yesterday = new Date(Date.UTC(+tp[0], +tp[1] - 1, +tp[2]) - 86400000);
+    function pad(n) { return (n < 10 ? "0" : "") + n; }
+    var yStr = yesterday.getUTCFullYear() + "-" + pad(yesterday.getUTCMonth() + 1) + "-" + pad(yesterday.getUTCDate());
+    save.streak = (save.dailyDate === yStr || save.streakDate === yStr) ? (save.streak || 0) + 1 : 1;
+    save.dailyDate = today; save.dailyScore = total;
+    if (typeof grantXp === "function") {
+      grantXp(Math.max(1, Math.min(7, Math.floor(total / 100))), "krillion-daily", 86400000);
+    }
+  }
+  krillionSave(save);
+  try { if (typeof recordBoardBest === "function") { recordBoardBest("krillion", save.best || total); } } catch (eLB) {}
+  var box = dcEl("krillion-results"); box.innerHTML = "";
+  var head = document.createElement("p");
+  head.style.cssText = "font-size:22px;font-weight:bold;margin:10px 0 2px 0";
+  head.textContent = total + " pts - " + (total * 10) + " m deep";
+  box.appendChild(head);
+  var sub = document.createElement("p");
+  sub.style.cssText = "font-size:15px;margin:2px 0 10px 0";
+  sub.textContent = gradedBy + ". best dive: " + (save.best || total) + " pts.";
+  box.appendChild(sub);
+  for (i = 0; i < rows.length; i++) {
+    var p = document.createElement("p");
+    p.style.cssText = "font-size:17px;margin:6px 0;border:2px solid #191a17;padding:8px";
+    p.textContent = rows[i].prompt + " - \"" + rows[i].answer + "\" - " + rows[i].label +
+      " (" + rows[i].pts + " pts)" + (rows[i].why ? " - " + rows[i].why : "");
+    box.appendChild(p);
+  }
+  krillionState = null;
+  krillionStatus();
+}
+/* ----- krillion wiring ----- */
+(function () {
+  function on(id, fn) { var el = dcEl(id); if (el) { el.onclick = fn; } }
+  on("krillion-daily-btn", function () { krillionStart("daily"); });
+  on("krillion-practice-btn", function () { krillionStart("practice"); });
+  on("krillion-submit-btn", function () { krillionAnswer(false); });
+  on("krillion-skip-btn", function () { krillionAnswer(true); });
+  on("krillion-back-btn", function () { enterGames(); });
+  var inp = dcEl("krillion-input");
+  if (inp) { inp.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { krillionAnswer(false); e.preventDefault(); }
+  }); }
+})();
+/* /krillion */
