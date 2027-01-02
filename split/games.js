@@ -4396,7 +4396,7 @@ function enterCrossy() {
 })();
 /* /crossy */
 
-/* ----- one in a krillion (countdown153, clean-room) -----
+/* ----- one in a krillion (countdown154, clean-room) -----
    Rare-answer trivia: 7 prompts, one typed answer each. Answers are
    graded for fit + rarity in ONE call to the existing AI worker at the
    end of the dive (worker is rate-limited per minute). If the worker
@@ -4478,6 +4478,46 @@ function krillionLocalGrade(bankIdx, answer) {
   }
   return { valid: false, tier: "plankton", why: "too vague" };
 }
+function krillionRating(total) {
+  if (total >= 450) { return "one in a krillion"; }
+  if (total >= 351) { return "deep cut"; }
+  if (total >= 251) { return "rare"; }
+  if (total >= 151) { return "schooler"; }
+  return "plankton";
+}
+function krillionEditDist(a, b) {
+  var m = a.length, n = b.length, prev = [], cur = [], i, j;
+  for (j = 0; j <= n; j++) { prev[j] = j; }
+  for (i = 1; i <= m; i++) {
+    cur[0] = i;
+    for (j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    var t = prev; prev = cur; cur = t;
+  }
+  return prev[n];
+}
+function krillionAutocorrect(bankIdx, answer) {
+  var a = krillionNorm(answer), bank = KRILLION_BANK[bankIdx], best = null, bestD = 99;
+  if (a.length < 4) { return null; }
+  for (var li = 1; li <= 4; li++) {
+    var list = bank[li] || [];
+    for (var i = 0; i < list.length; i++) {
+      var cand = krillionNorm(list[i]);
+      if (cand === a) { return null; } /* exact: no correction */
+      var d = krillionEditDist(a, cand);
+      if (d < bestD) { bestD = d; best = list[i]; }
+    }
+  }
+  var allowed = a.length >= 8 ? 2 : 1;
+  return bestD <= allowed ? best : null;
+}
+function krillionRecognised(answer) {
+  var a = krillionNorm(answer);
+  if (a.length < 2) { return false; }
+  if (!/[aeiouy]/.test(a) && a.length > 3) { return false; } /* gibberish */
+  return true;
+}
 function krillionSeededPick(seedStr, count) {
   var h = 2166136261, i;
   for (i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -4492,8 +4532,8 @@ function krillionSeededPick(seedStr, count) {
 function krillionToday() {
   var now = new Date(), y = now.getUTCFullYear();
   function nthSunday(month, n) { var d = new Date(Date.UTC(y, month, 1)); return 1 + ((7 - d.getUTCDay()) % 7) + (n - 1) * 7; }
-  var dstStart = Date.UTC(y, 2, nthSunday(2, 2), 8), dstEnd = Date.UTC(y, 10, nthSunday(10, 1), 7);
-  var offset = (now.getTime() >= dstStart && now.getTime() < dstEnd) ? 5 : 6;
+  var dstStart = Date.UTC(y, 2, nthSunday(2, 2), 7), dstEnd = Date.UTC(y, 10, nthSunday(10, 1), 6);
+  var offset = (now.getTime() >= dstStart && now.getTime() < dstEnd) ? 4 : 5; /* midnight eastern */
   var c = new Date(now.getTime() - offset * 3600000);
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   return c.getUTCFullYear() + "-" + pad(c.getUTCMonth() + 1) + "-" + pad(c.getUTCDate());
@@ -4507,7 +4547,7 @@ function krillionStatus() {
   var bits = [];
   if (save.best) { bits.push("best dive: " + save.best + " pts"); }
   if (save.streak) { bits.push("daily streak: " + save.streak + (save.streak === 1 ? " day" : " days")); }
-  bits.push(save.dailyDate === today ? "today's dive is done - practice any time!" : "today's dive is ready!");
+  bits.push(save.dailyDate === today ? "today's dive is done - endless and archive dives any time! new dive at midnight eastern." : "today's dive is ready! new dive at midnight eastern.");
   dcEl("krillion-status").textContent = bits.join(" - ");
   dcEl("krillion-daily-btn").disabled = (save.dailyDate === today);
 }
@@ -4519,42 +4559,83 @@ function enterKrillion() {
   }
   krillionStatus();
 }
-function krillionStart(mode) {
-  var prompts = mode === "daily"
-    ? krillionSeededPick("krillion-" + krillionToday(), 7)
-    : krillionSeededPick("krillion-practice-" + Date.now() + "-" + Math.random(), 7);
-  krillionState = { mode: mode, prompts: prompts, answers: [], at: 0 };
+function krillionStart(mode, archiveDate) {
+  var prompts;
+  if (mode === "daily") { prompts = krillionSeededPick("krillion-" + krillionToday(), 7); }
+  else if (mode === "archive") { prompts = krillionSeededPick("krillion-" + archiveDate, 7); }
+  else { mode = "endless"; prompts = krillionSeededPick("krillion-endless-" + Date.now() + "-" + Math.random(), 7); }
+  krillionClearTimer();
+  krillionState = { mode: mode, archiveDate: archiveDate || "", prompts: prompts, answers: [], at: 0,
+    phase: "read", deadline: 0, timerId: null, pendingFix: null };
   dcEl("krillion-results").className = "hidden";
   dcEl("krillion-play").className = "";
   krillionRenderPrompt();
 }
+function krillionClearTimer() {
+  if (krillionState && krillionState.timerId) { clearInterval(krillionState.timerId); krillionState.timerId = null; }
+}
+function krillionTimerTick() {
+  var st = krillionState; if (!st) { return; }
+  var left = Math.ceil((st.deadline - Date.now()) / 1000);
+  if (left <= 0) {
+    if (st.phase === "read") {
+      st.phase = "answer"; st.deadline = Date.now() + 25000;
+      dcEl("krillion-input").disabled = false;
+      dcEl("krillion-msg").textContent = "rarer is better. one answer only!";
+      try { dcEl("krillion-input").focus(); } catch (e) {}
+      left = 25;
+    } else {
+      krillionAnswer(true); return; /* time up: a miss, 0 pts */
+    }
+  }
+  dcEl("krillion-timer").textContent = st.phase === "read"
+    ? "read the prompt... " + left : left + " seconds";
+}
 function krillionRenderPrompt() {
   var st = krillionState;
-  dcEl("krillion-round").textContent = (st.mode === "daily" ? "daily dive" : "practice dive") +
-    " - prompt " + (st.at + 1) + " of 7";
+  var modeLabel = st.mode === "daily" ? "daily dive" : st.mode === "archive" ? "archive dive " + st.archiveDate : "endless dive";
+  dcEl("krillion-round").textContent = modeLabel + " - prompt " + (st.at + 1) + " of 7";
   dcEl("krillion-prompt").textContent = KRILLION_BANK[st.prompts[st.at]][0];
-  var inp = dcEl("krillion-input"); inp.value = "";
-  dcEl("krillion-msg").textContent = "rarer is better. one answer only!";
+  var inp = dcEl("krillion-input"); inp.value = ""; inp.disabled = true;
+  st.pendingFix = null; st.phase = "read"; st.deadline = Date.now() + 3000;
+  dcEl("krillion-msg").textContent = "get ready...";
   var so = dcEl("krillion-so-far"); so.innerHTML = "";
   for (var i = 0; i < st.answers.length; i++) {
     var p = document.createElement("p");
     p.style.cssText = "font-size:15px;margin:2px 0;color:#555555";
-    p.textContent = (i + 1) + ". " + (st.answers[i] || "(skipped)");
+    var sink = "";
+    if (st.answers[i]) {
+      var lg = krillionLocalGrade(st.prompts[i], st.answers[i]);
+      sink = lg.why === "graded on this device" ? " - " + krillionTier(lg.tier).label + " (" + krillionTier(lg.tier).pts + " pts, -" + (krillionTier(lg.tier).pts * 10) + " m)" : " - the judge decides";
+    }
+    p.textContent = (i + 1) + ". " + (st.answers[i] || "(missed)") + sink;
     so.appendChild(p);
   }
-  try { inp.focus(); } catch (e) {}
+  krillionClearTimer();
+  st.timerId = setInterval(krillionTimerTick, 250);
+  krillionTimerTick();
 }
 function krillionAnswer(skip) {
   var st = krillionState; if (!st) { return; }
+  if (!skip && st.phase === "read") { return; }
   var val = skip ? "" : dcEl("krillion-input").value.replace(/^\s+|\s+$/g, "").slice(0, 60);
   if (!skip && !val) { dcEl("krillion-msg").textContent = "type an answer, or tap skip."; return; }
-  if (val && typeof censor === "function") { val = censor(val); }
-  var norm = krillionNorm(val);
-  for (var i = 0; i < st.answers.length; i++) {
-    if (norm && krillionNorm(st.answers[i]) === norm) {
-      dcEl("krillion-msg").textContent = "you already used that one - try another!"; return;
+  if (!skip && st.pendingFix && krillionNorm(val) === st.pendingFix.from) {
+    val = st.pendingFix.to; st.pendingFix = null;
+  } else if (!skip) {
+    if (!krillionRecognised(val)) {
+      dcEl("krillion-msg").textContent = "not recognised - try again, the clock is running!";
+      return;
+    }
+    var fix = krillionAutocorrect(st.prompts[st.at], val);
+    if (fix) {
+      st.pendingFix = { from: krillionNorm(val), to: fix };
+      dcEl("krillion-msg").textContent = "did you mean \"" + fix + "\"? tap answer again to use it, or edit it.";
+      return;
     }
   }
+  if (val && typeof censor === "function") { val = censor(val); }
+  krillionClearTimer();
   st.answers.push(val); st.at++;
   if (st.at >= 7) { krillionGrade(); } else { krillionRenderPrompt(); }
 }
@@ -4571,8 +4652,8 @@ function krillionAiGrade(st, done) {
   var prompt = "You are the judge for a rare-answer trivia game for teens. For each numbered prompt and answer, " +
     "decide if the answer truly fits the prompt and is a real, specific thing (not made up, not several things at once, not just repeating the prompt). " +
     "Grade rarity by how few people would think of it: plankton = the obvious answer almost everyone gives; " +
-    "tooclever = a joke or meme answer; schooler = a solid but known pick; rare = genuinely uncommon; " +
-    "deepcut = true obscurity most people have never heard of; krillion = a real gem almost nobody would find. " +
+    "tooclever = the go-to obscure pick that is not actually that obscure, the one everyone who tries to be clever lands on; schooler = a solid but known pick; rare = genuinely uncommon; " +
+    "deepcut = true obscurity most people have never heard of; krillion = the prompt's gem, picked for fun factor as much as rarity - the most satisfying obscure answer, not merely the most obscure one. " +
     "Be strict: common answers are plankton even if correct, and only award deepcut or krillion to answers that are both real and truly obscure. " +
     "Skipped or non-fitting answers are valid:false. Reply with ONLY a JSON array of 7 objects like " +
     "[{\"valid\":true,\"tier\":\"rare\",\"why\":\"short reason\"}] using tiers plankton, tooclever, schooler, rare, deepcut, krillion. No other text.\n" +
@@ -4627,10 +4708,10 @@ function krillionShowResults(st, grades, gradedBy) {
     var pts = (gr.valid && st.answers[i]) ? tier.pts : 0;
     total += pts;
     rows.push({ prompt: KRILLION_BANK[st.prompts[i]][0], answer: st.answers[i] || "(skipped)",
-      label: pts ? tier.label : "no points", pts: pts, why: gr.why || "" });
+      label: pts ? tier.label : "missed", pts: pts, why: gr.why || "" });
   }
   var save = krillionLoad(), today = krillionToday();
-  if (total > (save.best || 0)) { save.best = total; }
+  if (st.mode !== "archive" && total > (save.best || 0)) { save.best = total; }
   if (st.mode === "daily" && save.dailyDate !== today) {
     var tp = today.split("-"), yesterday = new Date(Date.UTC(+tp[0], +tp[1] - 1, +tp[2]) - 86400000);
     function pad(n) { return (n < 10 ? "0" : "") + n; }
@@ -4646,11 +4727,13 @@ function krillionShowResults(st, grades, gradedBy) {
   var box = dcEl("krillion-results"); box.innerHTML = "";
   var head = document.createElement("p");
   head.style.cssText = "font-size:22px;font-weight:bold;margin:10px 0 2px 0";
-  head.textContent = total + " pts - " + (total * 10) + " m deep";
+  head.textContent = total + " pts - " + (total * 10) + " m deep - " + krillionRating(total);
   box.appendChild(head);
   var sub = document.createElement("p");
   sub.style.cssText = "font-size:15px;margin:2px 0 10px 0";
-  sub.textContent = gradedBy + ". best dive: " + (save.best || total) + " pts.";
+  var depth = total * 10;
+  var landmark = depth >= 7000 ? "the trench floor!" : depth >= 1000 ? "past the midnight zone" : depth >= 200 ? "past where most sunlight stops" : "still in the sunlit shallows";
+  sub.textContent = gradedBy + ". " + landmark + " best dive: " + (save.best || total) + " pts of 700.";
   box.appendChild(sub);
   for (i = 0; i < rows.length; i++) {
     var p = document.createElement("p");
@@ -4666,10 +4749,15 @@ function krillionShowResults(st, grades, gradedBy) {
 (function () {
   function on(id, fn) { var el = dcEl(id); if (el) { el.onclick = fn; } }
   on("krillion-daily-btn", function () { krillionStart("daily"); });
-  on("krillion-practice-btn", function () { krillionStart("practice"); });
+  on("krillion-practice-btn", function () { krillionStart("endless"); });
+  on("krillion-archive-btn", function () {
+    var d = dcEl("krillion-archive-date").value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d || "")) { dcEl("krillion-status").textContent = "pick a date for the archive dive first."; return; }
+    krillionStart("archive", d);
+  });
   on("krillion-submit-btn", function () { krillionAnswer(false); });
   on("krillion-skip-btn", function () { krillionAnswer(true); });
-  on("krillion-back-btn", function () { enterGames(); });
+  on("krillion-back-btn", function () { krillionClearTimer(); krillionState = null; enterGames(); });
   var inp = dcEl("krillion-input");
   if (inp) { inp.addEventListener("keydown", function (e) {
     if (e.key === "Enter") { krillionAnswer(false); e.preventDefault(); }
