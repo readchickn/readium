@@ -361,6 +361,26 @@
   }
   body.pc-mode #tagline-row { margin: 4px 0 8px 0; }
 </style>
+<style id="biobg144">
+  /* bio background (countdown144): uploaded image behind the bio card /
+     own profile, text sits on solid readable panels (e-ink friendly) */
+  #profile-card.has-bio-bg, #profile-screen.has-bio-bg {
+    background-size: cover !important; background-position: center center !important;
+    background-repeat: no-repeat !important; }
+  #profile-card.has-bio-bg > h2, #profile-card.has-bio-bg > p,
+  #profile-card.has-bio-bg > div, #profile-screen.has-bio-bg > h1,
+  #profile-screen.has-bio-bg > h2, #profile-screen.has-bio-bg > p,
+  #profile-screen.has-bio-bg > label, #profile-screen.has-bio-bg > div {
+    background: rgba(255,255,255,0.92); border-radius: 8px;
+    padding: 4px 8px; }
+  body.dark #profile-card.has-bio-bg > h2, body.dark #profile-card.has-bio-bg > p,
+  body.dark #profile-card.has-bio-bg > div, body.dark #profile-screen.has-bio-bg > h1,
+  body.dark #profile-screen.has-bio-bg > h2, body.dark #profile-screen.has-bio-bg > p,
+  body.dark #profile-screen.has-bio-bg > label, body.dark #profile-screen.has-bio-bg > div {
+    background: rgba(10,10,10,0.88); }
+  #bio-bg-preview { max-width: 100%; max-height: 180px; display: none;
+    border: 2px solid #191a17; border-radius: 8px; margin: 6px 0; }
+</style>
 </head>
 <body>
 <div id="boot-screen"><img src="logo-goat.png" alt="Readium!"><p>loading readium...</p></div>
@@ -947,7 +967,7 @@
           <h2 class="janfx-redeem-h">got a code?</h2>
           <p class="janfx-body-text">Codes are hidden all over Readium, and each hiding spot shows
           <b>your own</b> code &mdash; sharing yours will not help anyone
-          else. Max 10 stars a day.</p>
+          else. Max 11 stars a day.</p>
           <p id="jan-weekly-clue" class="janfx-body-text hidden"></p>
           <div class="janfx-form"><div class="janfx-form-row">
             <div class="janfx-form-input"><input id="jan-code-input" class="janfx-input" type="text" placeholder="your code" autocomplete="off"></div>
@@ -1389,6 +1409,15 @@
     <button id="set-online-toggle" class="secondary set-row"><span>online list</span><span class="set-val" id="set-online-toggle-val">off</span></button>
     <p style="font-size:16px">turn this off and other people won't see you in the online list or as "online now" on your profile. founders can always see the full list. you'll still get game invites when someone hosts.</p>
     <button id="set-show-online-toggle" class="secondary set-row"><span>show me as online</span><span class="set-val" id="set-show-online-toggle-val">on</span></button>
+  </div>
+  <button id="set-sec-biobg" class="secondary section-head">bio background +</button>
+  <div id="set-body-biobg" class="hidden section-body">
+    <p style="font-size:16px">Upload a picture to be the background of your bio. Everyone who opens your profile sees it. It gets shrunk on your device first - up to 200kb saved.</p>
+    <img id="bio-bg-preview" alt="your bio background">
+    <input id="bio-bg-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none">
+    <button id="bio-bg-pick-btn" class="secondary">upload a picture</button>
+    <button id="bio-bg-remove-btn" class="secondary hidden">remove background</button>
+    <p id="bio-bg-msg" style="font-size:15px"></p>
   </div>
   <button id="set-sec-sb" class="secondary section-head">sidebar +</button>
   <div id="set-body-sb" class="hidden section-body">
@@ -2151,6 +2180,7 @@
     <p><b>Pictionary with friends</b> - Pictionary now fits up to 8 players with smooth drag drawing, a pen, eraser, brush sizes, and undo. The drawer rotates each round and the first correct guess scores. Hosting any online game now pings everyone online - tap the ping to join.</p>
     <p><b>XP reset + safer XP</b> - Everyone's XP starts fresh at 0, and XP changes are recorded in a ledger so balances, store buys, and tips can't be faked. Store items you own stay yours. XP logs are no longer in bios - your own log moved to settings.</p>
     <p><b>Founders + online status</b> - lunavibe is now a founder with the founder checkmark, and mango gets the founder checkmark too. Settings also has a "show me as online" switch if you don't want other people to see you online - founders can always see the full list, and you'll still get game invites.</p>
+    <p><b>bio backgrounds</b> - upload a picture in settings to be the background of your bio.</p>
     <p><b>Home + fixes</b> - Home has the new goat logo and a loading screen, founders tap the pencil by the tagline to edit it, and PC mode and Kindle layout got tidied. Plus a round of suggestion fixes: names and profiles, sign-in button, dark mode, emoji pictures, critter XP labels, and a dashboard cleanup.</p>
 </div>
 <div id="log-countdown-entry" class="hidden">
@@ -4977,6 +5007,7 @@
   document.getElementById("set-sec-text").onclick = function () { setSectionToggle("text", "text size"); };
   document.getElementById("set-sec-appear").onclick = function () { setSectionToggle("appear", "appearance"); };
   document.getElementById("set-sec-online").onclick = function () { setSectionToggle("online", "online list"); };
+  document.getElementById("set-sec-biobg").onclick = function () { setSectionToggle("biobg", "bio background"); bioBgLoadSettings(); };
   document.getElementById("set-sec-sb").onclick = function () { setSectionToggle("sb", "sidebar"); };
   document.getElementById("set-sec-pins").onclick = function () { setSectionToggle("pins", "pin apps"); renderPinList(); };
   document.getElementById("set-sec-enter").onclick = function () { setSectionToggle("enter", "send on enter"); };
@@ -8084,6 +8115,144 @@
     });
   };
 
+
+  /* ---------- bio background (countdown144) ----------
+     Uploaded in settings, stored in bioBackgrounds/<uid> {data,at}
+     (separate node so the users list stays light). data is a jpeg
+     data uri, center-cropped + shrunk on device: 200kb saved for
+     everyone, 2mb for founder-max (chickn/chicknofficial). Shown
+     behind the bio popup card and your own profile screen, with
+     text on solid panels so it stays readable on e-ink. */
+  var BIO_BG_MAX = 204800, BIO_BG_FOUNDER_MAX = 2097152;
+  function bioBgMaxFor(uid) { return isFounderMaxUid(uid) ? BIO_BG_FOUNDER_MAX : BIO_BG_MAX; }
+  function bioBgValid(uid, v) {
+    if (!v || typeof v.data !== "string") { return null; }
+    var m = /^data:image\/jpeg;base64,([A-Za-z0-9+\/=]+)$/.exec(v.data);
+    if (!m) { return null; }
+    if (Math.floor(m[1].length * 3 / 4) > bioBgMaxFor(uid)) { return null; }
+    return v.data;
+  }
+  function bioBgApply(el, dataUri) {
+    if (!el) { return; }
+    if (dataUri) {
+      el.style.setProperty("background-image", 'url("' + dataUri + '")', "important");
+      if (el.className.indexOf("has-bio-bg") === -1) { el.className = (el.className + " has-bio-bg").replace(/^\s+/, ""); }
+    } else {
+      el.style.removeProperty("background-image");
+      el.className = el.className.replace(/\s*has-bio-bg/g, "");
+    }
+  }
+  var bioBgCache = {};
+  function bioBgFetch(uid, cb) {
+    if (!uid) { cb(null); return; }
+    if (bioBgCache.hasOwnProperty(uid)) { cb(bioBgCache[uid]); return; }
+    db.ref("bioBackgrounds/" + uid).once("value", function (snap) {
+      var uri = bioBgValid(uid, snap.val());
+      bioBgCache[uid] = uri;
+      cb(uri);
+    }, function () { cb(null); });
+  }
+  function bioBgMsg(t) {
+    var m = document.getElementById("bio-bg-msg");
+    if (m) { m.textContent = t || ""; }
+  }
+  function bioBgShowSettings(uri) {
+    var img = document.getElementById("bio-bg-preview");
+    var rm = document.getElementById("bio-bg-remove-btn");
+    var pick = document.getElementById("bio-bg-pick-btn");
+    if (img) {
+      if (uri) { img.src = uri; img.style.display = "block"; }
+      else { img.removeAttribute("src"); img.style.display = "none"; }
+    }
+    if (rm) { rm.className = uri ? "secondary" : "secondary hidden"; }
+    if (pick) { pick.textContent = uri ? "change picture" : "upload a picture"; }
+  }
+  function bioBgLoadSettings() {
+    var u = auth.currentUser;
+    if (!u) { bioBgMsg("sign in first."); return; }
+    bioBgMsg("loading...");
+    bioBgFetch(u.uid, function (uri) {
+      bioBgShowSettings(uri);
+      bioBgMsg(uri ? "this is your bio background." : "no bio background yet.");
+    });
+  }
+  /* center-crop to 4:3 and shrink until it fits the cap; cb(uri|null) */
+  function bioBgShrink(file, cap, cb) {
+    var url = null;
+    try { url = URL.createObjectURL(file); } catch (e) {}
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var dims = cap > BIO_BG_MAX ? [1280, 1024, 800, 640] : [800, 640, 512, 400];
+        for (var di = 0; di < dims.length; di++) {
+          var w = Math.min(dims[di], img.width), h = Math.round(w * 3 / 4);
+          if (h > img.height) { h = img.height; w = Math.round(h * 4 / 3); }
+          var sx = Math.max(0, Math.round((img.width - w) / 2));
+          var sy = Math.max(0, Math.round((img.height - h) / 2));
+          var cv = document.createElement("canvas");
+          cv.width = Math.max(1, w); cv.height = Math.max(1, h);
+          cv.getContext("2d").drawImage(img, sx, sy, w, h, 0, 0, cv.width, cv.height);
+          var qs = [0.82, 0.7, 0.55, 0.4];
+          for (var qi = 0; qi < qs.length; qi++) {
+            var uri = cv.toDataURL("image/jpeg", qs[qi]);
+            var b64 = uri.substring(uri.indexOf(",") + 1);
+            if (Math.floor(b64.length * 3 / 4) <= cap) {
+              if (url) { try { URL.revokeObjectURL(url); } catch (e2) {} }
+              cb(uri); return;
+            }
+          }
+        }
+      } catch (e3) {}
+      if (url) { try { URL.revokeObjectURL(url); } catch (e4) {} }
+      cb(null);
+    };
+    img.onerror = function () { cb(null); };
+    if (url) { img.src = url; }
+    else {
+      var r = new FileReader();
+      r.onload = function () { img.src = String(r.result || ""); };
+      r.onerror = function () { cb(null); };
+      r.readAsDataURL(file);
+    }
+  }
+  document.getElementById("bio-bg-pick-btn").onclick = function () {
+    if (!auth.currentUser) { bioBgMsg("sign in first."); return; }
+    document.getElementById("bio-bg-input").click();
+  };
+  document.getElementById("bio-bg-input").onchange = function () {
+    var file = this.files && this.files[0];
+    this.value = "";
+    var u = auth.currentUser;
+    if (!file || !u) { return; }
+    if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type || "")) {
+      bioBgMsg("pick a png, jpg, gif or webp picture."); return;
+    }
+    bioBgMsg("shrinking picture...");
+    bioBgShrink(file, bioBgMaxFor(u.uid), function (uri) {
+      if (!uri) { bioBgMsg("could not shrink that picture on this device."); return; }
+      bioBgMsg("saving...");
+      db.ref("bioBackgrounds/" + u.uid).set({ data: uri, at: Date.now() }, function (err) {
+        if (err) { bioBgMsg("could not save - try again."); return; }
+        bioBgCache[u.uid] = uri;
+        bioBgShowSettings(uri);
+        bioBgApply(document.getElementById("profile-screen"), uri);
+        bioBgMsg("saved! it shows on your bio now.");
+      });
+    });
+  };
+  document.getElementById("bio-bg-remove-btn").onclick = function () {
+    var u = auth.currentUser;
+    if (!u) { return; }
+    bioBgMsg("removing...");
+    db.ref("bioBackgrounds/" + u.uid).remove(function (err) {
+      if (err) { bioBgMsg("could not remove - try again."); return; }
+      bioBgCache[u.uid] = null;
+      bioBgShowSettings(null);
+      bioBgApply(document.getElementById("profile-screen"), null);
+      bioBgMsg("background removed.");
+    });
+  };
+
   /* ---------- profiles ---------- */
   function enterProfile() {
     var u = auth.currentUser;
@@ -8098,6 +8267,7 @@
       var __mn = document.getElementById("my-name"); __mn.textContent = rec.name || displayName(); appendNameBadges(__mn, u.uid, rec.name);
       document.getElementById("my-joined").textContent = fmtDate(rec.joinedAt);
       document.getElementById("bio-input").value = rec.bio || "";
+      bioBgFetch(u.uid, function (uri) { bioBgApply(document.getElementById("profile-screen"), uri); }); /* biobg144 */
       document.getElementById("birthday-input").value = rec.birthday || "";
       document.getElementById("profile-ok").textContent = "";
       db.ref("userSpaces/" + u.uid + "/decor").once("value", function (dsnap) {
@@ -11493,6 +11663,12 @@ function lhWbInit() {
     }
     var pcard = document.getElementById("profile-card");
     pcard.className = "";
+    bioBgApply(pcard, null); /* biobg144: never show the last person's bg */
+    (function (bgUid) {
+      bioBgFetch(bgUid, function (uri) {
+        if (ppUid === bgUid && uri) { bioBgApply(document.getElementById("profile-card"), uri); }
+      });
+    })(uid);
     var ptd = themeDefFor(rec.theme);
     if (ptd) { pcard.className = ptd.cls; }
     document.getElementById("pp-bio").textContent = censor(rec.bio || "no bio yet"); /* batch3-profile-bio-censor */
@@ -15741,6 +15917,7 @@ function b3Invite() { /* invite-fix92 */
       if (!ppUid) { return; }
       if (typeof canModerate === "function" && !canModerate()) { flashNotice("mods only."); return; }
       askConfirm("reset this user's bio + profile picture?", function () {
+        try { db.ref("bioBackgrounds/" + ppUid).remove(); delete bioBgCache[ppUid]; } catch (eBg) {} /* biobg144 */
         db.ref("users/" + ppUid).update({ bio: "", pfp: "" }, function (err) {
           flashNotice(err ? "couldn't reset yet — that needs a rules update. ban/report still work." : "profile reset!");
         });
