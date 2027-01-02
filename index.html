@@ -1437,6 +1437,11 @@
     <button id="kindle-email-save-btn" class="secondary">save kindle email</button>
     <p id="kindle-email-msg" style="font-size:15px"></p>
   </div>
+  <button id="set-sec-xplog" class="secondary section-head">my xp log +</button>
+  <div id="set-body-xplog" class="hidden section-body">
+    <p style="font-size:16px">Every bit of xp you have earned and what it was for, newest first. Only you can see this.</p>
+    <div id="set-xplog-list"><p>loading...</p></div>
+  </div>
   <button id="set-sec-storage" class="secondary section-head">device storage +</button>
   <div id="set-body-storage" class="hidden section-body">
     <p style="font-size:16px">If sign-in will not stay saved on this device, clear device storage. This removes caches and game saves stored only on this device. Your account, settings, and sign-in stay.</p>
@@ -2136,6 +2141,7 @@
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 1, 2027</h2>
+    <p><b>puzzle help + xp log</b> - january cipher puzzles now show the full morse chart, number chart, and alphabet right under the puzzle, so every puzzle can be solved in the app. xp logs are no longer shown in bios - your own xp log moved to settings. pictionary drawing is smooth lines now, not pixels - drag to draw.</p><!-- puzzle139-changelog -->
     <p><b>send to my kindle</b> - chat images now have a send to my kindle button. add your kindle email in settings first. sending turns on once the email service is connected.</p><!-- kindle138-changelog -->
     <p><b>download chat images</b> - images sent in rooms and dms now have a download image button on the card and in the viewer, so you can keep a copy with its original file name. on kindle, where downloads can be blocked, it opens the full image instead and says so.</p><!-- download137-changelog -->
     <p><b>doc viewer</b> - docs sent in chat now open in a read-only viewer, so anyone can read the doc as it was sent without being able to edit it. attached files get an open button too, with a preview for images and text files. uploaded files from docs can be picked from the doc menu.</p>
@@ -2836,10 +2842,6 @@
     <p>followers: <span id="pp-followers">0</span></p>
     <p>last online: <span id="pp-lastonline"></span></p>
     <p>login streak: <span id="pp-streak"></span></p>
-    <div id="pp-xplog" class="hidden">
-      <h3 style="margin:10px 0 4px;">xp log</h3>
-      <div id="pp-xplog-list"></div>
-    </div>
     <button id="pp-follow-btn" class="secondary">follow</button>
     <div id="pp-badges" style="margin:8px 0;"></div>
     <button id="pp-dm-btn" class="secondary">dm</button>
@@ -4959,6 +4961,7 @@
   document.getElementById("set-sec-move").onclick = function () { setSectionToggle("move", "move to another device"); };
   document.getElementById("set-sec-storage").onclick = function () { setSectionToggle("storage", "device storage"); };
   document.getElementById("set-sec-kindle").onclick = function () { setSectionToggle("kindle", "send to kindle"); kindleEmailLoad(); };
+  document.getElementById("set-sec-xplog").onclick = function () { setSectionToggle("xplog", "my xp log"); if (myUid()) { loadXpLog(myUid(), "set-xplog-list"); } };
   document.getElementById("clear-storage-btn").onclick = function () {
     if (!confirm("Clear device storage? Caches and game saves stored only on this device will be removed. Your account and settings stay.")) { return; }
     var freed = 0;
@@ -11648,18 +11651,7 @@ function lhWbInit() {
     }
     renderPopupBadges(uid);
     streakShowOnProfile(uid);
-    // xp log: only you and mods can see it (2026-12-05, museCmds -P7nry1gKiXsb5NBkOOA)
-    var xpl = document.getElementById("pp-xplog");
-    var xplList = document.getElementById("pp-xplog-list");
-    if (xpl && xplList) {
-      if (uid === me || canModerate() || isFounderUid(me)) {
-        xpl.className = "";
-        loadXpLog(uid);
-      } else {
-        xpl.className = "hidden";
-        xplList.innerHTML = "";
-      }
-    }
+    // xp log is not shown in bios (countdown139) - your own log is in settings
     document.getElementById("profile-popup").className = "";
   }
   document.getElementById("pp-close-top").onclick = function () {
@@ -15891,11 +15883,10 @@ function streakShowOnProfile(uid) {
   } catch (e) { el.textContent = ""; }
 }
   /* ---------- xp log viewer (2026-12-05, museCmds -P7nry1gKiXsb5NBkOOA)
-     Shows the last 30 entries for the viewed user, newest first. Only
-     called from the profile popup when the viewer is the owner or a
-     mod/founder; the rules block everyone else from reading xpLog. */
-  function loadXpLog(uid) {
-    var box = document.getElementById("pp-xplog-list");
+     Shows the last 30 entries, newest first. Only called from settings
+     for your own log (countdown139); bios no longer show xp logs. */
+  function loadXpLog(uid, boxId) {
+    var box = document.getElementById(boxId || "set-xplog-list");
     if (!box) { return; }
     box.innerHTML = "<p>loading...</p>";
     try {
