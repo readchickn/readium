@@ -2520,8 +2520,10 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
   document.getElementById("pic-guess-input").onkeydown = function (e) { if (e.keyCode === 13) { picGuess(); } };
   document.getElementById("pic-clear-btn").onclick = function () {
     if (lobbyRef && picCanDraw()) {
-      picUndoStack.push(picCells); if (picUndoStack.length > 30) { picUndoStack.shift(); }
-      picResetCells(); lobbyRef.child("state/cells").set("");
+      picUndoStack.push(picSyncString()); if (picUndoStack.length > 30) { picUndoStack.shift(); }
+      var keepUndo = picUndoStack;
+      picResetCells(); picUndoStack = keepUndo;
+      lobbyRef.child("state/cells").set("");
     }
   };
   document.getElementById("pic-pen-btn").onclick = function () { picSetTool("pen"); };
@@ -2532,7 +2534,6 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
   document.getElementById("pic-rematch-btn").onclick = function () {
     if (!lobbyRef) { return; }
     gameXpGiven = false;
-    picCells = picBlankCells();
     picResetCells();
     lobbyRef.once("value", function (snap) {
       var L = snap.val();
@@ -3242,19 +3243,27 @@ function enterPicNet() {
   showScreen("pic-screen");
   picSetupGrid();
 }
-/* pictionary drawing board: cell grid (same Kindle-safe pattern as flipbook).
-   canvas pointer drawing was unreliable on the kindle browser, so the board is
-   now 32x24 tappable cells. painted cells sync over state/cells as a 0/1 string. */
-var picCols = 32, picRows = 24, picCellPx = 12;
+/* pictionary drawing board: smooth canvas strokes (countdown139).
+   Strokes sync in state/cells as "<768-char pixel fallback>|<strokes>"
+   so older clients still see the pixel version; no rules change needed
+   (gameLobbies has no size cap on state). Old cell-only drawings render
+   as filled cells. Points are board coords 0..383 x 0..287, decimated,
+   packed 3 base64 chars per point. */
+var picCols = 32, picRows = 24;
+var picW = 384, picH = 288;
 var picCells = "";
+var picStrokes = [];
+var picLegacyCells = "";
 var picLastPush = 0;
 var picPainting = false;
 var picDocBound = false;
 var picTool = "pen";
-var picBrush = 0; /* 0 = one cell, 1 = 3x3 */
+var picBrush = 0; /* 0 = small (3px), 1 = big (9px) */
 var picUndoStack = [];
-var picLastCell = -1;
 var picStrokeBefore = null;
+var picCurStroke = null;
+var picLastRendered = null;
+var picB64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 function picBlankCells() {
   var n = picCols * picRows, s = "";
   for (var i = 0; i < n; i++) { s += "0"; }
@@ -3271,124 +3280,226 @@ function picCycleBrush() {
   var b = document.getElementById("pic-brush-btn");
   if (b) { b.textContent = picBrush ? "brush: big" : "brush: small"; }
 }
-function picUndo() {
-  if (!lobbyRef || !picCanDraw() || !picUndoStack.length) { return; }
-  picCells = picUndoStack.pop();
-  picRenderCells(picCells);
+function picEncodeStrokes(strokes) {
+  var out = [];
+  for (var i = 0; i < strokes.length; i++) {
+    var st = strokes[i], enc = (st.t === "e" ? "e" : "p") + (st.b ? "1" : "0");
+    for (var k = 0; k < st.pts.length; k++) {
+      var v = st.pts[k][0] * picH + st.pts[k][1];
+      enc += picB64.charAt((v >> 12) & 63) + picB64.charAt((v >> 6) & 63) + picB64.charAt(v & 63);
+    }
+    out.push(enc);
+  }
+  return out.join(";");
+}
+function picDecodeStrokes(str) {
+  var strokes = [];
+  if (!str) { return strokes; }
+  var parts = String(str).split(";");
+  for (var i = 0; i < parts.length && strokes.length < 300; i++) {
+    var p = parts[i];
+    if (p.length < 5) { continue; }
+    var st = { t: p.charAt(0) === "e" ? "e" : "p", b: p.charAt(1) === "1" ? 1 : 0, pts: [] };
+    for (var k = 2; k + 2 < p.length && st.pts.length < 2000; k += 3) {
+      var v = (picB64.indexOf(p.charAt(k)) << 12) | (picB64.indexOf(p.charAt(k + 1)) << 6) |
+              picB64.indexOf(p.charAt(k + 2));
+      if (v < 0) { continue; }
+      var x = Math.floor(v / picH), y = v % picH;
+      if (x >= 0 && x < picW && y >= 0 && y < picH) { st.pts.push([x, y]); }
+    }
+    if (st.pts.length) { strokes.push(st); }
+  }
+  return strokes;
+}
+/* rasterize strokes to the old 32x24 grid for older clients */
+function picRasterCells(strokes) {
+  var cells = picBlankCells().split("");
+  function mark(x, y, v, r) {
+    var cx = Math.floor(x / 12), cy = Math.floor(y / 12);
+    for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+      var gx = cx + dx, gy = cy + dy;
+      if (gx >= 0 && gy >= 0 && gx < picCols && gy < picRows) { cells[gy * picCols + gx] = v; }
+    }
+  }
+  for (var i = 0; i < strokes.length; i++) {
+    var st = strokes[i], v = st.t === "e" ? "0" : "1", r = st.b ? 1 : 0;
+    for (var k = 0; k < st.pts.length; k++) {
+      var a = st.pts[k], b = st.pts[Math.min(k + 1, st.pts.length - 1)];
+      var steps = Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / 6));
+      for (var s2 = 0; s2 <= steps; s2++) {
+        mark(a[0] + (b[0] - a[0]) * s2 / steps, a[1] + (b[1] - a[1]) * s2 / steps, v, r);
+      }
+    }
+  }
+  return cells.join("");
+}
+function picSyncString() {
+  if (!picStrokes.length && !picLegacyCells) { return ""; }
+  return picRasterCells(picStrokes) + "|" + picEncodeStrokes(picStrokes);
+}
+function picCanvas() { return document.getElementById("pic-canvas"); }
+function picDrawStroke(ctx, st, fromIdx) {
+  ctx.strokeStyle = st.t === "e" ? "#ffffff" : "#111111";
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.lineWidth = st.b ? 9 : 3;
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  var pts = st.pts;
+  if (pts.length === 1) {
+    ctx.beginPath(); ctx.arc(pts[0][0], pts[0][1], (st.b ? 4.5 : 1.5), 0, 6.2832); ctx.fill();
+    return;
+  }
+  ctx.beginPath();
+  var start = Math.max(0, (fromIdx || 1) - 1);
+  ctx.moveTo(pts[start][0], pts[start][1]);
+  for (var i = start + 1; i < pts.length; i++) { ctx.lineTo(pts[i][0], pts[i][1]); }
+  ctx.stroke();
+}
+function picDrawAll() {
+  var cv = picCanvas();
+  if (!cv || !cv.getContext) { return; }
+  var ctx = cv.getContext("2d");
+  if (!ctx) { return; }
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, picW, picH);
+  if (!picStrokes.length && picLegacyCells) {
+    ctx.fillStyle = "#111111";
+    for (var i = 0; i < picCols * picRows; i++) {
+      if (picLegacyCells.charAt(i) === "1") {
+        ctx.fillRect((i % picCols) * 12, Math.floor(i / picCols) * 12, 12, 12);
+      }
+    }
+    return;
+  }
+  for (var k = 0; k < picStrokes.length; k++) { picDrawStroke(ctx, picStrokes[k], 1); }
+}
+function picPushCells() {
+  if (!lobbyRef || !picCanDraw()) { return; }
+  picCells = picSyncString();
+  picLastRendered = picCells;
   lobbyRef.child("state/cells").set(picCells);
 }
-function picPaintAt(x, y) {
-  if (x < 0 || y < 0 || x >= picCols || y >= picRows) { return; }
-  var v = picTool === "eraser" ? "0" : "1";
-  var grid = document.getElementById("pic-grid");
-  for (var dy = -picBrush; dy <= picBrush; dy++) {
-    for (var dx = -picBrush; dx <= picBrush; dx++) {
-      var cx = x + dx, cy = y + dy;
-      if (cx < 0 || cy < 0 || cx >= picCols || cy >= picRows) { continue; }
-      var i = cy * picCols + cx;
-      if (picCells.charAt(i) === v) { continue; }
-      picCells = picCells.substring(0, i) + v + picCells.substring(i + 1);
-      if (grid && grid.children[i]) { grid.children[i].style.background = v === "1" ? "#111111" : "#ffffff"; }
-    }
-  }
+function picUndo() {
+  if (!lobbyRef || !picCanDraw() || !picUndoStack.length) { return; }
+  var prev = picUndoStack.pop();
+  picApplySync(prev, true);
+  picCells = prev;
+  picLastRendered = prev;
+  lobbyRef.child("state/cells").set(prev);
 }
-/* fill every cell between the last point and this one so fast drags
-   leave a smooth unbroken line instead of dotted gaps */
-function picPaintCell(i) {
-  if (!picCanDraw() || i < 0 || i >= picCols * picRows) { return; }
-  if (!picCells || picCells.length !== picCols * picRows) { picCells = picBlankCells(); }
-  var x1 = i % picCols, y1 = Math.floor(i / picCols);
-  if (picLastCell >= 0 && picLastCell !== i) {
-    var x0 = picLastCell % picCols, y0 = Math.floor(picLastCell / picCols);
-    var steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-    for (var s = 1; s <= steps; s++) {
-      picPaintAt(Math.round(x0 + (x1 - x0) * s / steps), Math.round(y0 + (y1 - y0) * s / steps));
-    }
+function picApplySync(str, force) {
+  str = String(str || "");
+  if (!force && str === picLastRendered) { return; }
+  if (!force && picPainting) { return; }
+  picLastRendered = str;
+  picCells = str;
+  var bar = str.indexOf("|");
+  if (bar >= 0) {
+    picStrokes = picDecodeStrokes(str.substring(bar + 1));
+    picLegacyCells = "";
+  } else if (/^[01]{768}$/.test(str)) {
+    picStrokes = [];
+    picLegacyCells = str;
   } else {
-    picPaintAt(x1, y1);
+    picStrokes = [];
+    picLegacyCells = "";
   }
-  picLastCell = i;
-  var now = Date.now();
-  if (now - picLastPush > 200) { picLastPush = now; picPushCells(); }
+  picDrawAll();
 }
-function picStrokeStart(i) {
-  if (!picCanDraw()) { return; }
+function picPointFromEvent(clientX, clientY) {
+  var cv = picCanvas();
+  if (!cv || !cv.getBoundingClientRect) { return null; }
+  var r = cv.getBoundingClientRect();
+  if (!r.width || !r.height) { return null; }
+  var x = Math.round((clientX - r.left) * picW / r.width);
+  var y = Math.round((clientY - r.top) * picH / r.height);
+  x = Math.max(0, Math.min(picW - 1, x));
+  y = Math.max(0, Math.min(picH - 1, y));
+  return [x, y];
+}
+function picTotalPoints() {
+  var n = 0;
+  for (var i = 0; i < picStrokes.length; i++) { n += picStrokes[i].pts.length; }
+  return n;
+}
+function picStrokeStart(pt) {
+  if (!picCanDraw() || !pt) { return; }
   picPainting = true;
-  picLastCell = -1;
-  picStrokeBefore = picCells;
-  picPaintCell(i);
+  picStrokeBefore = picSyncString();
+  picLegacyCells = "";
+  picCurStroke = { t: picTool === "eraser" ? "e" : "p", b: picBrush, pts: [pt] };
+  picStrokes.push(picCurStroke);
+  var cv = picCanvas();
+  if (cv && cv.getContext) { picDrawStroke(cv.getContext("2d"), picCurStroke, 1); }
+}
+function picStrokeMove(pt) {
+  if (!picPainting || !picCurStroke || !pt) { return; }
+  var last = picCurStroke.pts[picCurStroke.pts.length - 1];
+  var dx = pt[0] - last[0], dy = pt[1] - last[1];
+  if (dx * dx + dy * dy < 9) { return; } /* decimate: min 3px steps */
+  if (picTotalPoints() > 6000) { return; }
+  picCurStroke.pts.push(pt);
+  var cv = picCanvas();
+  if (cv && cv.getContext) {
+    picDrawStroke(cv.getContext("2d"), picCurStroke, picCurStroke.pts.length - 1);
+  }
+  var now = Date.now();
+  if (now - picLastPush > 300) { picLastPush = now; picPushCells(); }
 }
 function picStrokeEnd() {
   if (!picPainting) { return; }
   picPainting = false;
-  picLastCell = -1;
-  if (picStrokeBefore !== null && picStrokeBefore !== picCells) {
+  picCurStroke = null;
+  var nowStr = picSyncString();
+  if (picStrokeBefore !== null && picStrokeBefore !== nowStr) {
     picUndoStack.push(picStrokeBefore);
     if (picUndoStack.length > 30) { picUndoStack.shift(); }
   }
   picStrokeBefore = null;
   picPushCells();
 }
-function picPushCells() {
-  if (!lobbyRef || !picCanDraw()) { return; }
-  lobbyRef.child("state/cells").set(picCells);
-}
-function picCellFromPoint(clientX, clientY) {
-  var grid = document.getElementById("pic-grid");
-  if (!grid || !grid.getBoundingClientRect) { return -1; }
-  var r = grid.getBoundingClientRect();
-  var x = Math.floor((clientX - r.left - 2) / picCellPx);
-  var y = Math.floor((clientY - r.top - 2) / picCellPx);
-  if (x < 0 || y < 0 || x >= picCols || y >= picRows) { return -1; }
-  return y * picCols + x;
-}
 function picSetupGrid() {
   var grid = document.getElementById("pic-grid");
   if (!grid) { return; }
   grid.innerHTML = "";
-  picCells = picBlankCells();
-  picUndoStack = [];
-  picLastCell = -1;
+  picStrokes = []; picLegacyCells = ""; picCells = "";
+  picUndoStack = []; picLastRendered = null; picCurStroke = null;
   picSetTool("pen");
   if (picBrush) { picCycleBrush(); }
-  var n = picCols * picRows;
-  grid.style.display = "grid";
-  grid.style.gridTemplateColumns = "repeat(" + picCols + ", " + picCellPx + "px)";
-  grid.style.width = (picCols * picCellPx) + "px";
-  grid.style.border = "2px solid #111111";
-  grid.style.background = "#ffffff";
-  grid.style.touchAction = "none";
-  grid.style.userSelect = "none";
-  try { grid.style.webkitUserSelect = "none"; } catch (e) {}
-  for (var i = 0; i < n; i++) {
-    (function (i) {
-      var cell = document.createElement("div");
-      cell.style.width = picCellPx + "px";
-      cell.style.height = picCellPx + "px";
-      cell.style.boxSizing = "border-box";
-      cell.style.border = "1px solid #eeeeee";
-      cell.style.background = "#ffffff";
-      cell.setAttribute("data-pic", i);
-      cell.onmousedown = function (e) { picStrokeStart(i); if (e && e.preventDefault) e.preventDefault(); };
-      cell.ontouchstart = function (e) { picStrokeStart(i); if (e && e.preventDefault) e.preventDefault(); };
-      grid.appendChild(cell);
-    })(i);
+  grid.style.display = "block";
+  grid.style.width = "auto";
+  grid.style.border = "none";
+  grid.style.background = "transparent";
+  var cv = document.createElement("canvas");
+  cv.id = "pic-canvas";
+  cv.width = picW; cv.height = picH;
+  cv.style.display = "block";
+  cv.style.width = "100%";
+  cv.style.maxWidth = "480px";
+  cv.style.height = "auto";
+  cv.style.margin = "0 auto";
+  cv.style.border = "2px solid #111111";
+  cv.style.background = "#ffffff";
+  cv.style.touchAction = "none";
+  cv.style.userSelect = "none";
+  try { cv.style.webkitUserSelect = "none"; } catch (e) {}
+  grid.appendChild(cv);
+  picDrawAll();
+  function down(e) {
+    var t = (e.touches && e.touches[0]) || e;
+    picStrokeStart(picPointFromEvent(t.clientX, t.clientY));
+    if (e.preventDefault) { try { e.preventDefault(); } catch (e2) {} }
   }
-  grid.ontouchmove = function (e) {
-    if (e && e.preventDefault) { try { e.preventDefault(); } catch (e2) {} }
-    if (!picPainting || !picCanDraw()) { return; }
-    var t = (e.touches && e.touches[0]) || null;
-    if (!t) { return; }
-    var idx = picCellFromPoint(t.clientX, t.clientY);
-    if (idx >= 0) { picPaintCell(idx); }
-  };
-  grid.onmousemove = function (e) {
-    if (!picPainting || !picCanDraw()) { return; }
-    var idx = picCellFromPoint(e.clientX, e.clientY);
-    if (idx >= 0) { picPaintCell(idx); }
-  };
-  grid.ontouchend = function () { picStrokeEnd(); };
-  grid.ontouchcancel = function () { picStrokeEnd(); };
+  function move(e) {
+    if (!picPainting) { return; }
+    var t = (e.touches && e.touches[0]) || e;
+    picStrokeMove(picPointFromEvent(t.clientX, t.clientY));
+    if (e.preventDefault) { try { e.preventDefault(); } catch (e2) {} }
+  }
+  cv.onmousedown = down;
+  cv.onmousemove = move;
+  cv.ontouchstart = down;
+  cv.ontouchmove = move;
+  cv.ontouchend = function () { picStrokeEnd(); };
+  cv.ontouchcancel = function () { picStrokeEnd(); };
   if (!picDocBound) {
     picDocBound = true;
     document.addEventListener("mouseup", function () { picStrokeEnd(); });
@@ -3406,19 +3517,15 @@ function picCanDraw() {
 var picCur = null;
 var picCurLobby = null;
 function picResetCells() {
-  picCells = picBlankCells();
+  picCells = "";
+  picStrokes = [];
+  picLegacyCells = "";
   picUndoStack = [];
-  picLastCell = -1;
-  picRenderCells("");
+  picCurStroke = null;
+  picLastRendered = "";
+  picDrawAll();
 }
-function picRenderCells(cellStr) {
-  var grid = document.getElementById("pic-grid");
-  if (!grid || !grid.children || !grid.children.length) { return; }
-  var n = picCols * picRows;
-  for (var i = 0; i < n && i < grid.children.length; i++) {
-    grid.children[i].style.background = (cellStr && cellStr.charAt(i) === "1") ? "#111111" : "#ffffff";
-  }
-}
+function picRenderCells(cellStr) { picApplySync(cellStr || "", false); }
 function picPickWords() {
   var pool = picWords.slice(), out = [];
   for (var i = 0; i < 3 && pool.length; i++) {
