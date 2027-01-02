@@ -149,50 +149,68 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   }
   /* messages box: one box, no double/shadow edge (countdown183, Mia) */
   #home-screen > #messages-btn { box-shadow: none !important; }
+  /* message count: white number in a white circle, no box
+     (countdown199, Mia). Transparent fill, circle outline only. */
+  #messages-btn .notif-badge {
+    display: inline-block; vertical-align: middle;
+    box-sizing: border-box; min-width: 28px; height: 28px;
+    padding: 0 6px; margin-left: 10px;
+    background: transparent; color: #ffffff;
+    border: 2px solid #ffffff; border-radius: 999px;
+    text-align: center; font-weight: bold; font-size: 15px;
+    line-height: 24px;
+  }
+  body.dark #messages-btn .notif-badge {
+    background: transparent; color: #111111; border-color: #111111;
+  }
+  /* leaderboard box: smaller square around the trophy
+     (countdown200, Mia). Was generic mini padding (~38x34px). */
+  #top-board-btn {
+    box-sizing: border-box; width: 28px; height: 28px;
+    min-height: 28px; padding: 5px; margin: 0 6px 0 0;
+    vertical-align: middle; line-height: 0;
+  }
+  #top-board-btn img { display: block; margin: 0 auto; }
+  #top-board-btn.hidden { display: none !important; }
   /* online list dot: smaller, centered beside the name (countdown189, Mia) */
   #online-panel .online-row { align-items: center; }
   #online-panel .on-dot { width: 7px; height: 7px; margin: 0 6px 0 0; }
-  /* january event banner: one full row, 106px tall so the box
-     sits around the side stars (countdown193, Mia) */
+  /* january event banner: one full row, same height as the other
+     home boxes (66px, like messages; countdown198, Mia) */
   #home-screen > #jan-home-tile {
     float: none; display: block; clear: both;
     width: 98%; margin: 11px 1% calc(11px - 1%) 1%; box-sizing: border-box;
-    min-height: 106px; height: 106px; padding: 0;
+    min-height: 66px; height: 66px; padding: 0;
     font-size: 19px; overflow: hidden;
   }
   #home-screen > #jan-home-tile { padding: 0; }
   #home-screen > #jan-home-tile { background: #fff; border: 3px solid #000; }
   #jan-home-img {
-    /* banner logo stretched a little wider (countdown197, Mia):
-       full height, 386px wide instead of natural 357px, centered.
+    /* banner logo stretched a little wider (countdown197, Mia),
+       sized to the 66px box (countdown198): 60px tall inside the
+       border, 232px wide instead of natural 214px, centered.
        !important beats the inline width:auto; max-width keeps it
        inside narrower screens. */
-    display: block; width: 386px !important; max-width: 100%;
+    display: block; width: 232px !important; max-width: 100%;
     height: 100%; margin: 0 auto;
   }
-  body.pc-mode #jan-home-img { width: 463px !important; }
   #home-screen > #jan-home-tile { position: relative; }
   /* side stars (countdown161, Mia; gold on white countdown170):
      bigger gold star only, no box, centered in each white side
-     space. With the 3px black border (countdown178) and the
-     stretched logo (countdown197) the art is 100px tall / 386px
-     wide; side space = (100% - 386px) / 2. */
+     space. With the 3px black border (countdown178), the stretched
+     logo (countdown197) and the 66px box (countdown198) the art is
+     60px tall / 232px wide; side space = (100% - 232px) / 2. */
   #jan-home-tile .jan-side-star {
     position: absolute; top: 50%; z-index: 2;
-    width: 56px; height: 56px; line-height: 0;
+    width: 44px; height: 44px; line-height: 0;
     transform: translate(-50%, -50%);
     background: transparent;
     border: none; box-shadow: none;
     pointer-events: none;
   }
   #jan-home-tile .jan-side-star svg { display: block; width: 100%; height: 100%; }
-  #jan-home-tile .jan-side-star-l { left: calc((100% - 386px) / 4); }
-  #jan-home-tile .jan-side-star-r { left: calc(100% - (100% - 386px) / 4); }
-  body.pc-mode #jan-home-tile .jan-side-star {
-    width: 68px; height: 68px;
-  }
-  body.pc-mode #jan-home-tile .jan-side-star-l { left: calc((100% - 463px) / 4); }
-  body.pc-mode #jan-home-tile .jan-side-star-r { left: calc(100% - (100% - 463px) / 4); }
+  #jan-home-tile .jan-side-star-l { left: calc((100% - 232px) / 4); }
+  #jan-home-tile .jan-side-star-r { left: calc(100% - (100% - 232px) / 4); }
   #home-screen .jan-spot-host { clear: both; }
 </style>
 <style id="games-figma-style">
@@ -397,11 +415,11 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
     float: none; display: block; clear: both;
     width: calc(100% - 8px); margin: 4px; box-sizing: border-box;
   }
-  /* january banner: full row, a little taller on pc, logo stretched
-     a little wider (463px, countdown197) and centered */
+  /* january banner: full row, same 66px height as the other home
+     boxes on pc too (countdown198, Mia) */
   body.pc-mode #home-screen > #jan-home-tile {
     float: none; clear: both; width: calc(100% - 8px); margin: 8px 4px 4px 4px;
-    height: 126px; min-height: 126px;
+    height: 66px; min-height: 66px;
   }
   body.pc-mode #tagline-row { margin: 4px 0 8px 0; }
 </style>
@@ -2286,7 +2304,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 2, 2027</h2>
-    <p>small daily stars are scattered around home, apps, games, chat, profile, and store, and claimed stars stay hidden until tomorrow. home got a faster january banner with a black border, white sides and gold stars, equal gaps, a smaller leaderboard trophy, one clean messages box, and a red logo with only the goat and exclamation dot gold. docs autosave, dm deleting, create room at the top of rooms, copy and paste only in messages, rooms, and dms, remember me, black-and-white app icons, settings search, clearer pet shades, birthday format, tile names, find-user info, dashboard and readium+ checks, a simpler changelog, and 143 inactive rooms removed are also in. the gold stars beside the january banner are a little bigger with rounded edges now. attaching a drawing to a neighborhood post works again, with a preview, and you can post a drawing by itself, and the team icons except the tiger have a white outline so the animals show up better, and the online dot beside names is smaller and centered now, and your login streak shows up right away when the page loads, and the january banner box is stretched a little taller around its stars, and the loading logo is the color one now, and the gold dot on the home logo is plain gold again, and the january event logo is stretched a little wider.</p><!-- countdown197-changelog --><!-- countdown196-changelog --><!-- countdown195-changelog --><!-- countdown194-changelog --><!-- countdown193-changelog --><!-- countdown192-changelog --><!-- countdown191-changelog --><!-- countdown190-changelog --><!-- countdown189-changelog --><!-- countdown188-changelog --><!-- countdown187-changelog --><!-- countdown186-changelog --><!-- countdown185-changelog --><!-- countdown184-changelog -->
+    <p>small daily stars are scattered around home, apps, games, chat, profile, and store, and claimed stars stay hidden until tomorrow. home got a faster january banner with a black border, white sides and gold stars, equal gaps, a smaller leaderboard trophy, one clean messages box, and a red logo with only the goat and exclamation dot gold. docs autosave, dm deleting, create room at the top of rooms, copy and paste only in messages, rooms, and dms, remember me, black-and-white app icons, settings search, clearer pet shades, birthday format, tile names, find-user info, dashboard and readium+ checks, a simpler changelog, and 143 inactive rooms removed are also in. the gold stars beside the january banner are a little bigger with rounded edges now. attaching a drawing to a neighborhood post works again, with a preview, and you can post a drawing by itself, and the team icons except the tiger have a white outline so the animals show up better, and the online dot beside names is smaller and centered now, and your login streak shows up right away when the page loads, and the january banner box is stretched a little taller around its stars, and the loading logo is the color one now, and the gold dot on the home logo is plain gold again, and the january event box is now the same height as the other home boxes, and the message count is now a white number in a white circle instead of a white box, and the leaderboard trophy box at the top is smaller now.</p><!-- countdown200-changelog --><!-- countdown199-changelog --><!-- countdown198-changelog --><!-- countdown197-changelog --><!-- countdown196-changelog --><!-- countdown195-changelog --><!-- countdown194-changelog --><!-- countdown193-changelog --><!-- countdown192-changelog --><!-- countdown191-changelog --><!-- countdown190-changelog --><!-- countdown189-changelog --><!-- countdown188-changelog --><!-- countdown187-changelog --><!-- countdown186-changelog --><!-- countdown185-changelog --><!-- countdown184-changelog -->
 <h2>jan 1, 2027</h2>
     <p>the january event is live: find today's personal lantern code, sort into a team, solve the shadow puzzles, and return stars to light the village and rescue Li Na. chat can now send images, files, docs, stories, poems, and polls with viewers and image downloads, and pictionary fits 8 players with smooth drawing and hosting pings. journal, one in a krillion, bio backgrounds, copy and paste, december badges, event badges in find user, founder checkmarks for mango and lunavibe, an online-status switch, an xp reset with a safer ledger, the goat logo, a loading screen, and many fixes also arrived. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
 </div>
