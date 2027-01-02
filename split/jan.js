@@ -42,7 +42,8 @@
       b.style.fontSize = "13px";
       b.style.padding = "2px 10px";
       b.style.minHeight = "32px";
-      b.textContent = "...";
+      b.textContent = spot.indexOf("main-") === 0 ? "unlock \u2605" : "claim \u2605";
+      b.onclick = function () { janSpotTap(b); };
       p.appendChild(b);
       if (host.id === "home-screen") {
         var __eye = host.querySelector(".home-eyebrow");
@@ -1387,7 +1388,14 @@
         if (wrap) { wrap.style.display = ""; } el.style.display = "";
       }
     });
-    if (!myUid()) { return; }
+    if (!myUid()) {
+      Array.prototype.forEach.call(els, function (el) {
+        if (el.textContent === "...") {
+          el.textContent = el.getAttribute("data-spot").indexOf("main-") === 0 ? "unlock \u2605" : "claim \u2605";
+        }
+      });
+      return;
+    }
     var fill = function (codes, flags) {
       Array.prototype.forEach.call(els, function (el) {
         var spot = el.getAttribute("data-spot");
@@ -1462,6 +1470,7 @@
       }
       else { el.removeAttribute("data-jan-state"); el.disabled = false; }
     };
+    if (!myUid()) { done("sign in to claim \u2605", false); return; }
     window.janSpot(spot).then(function (code) {
       if (!code) { done("not ready yet", false); return; }
       if (spot.indexOf("main-") === 0) { janUnlock(code, done); }
