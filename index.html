@@ -38,6 +38,15 @@
   html.booting.boot-pastel #boot-screen { color: #974b66; }
   #boot-screen img { display: block; margin: 0 auto 14px auto; max-width: 82%; height: auto; }
   #boot-screen p { font-size: 18px; margin: 0; }
+
+  /* attachments127: file cards + composer attach preview, e-ink flat */
+  #att-bar { border:2px solid #191a17; background:#f8f6ee; padding:8px 10px; margin:6px 0; font-size:15px; }
+  #att-bar img { max-width:180px; max-height:140px; display:block; margin:4px 0; border:1px solid #191a17; }
+  #att-docs-picker { border:2px solid #191a17; background:#f8f6ee; padding:8px 10px; margin:6px 0; font-size:15px; }
+  #att-docs-picker button { margin:2px 4px 2px 0; }
+  .att-card { border:2px solid #191a17; background:#f8f6ee; padding:8px 10px; margin:6px 0; max-width:420px; font-size:15px; }
+  .att-card img.att-img { max-width:100%; max-height:320px; display:block; margin:4px 0; border:1px solid #191a17; cursor:pointer; }
+  body.dark #att-bar, body.dark #att-docs-picker, body.dark .att-card { background:#1c1c1c; border-color:#888; color:#eee; }
 </style>
 <script>
   /* apply saved appearance before body paint (loading flash fix) */
@@ -1809,9 +1818,13 @@
   <div id="mute-notice"></div>
   <div id="typing-ind" style="font-size:15px;color:#555555;min-height:20px"></div>
   <div id="reply-bar" class="hidden"><span id="reply-text"></span><button id="reply-cancel" class="mini secondary">x</button></div>
+  <div id="att-bar" class="hidden"></div>
+  <div id="att-docs-picker" class="hidden"></div>
   <div id="msg-emoji-picker" class="emoji-picker hidden"></div>
   <div id="chat-bar">
     <button id="emoji-btn" class="secondary" title="add an emoji">:)</button>
+    <button id="att-btn" class="secondary" title="attach a file">attach</button>
+    <input id="att-input" type="file" accept=".txt,.md,.pdf,.png,.jpg,.jpeg,.gif,.webp" style="display:none">
     <input id="msg-input" type="text" maxlength="500" placeholder="Type a message... (use @name to mention)" autocomplete="off">
     <button id="send-btn">Send</button>
   </div>
@@ -2079,6 +2092,7 @@
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 1, 2027</h2>
+    <p><b>file attachments</b> - tap attach in any room or dm to send an image or a small file (png, jpg, gif, txt, md, pdf). big images shrink on your device first. you can also attach a file you uploaded in docs, and big images now shrink when you upload them to docs too.</p>
     <p><b>home tidy + puzzle check</b> - the sort button and rescue line left the home screen (both live in the january event now), and every january puzzle was checked so each one can be solved. puzzle answers also accept hyphens and a leading "the".</p>
     <p><b>pencil tagline + pc mode tidy</b> - founders now tap the little pencil next to the tagline to edit it, and pc mode got a pass so the new logo, january banner, sort button and messages line up properly on wide screens.</p>
     <p><b>loading screen</b> - readium now shows a simple loading screen with the new goat logo while it starts up, instead of flashing old layouts, logos and taglines first. your saved theme and text size apply right away too.</p>
@@ -12190,6 +12204,7 @@ function lhWbInit() {
     }
     var bodyDiv = renderBody(censor(m.text || ""));
     wrap.appendChild(bodyDiv);
+    if (m.att) { var _attEl = attRenderCard(pushId, m); if (_attEl) { wrap.appendChild(_attEl); } }
     (function () {
       if ((currentRefPath || "").indexOf("dms/") !== 0) { return; }
       var code = (m.kind === "doc" && m.docId) ? m.docId : "";
@@ -12297,7 +12312,11 @@ function lhWbInit() {
         del.textContent = "delete";
         del.onclick = function () {
           askConfirm("Delete this message?", function () {
-            messagesRef.child(pushId).remove();
+            var _pp = attPayloadPath(currentRefPath, pushId);
+            if (_pp && m.att) {
+              var _up = {}; _up[currentRefPath + "/" + pushId] = null; _up[_pp] = null;
+              db.ref().update(_up);
+            } else { messagesRef.child(pushId).remove(); }
           });
         };
         actionsDiv.appendChild(del);
@@ -12531,7 +12550,8 @@ function lhWbInit() {
     hideMsgEmojiPicker();
     var input = document.getElementById("msg-input");
     var text = input.value.replace(/^\s+|\s+$/g, "");
-    if (!text || !auth.currentUser || !messagesRef) { return; }
+    if ((!text && !pendingAtt) || !auth.currentUser || !messagesRef) { return; }
+    if (editingId && pendingAtt) { flashNotice("finish editing first, then attach."); return; }
     if (sendingMsg) { return; }
     sendingMsg = true;
     // always land on your own message after sending (edit save too)
@@ -12577,7 +12597,10 @@ function lhWbInit() {
       if (replyTarget) {
         msg.replyTo = { name: replyTarget.name, text: String(replyTarget.text).substring(0, 120) };
       }
-      var sentRef = messagesRef.push(msg, function (err) {
+      var _att = pendingAtt;
+      if (_att) { msg.att = { name: _att.name, mime: _att.mime, size: _att.size, kind: _att.kind }; }
+      var sentRef = null;
+      var _sendCb = function (err) {
         sendMsgDone();
         if (err) { flashNotice("Send failed: " + (err.code || err.message || err)); return; }
         grantXp(1, "msg", 60000);
@@ -12614,9 +12637,356 @@ function lhWbInit() {
         }
         input.value = "";
         clearReply();
-      });
+        if (_att) { attClearPending(); }
+      };
+      if (_att) {
+        sentRef = messagesRef.push();
+        var _up2 = {};
+        _up2[currentRefPath + "/" + sentRef.key] = msg;
+        _up2[attPayloadPath(currentRefPath, sentRef.key)] =
+          { uid: me, mime: _att.mime, size: _att.size, data: _att.data };
+        db.ref().update(_up2, _sendCb);
+      } else {
+        sentRef = messagesRef.push(msg, _sendCb);
+      }
     }, function () { sendMsgDone(); flashNotice("couldn't send — try again."); });
   }
+
+  /* ---------- attachments127: images + files in rooms and DMs ----------
+     Message carries only att meta {name,mime,size,kind}; the base64
+     payload lives in roomFiles/<room>/<msgId> or dmFiles/<dm>/<msgId>
+     so opening a chat never downloads 50 payloads with the history.
+     Caps: images 300kb stored (downscaled on device first), other
+     files 200kb. Types: png/jpg/gif images, txt/md/pdf files. Images
+     render only from a validated data uri; other files are download
+     cards only, never inline. */
+  var ATT_IMG_MAX = 307200, ATT_FILE_MAX = 204800;
+  var ATT_MIME = { txt: "text/plain", md: "text/markdown", pdf: "application/pdf",
+                   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif" };
+  var pendingAtt = null; /* {name,mime,size,kind,data} */
+  var attPayloadCache = {};
+  function attExt(name) {
+    var m = /\.([A-Za-z0-9]+)$/.exec(String(name || ""));
+    return m ? m[1].toLowerCase() : "";
+  }
+  function attCleanName(name) {
+    name = String(name || "file").split(/[\\/]/).pop()
+      .replace(/[<>"'`]/g, "").replace(/^\s+|\s+$/g, "").replace(/^\.+/, "");
+    if (!name) { name = "file"; }
+    if (name.length > 80) {
+      var ext = attExt(name);
+      name = name.substring(0, 80 - ext.length - 1) + "." + ext;
+    }
+    return name;
+  }
+  function attKb(size) {
+    return (size < 1024 ? size + " b" : Math.round(size / 102.4) / 10 + " kb");
+  }
+  function attKindOf(ext) {
+    return (ext === "png" || ext === "jpg" || ext === "jpeg" || ext === "gif") ? "image" : "file";
+  }
+  /* validate att meta from the db before rendering anything from it */
+  function attValidMeta(att) {
+    if (!att || typeof att !== "object") { return null; }
+    var name = attCleanName(att.name), ext = attExt(name);
+    if (!ATT_MIME[ext] || att.mime !== ATT_MIME[ext]) { return null; }
+    var kind = attKindOf(ext);
+    if (att.kind !== kind) { return null; }
+    var size = att.size;
+    if (typeof size !== "number" || size < 1) { return null; }
+    if (size > (kind === "image" ? ATT_IMG_MAX : ATT_FILE_MAX)) { return null; }
+    return { name: name, mime: att.mime, size: size, kind: kind };
+  }
+  function attValidData(data, meta) {
+    if (typeof data !== "string" || !data) { return false; }
+    if (data.length > 409600) { return false; }
+    if (!/^[A-Za-z0-9+\/=]+$/.test(data)) { return false; }
+    /* decoded size must roughly match the claimed size */
+    var approx = Math.floor(data.length * 3 / 4);
+    if (approx > meta.size + 3 || approx < meta.size - 3) { return false; }
+    return true;
+  }
+  function attPayloadPath(refPath, msgId) {
+    if (!refPath || !msgId) { return null; }
+    var parts = String(refPath).split("/");
+    if (parts[0] === "rooms" && parts[1]) { return "roomFiles/" + parts[1] + "/" + msgId; }
+    if (parts[0] === "dms" && parts[1]) { return "dmFiles/" + parts[1] + "/" + msgId; }
+    return null;
+  }
+  function attFetch(refPath, msgId, meta, cb) {
+    var path = attPayloadPath(refPath, msgId);
+    if (!path) { cb(null); return; }
+    if (attPayloadCache[path]) { cb(attPayloadCache[path]); return; }
+    db.ref(path).once("value", function (snap) {
+      var v = snap.val();
+      if (!v || v.mime !== meta.mime || !attValidData(v.data, meta)) { cb(null); return; }
+      attPayloadCache[path] = v.data;
+      cb(v.data);
+    }, function () { cb(null); });
+  }
+  function attDownload(meta, data) {
+    try {
+      var bin = atob(data), bytes = new Uint8Array(bin.length), i;
+      for (i = 0; i < bin.length; i++) { bytes[i] = bin.charCodeAt(i); }
+      var blob = new Blob([bytes], { type: meta.mime });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = meta.name;
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 4000);
+    } catch (e2) {
+      window.open("data:" + meta.mime + ";base64," + data, "_blank");
+    }
+  }
+  function attRenderCard(pushId, m) {
+    var meta = attValidMeta(m.att);
+    if (!meta) { return null; }
+    var refPath = currentRefPath;
+    var card = document.createElement("div");
+    card.className = "att-card";
+    var label = document.createElement("div");
+    label.textContent = (meta.kind === "image" ? "image: " : "file: ") +
+      meta.name + " (" + attKb(meta.size) + ")";
+    card.appendChild(label);
+    if (meta.kind === "image") {
+      var showBtn = document.createElement("button");
+      showBtn.className = "mini secondary"; showBtn.textContent = "show image";
+      var img = document.createElement("img");
+      img.className = "att-img"; img.alt = meta.name; img.style.display = "none";
+      var loaded = false;
+      var loadImg = function () {
+        if (loaded) { return; }
+        loaded = true;
+        showBtn.textContent = "loading...";
+        attFetch(refPath, pushId, meta, function (data) {
+          if (!data) { showBtn.textContent = "image unavailable"; return; }
+          img.src = "data:" + meta.mime + ";base64," + data;
+          img.style.display = "block";
+          showBtn.style.display = "none";
+          if (chatNearBottom) {
+            var box = document.getElementById("messages");
+            if (box) { box.scrollTop = box.scrollHeight; }
+          }
+        });
+      };
+      showBtn.onclick = loadImg;
+      img.onclick = function () {
+        attFetch(refPath, pushId, meta, function (data) {
+          if (data) { window.open("data:" + meta.mime + ";base64," + data, "_blank"); }
+        });
+      };
+      card.appendChild(showBtn);
+      card.appendChild(img);
+      /* auto-load when scrolled into view where the browser supports it;
+         kindle falls back to the tap-to-show button */
+      if (typeof IntersectionObserver !== "undefined") {
+        try {
+          var io = new IntersectionObserver(function (entries) {
+            for (var i = 0; i < entries.length; i++) {
+              if (entries[i].isIntersecting) { io.disconnect(); loadImg(); }
+            }
+          });
+          io.observe(card);
+        } catch (e) {}
+      }
+    } else {
+      var dl = document.createElement("button");
+      dl.className = "mini secondary"; dl.textContent = "download";
+      dl.onclick = function () {
+        dl.textContent = "loading...";
+        attFetch(refPath, pushId, meta, function (data) {
+          dl.textContent = "download";
+          if (data) { attDownload(meta, data); }
+          else { flashNotice("that file is unavailable."); }
+        });
+      };
+      card.appendChild(dl);
+    }
+    return card;
+  }
+  function attRenderPending() {
+    var bar = document.getElementById("att-bar");
+    if (!bar) { return; }
+    bar.innerHTML = "";
+    if (!pendingAtt) { bar.className = "hidden"; return; }
+    bar.className = "";
+    var label = document.createElement("span");
+    label.textContent = "attached: " + pendingAtt.name + " (" + attKb(pendingAtt.size) + ") ";
+    bar.appendChild(label);
+    if (pendingAtt.kind === "image") {
+      var img = document.createElement("img");
+      img.src = "data:" + pendingAtt.mime + ";base64," + pendingAtt.data;
+      img.alt = pendingAtt.name;
+      bar.appendChild(img);
+    }
+    var rm = document.createElement("button");
+    rm.className = "mini secondary"; rm.textContent = "remove";
+    rm.onclick = function () { attClearPending(); };
+    bar.appendChild(rm);
+  }
+  function attClearPending() {
+    pendingAtt = null;
+    attRenderPending();
+    var inp = document.getElementById("att-input");
+    if (inp) { try { inp.value = ""; } catch (e) {} }
+  }
+  function attSetPending(name, mime, size, data) {
+    var ext = attExt(name);
+    var meta = attValidMeta({ name: name, mime: mime, size: size, kind: attKindOf(ext) });
+    if (!meta || !attValidData(data, meta)) {
+      flashNotice("that file could not be attached.");
+      return false;
+    }
+    pendingAtt = { name: meta.name, mime: meta.mime, size: meta.size, kind: meta.kind, data: data };
+    attRenderPending();
+    return true;
+  }
+  /* downscale a big image on-device until it fits the image cap.
+     cb(name, mime, size, base64) or cb(null) on failure. */
+  function attShrinkImage(file, name, cb) {
+    var url = null;
+    try { url = URL.createObjectURL(file); } catch (e) {}
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var dims = [1024, 800, 640, 480, 360], qi, di;
+        for (di = 0; di < dims.length; di++) {
+          var scale = Math.min(1, dims[di] / Math.max(img.width, img.height));
+          var w = Math.max(1, Math.round(img.width * scale));
+          var h = Math.max(1, Math.round(img.height * scale));
+          var cv = document.createElement("canvas");
+          cv.width = w; cv.height = h;
+          cv.getContext("2d").drawImage(img, 0, 0, w, h);
+          for (qi = 0; qi < 4; qi++) {
+            var q = [0.82, 0.7, 0.55, 0.4][qi];
+            var durl = cv.toDataURL("image/jpeg", q);
+            var b64 = durl.substring(durl.indexOf(",") + 1);
+            var size = Math.floor(b64.length * 3 / 4);
+            if (size <= ATT_IMG_MAX) {
+              if (url) { try { URL.revokeObjectURL(url); } catch (e2) {} }
+              cb(name.replace(/\.[A-Za-z0-9]+$/, "") + ".jpg", "image/jpeg", size, b64);
+              return;
+            }
+          }
+        }
+      } catch (e3) {}
+      if (url) { try { URL.revokeObjectURL(url); } catch (e4) {} }
+      cb(null);
+    };
+    img.onerror = function () { cb(null); };
+    if (url) { img.src = url; }
+    else {
+      var r = new FileReader();
+      r.onload = function () { img.src = String(r.result || ""); };
+      r.onerror = function () { cb(null); };
+      r.readAsDataURL(file);
+    }
+  }
+  function attPickFile(file) {
+    if (!file) { return; }
+    if (!auth.currentUser) { flashNotice("sign in to attach files."); return; }
+    var name = attCleanName(file.name);
+    var ext = attExt(name);
+    if (ext === "webp") { ext = "jpg"; } /* converted by shrink below */
+    if (!ATT_MIME[ext]) {
+      flashNotice("only png, jpg, gif, txt, md and pdf files can be attached.");
+      return;
+    }
+    if (!file.size) { flashNotice("that file is empty."); return; }
+    var kind = attKindOf(ext);
+    if (kind === "file" && file.size > ATT_FILE_MAX) {
+      flashNotice("that file is " + attKb(file.size) + " - the limit is 200kb.");
+      return;
+    }
+    if (kind === "image" && (file.size > ATT_IMG_MAX || attExt(name) === "webp")) {
+      if (ext === "gif") {
+        flashNotice("that gif is " + attKb(file.size) + " - the limit is 300kb.");
+        return;
+      }
+      flashNotice("shrinking image...");
+      attShrinkImage(file, name, function (n2, mime, size, data) {
+        if (!data) { flashNotice("could not shrink that image on this device."); return; }
+        if (attSetPending(n2, mime, size, data)) { flashNotice("image attached - tap send."); }
+      });
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data = String(reader.result || "");
+      var comma = data.indexOf(",");
+      if (comma >= 0) { data = data.substring(comma + 1); }
+      if (attSetPending(name, ATT_MIME[ext], file.size, data)) {
+        flashNotice("file attached - tap send.");
+      }
+    };
+    reader.onerror = function () { flashNotice("could not read that file on this device."); };
+    reader.readAsDataURL(file);
+  }
+  function attDocsPicker() {
+    var box = document.getElementById("att-docs-picker");
+    if (!box) { return; }
+    if (box.className !== "hidden") { box.className = "hidden"; return; }
+    var uid = myUid();
+    if (!uid) { flashNotice("sign in to attach files."); return; }
+    box.className = "";
+    box.innerHTML = "";
+    var head = document.createElement("div");
+    head.textContent = "attach from your docs files:";
+    box.appendChild(head);
+    var dev = document.createElement("button");
+    dev.className = "mini secondary"; dev.textContent = "from this device";
+    dev.onclick = function () {
+      box.className = "hidden";
+      document.getElementById("att-input").click();
+    };
+    box.appendChild(dev);
+    var close = document.createElement("button");
+    close.className = "mini secondary"; close.textContent = "close";
+    close.onclick = function () { box.className = "hidden"; };
+    box.appendChild(close);
+    var list = document.createElement("div");
+    list.textContent = "loading your files...";
+    box.appendChild(list);
+    db.ref("docFiles/" + uid).once("value", function (snap) {
+      var files = snap.val() || {};
+      list.innerHTML = "";
+      var ids = Object.keys(files);
+      if (!ids.length) {
+        list.textContent = "no uploaded files in docs yet - upload one in docs, or attach from this device.";
+        return;
+      }
+      ids.sort(function (a, b) { return (files[b].at || 0) - (files[a].at || 0); });
+      ids.forEach(function (fid) {
+        var f = files[fid];
+        var b = document.createElement("button");
+        b.className = "mini secondary";
+        b.textContent = attCleanName(f.name) + " (" + attKb(f.size) + ")";
+        b.onclick = function () {
+          b.textContent = "loading...";
+          db.ref("docFileData/" + uid + "/" + fid).once("value", function (ds) {
+            var data = ds.val();
+            box.className = "hidden";
+            if (!data || typeof data !== "string") {
+              flashNotice("that file's data is missing - try uploading it again in docs.");
+              return;
+            }
+            if (attSetPending(f.name, f.mime, f.size, data)) {
+              flashNotice("file attached - tap send.");
+            }
+          }, function () { flashNotice("could not load that file."); });
+        };
+        list.appendChild(b);
+      });
+    }, function () { list.textContent = "could not load your docs files."; });
+  }
+  document.getElementById("att-btn").onclick = function () { attDocsPicker(); };
+  document.getElementById("att-input").onchange = function () {
+    var f = this.files && this.files[0];
+    attPickFile(f);
+    try { this.value = ""; } catch (e) {}
+  };
+
   /* ---------- emoji button (2026-11-29, museCmds -P7dLd3tyVsu8ltemPME) ----------
      a :) button next to the message box opens a picker of the emoji that
      show as pictures in messages (Twemoji art, so Kindles show them too).
