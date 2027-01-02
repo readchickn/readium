@@ -176,7 +176,7 @@
       if (docDirty || docFocused) {
         if (docKnownUpdated) {
           docPendingRemote = d;
-          docEl("doc-saved").textContent = "a collaborator saved changes — yours will overwrite when you stop typing";
+          docEl("doc-saved").textContent = "not saved - a collaborator saved newer changes, choose below"; docConflictUi();
           return;
         }
       }
@@ -186,9 +186,37 @@
     }, function () { docMsg("you do not have access to this doc."); docShowList(); });
   }
   function docUpdateWords() { docEl("doc-words").textContent = docWords(docEl("doc-body").value) + " words"; }
+  function docConflictUi() {
+    var box = docEl("doc-conflict-box");
+    if (!box) {
+      box = document.createElement("p"); box.id = "doc-conflict-box"; box.className = "doc-note";
+      var saved = docEl("doc-saved");
+      saved.parentNode.appendChild(box);
+    }
+    box.innerHTML = "";
+    if (!docPendingRemote) { return; }
+    box.appendChild(document.createTextNode("a collaborator saved newer changes. your typing is paused from saving so nothing gets overwritten. "));
+    var load = document.createElement("button"); load.className = "doc-btn doc-btn2";
+    load.textContent = "load theirs (lose my unsaved typing)";
+    load.onclick = function () {
+      docApplyRemote(docPendingRemote); docPendingRemote = null; docDirty = false;
+      docEl("doc-saved").textContent = "updated by a collaborator"; docConflictUi();
+    };
+    var keep = document.createElement("button"); keep.className = "doc-btn doc-btn2";
+    keep.textContent = "keep mine (overwrite theirs)";
+    keep.onclick = function () {
+      docKnownUpdated = docPendingRemote.updated || docKnownUpdated;
+      docPendingRemote = null; docConflictUi(); docAutosave();
+    };
+    box.appendChild(load); box.appendChild(document.createTextNode(" ")); box.appendChild(keep);
+  }
   function docAutosave() {
     if (!docCurrentId) { return; }
     docDirty = true;
+    if (docPendingRemote) {
+      docEl("doc-saved").textContent = "not saved - choose below first";
+      docConflictUi(); return;
+    }
     docEl("doc-saved").textContent = "saving...";
     if (docSaveTimer) { clearTimeout(docSaveTimer); }
     docSaveTimer = setTimeout(function () {
@@ -284,7 +312,7 @@
   docEl("doc-title").onfocus = docEl("doc-body").onfocus = function () { docFocused = true; };
   docEl("doc-title").onblur = docEl("doc-body").onblur = function () {
     docFocused = false;
-    if (docPendingRemote && !docDirty) { docApplyRemote(docPendingRemote); docPendingRemote = null; }
+    if (docPendingRemote && !docDirty) { docApplyRemote(docPendingRemote); docPendingRemote = null; docConflictUi(); }
   };
   docEl("doc-delete-btn").onclick = function () {
     var uid = myUid(), d = docCache[docCurrentId];
