@@ -2181,6 +2181,7 @@
     <p><b>XP reset + safer XP</b> - Everyone's XP starts fresh at 0, and XP changes are recorded in a ledger so balances, store buys, and tips can't be faked. Store items you own stay yours. XP logs are no longer in bios - your own log moved to settings.</p>
     <p><b>Founders + online status</b> - lunavibe is now a founder with the founder checkmark, and mango gets the founder checkmark too. Settings also has a "show me as online" switch if you don't want other people to see you online - founders can always see the full list, and you'll still get game invites.</p>
     <p><b>bio backgrounds</b> - upload a picture in settings to be the background of your bio.</p>
+    <p><b>copy + paste</b> - tap any text box and use the copy, paste, and select all buttons at the bottom. Copying inside Readium always works, even when the Kindle browser blocks the outside clipboard.</p><!-- copy-paste146-changelog -->
     <p><b>Home + fixes</b> - Home has the new goat logo and a loading screen, founders tap the pencil by the tagline to edit it, and PC mode and Kindle layout got tidied. Plus a round of suggestion fixes: names and profiles, sign-in button, dark mode, emoji pictures, critter XP labels, and a dashboard cleanup.</p>
 </div>
 <div id="log-countdown-entry" class="hidden">
@@ -26790,6 +26791,156 @@ function alcRenderRecipes() {
 })();
   /* loading flash fix: init done, reveal the app */
   if (window.__readiumReady) { window.__readiumReady(); }
+</script>
+
+<!-- copy-paste146: site-wide copy/paste for every text box -->
+<style>
+#cp-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:99999;display:none;background:#fff;color:#111;border:2px solid #111;border-radius:10px;padding:6px;box-shadow:0 2px 10px rgba(0,0,0,.35);white-space:nowrap}
+#cp-bar button{min-height:44px;min-width:76px;margin:0 3px;padding:8px 12px;font-size:16px;border:2px solid #111;border-radius:8px;background:#fff;color:#111}
+#cp-bar button:active{background:#111;color:#fff}
+html[data-theme="dark"] #cp-bar,body.dark #cp-bar{background:#111;color:#fff;border-color:#fff}
+html[data-theme="dark"] #cp-bar button,body.dark #cp-bar button{background:#111;color:#fff;border-color:#fff}
+</style>
+<script>
+(function(){
+"use strict";
+var KEY="readium_clipboard", bar=null, field=null, hideTimer=null;
+function isField(el){
+  if(!el||el.nodeType!==1)return false;
+  var tag=(el.tagName||"").toLowerCase();
+  if(tag==="textarea")return !el.disabled;
+  if(tag==="input"){
+    var t=(el.type||"text").toLowerCase();
+    return !el.disabled&&["text","search","email","url","tel","number","password"].indexOf(t)>=0;
+  }
+  return !!el.isContentEditable;
+}
+function notice(m){try{if(typeof flashNotice==="function"){flashNotice(m);return;}}catch(e){} }
+function store(t){try{localStorage.setItem(KEY,t);}catch(e){}}
+function stored(){try{return localStorage.getItem(KEY)||"";}catch(e){return "";}}
+function fieldText(el){
+  if(el.isContentEditable)return el.innerText||el.textContent||"";
+  return el.value||"";
+}
+function selectedText(el){
+  try{
+    if(el.isContentEditable){
+      var sel=window.getSelection&&window.getSelection();
+      if(sel&&sel.rangeCount&&el.contains(sel.anchorNode))return String(sel.toString()||"");
+      return "";
+    }
+    if(typeof el.selectionStart==="number"&&typeof el.selectionEnd==="number"&&el.selectionEnd>el.selectionStart)
+      return String(el.value||"").substring(el.selectionStart,el.selectionEnd);
+  }catch(e){}
+  return "";
+}
+function selectAll(el){
+  if(!isField(el))return;
+  el.focus();
+  try{
+    if(el.isContentEditable){
+      var r=document.createRange();r.selectNodeContents(el);
+      var sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);
+    }else if(el.setSelectionRange){el.setSelectionRange(0,String(el.value||"").length);}
+    else if(el.select){el.select();}
+  }catch(e){}
+}
+function fire(el){
+  ["input","change"].forEach(function(n){
+    try{var ev=document.createEvent("Event");ev.initEvent(n,true,false);el.dispatchEvent(ev);}catch(e){}
+  });
+}
+function insertText(el,text){
+  if(!isField(el)||el.readOnly||el.disabled)return false;
+  text=String(text==null?"":text);if(!text)return false;
+  el.focus();
+  if(el.isContentEditable){
+    var done=false;
+    try{done=document.execCommand&&document.execCommand("insertText",false,text);}catch(e){}
+    if(!done){
+      try{
+        var sel=window.getSelection();
+        if(sel&&sel.rangeCount){var r=sel.getRangeAt(0);r.deleteContents();var node=document.createTextNode(text);r.insertNode(node);r.setStartAfter(node);r.collapse(true);sel.removeAllRanges();sel.addRange(r);done=true;}
+      }catch(e2){}
+    }
+    if(done)fire(el);
+    return done;
+  }
+  var v=String(el.value||""), a=(typeof el.selectionStart==="number")?el.selectionStart:v.length,
+      b=(typeof el.selectionEnd==="number")?el.selectionEnd:a;
+  el.value=v.substring(0,a)+text+v.substring(b);
+  var pos=a+text.length;
+  try{if(el.setSelectionRange)el.setSelectionRange(pos,pos);}catch(e){}
+  fire(el);return true;
+}
+function copyField(){
+  var el=field;if(!isField(el))return;
+  if((el.type||"").toLowerCase()==="password"){notice("passwords can't be copied");return;}
+  var t=selectedText(el)||fieldText(el);
+  if(!t){notice("nothing to copy yet");return;}
+  store(t); /* in-app clipboard: always works inside Readium */
+  var osDone=false;
+  function ok(){if(!osDone){osDone=true;notice("copied!");}}
+  function fallback(){
+    if(osDone)return;
+    /* try legacy copy of the current selection; if Kindle blocks it,
+       the in-app clipboard above still makes paste work in Readium. */
+    try{
+      var hadSel=!!selectedText(el);
+      if(!hadSel)selectAll(el);
+      if(document.execCommand&&document.execCommand("copy")){ok();return;}
+    }catch(e){}
+    notice("copied in readium - paste works here (kindle may block outside copy)");
+  }
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(ok,fallback);return;
+    }
+  }catch(e){}
+  fallback();
+}
+function pasteField(){
+  var el=field;if(!isField(el))return;
+  if(el.readOnly){notice("this box is read-only");return;}
+  function use(t,fromOs){
+    if(t){ if(insertText(el,t))notice(fromOs?"pasted!":"pasted from readium clipboard"); else notice("paste didn't work here"); }
+    else notice("nothing copied yet - copy something first");
+  }
+  try{
+    if(navigator.clipboard&&navigator.clipboard.readText){
+      navigator.clipboard.readText().then(function(t){use(t||stored(),!!t);},
+        function(){use(stored(),false);});
+      return;
+    }
+  }catch(e){}
+  use(stored(),false);
+}
+function makeBar(){
+  if(bar)return bar;
+  bar=document.createElement("div");bar.id="cp-bar";bar.setAttribute("role","toolbar");
+  bar.setAttribute("aria-label","copy and paste");
+  [["copy",copyField],["paste",pasteField],["select all",function(){selectAll(field);}],
+   ["close",function(){hide();if(field)field.blur();}]].forEach(function(pair){
+    var b=document.createElement("button");b.type="button";b.textContent=pair[0];
+    /* keep focus/selection in the field while tapping */
+    b.addEventListener("mousedown",function(e){e.preventDefault();},false);
+    var lastTouch=0;
+    b.addEventListener("touchstart",function(e){e.preventDefault();lastTouch=Date.now();pair[1]();},false);
+    b.addEventListener("click",function(e){e.preventDefault();if(Date.now()-lastTouch<700)return;pair[1]();},false);
+    bar.appendChild(b);
+  });
+  document.body.appendChild(bar);return bar;
+}
+function show(el){field=el;clearTimeout(hideTimer);makeBar().style.display="block";}
+function hide(){if(bar)bar.style.display="none";}
+document.addEventListener("focusin",function(e){if(isField(e.target))show(e.target);},true);
+document.addEventListener("focusout",function(e){
+  if(isField(e.target)){clearTimeout(hideTimer);hideTimer=setTimeout(function(){
+    if(!isField(document.activeElement))hide();},350);}
+},true);
+/* fields added later by split screens are covered by delegation above */
+window.__cp146={isField:isField,insertText:insertText,selectedText:selectedText,store:store,stored:stored};
+})();
 </script>
 </body>
 </html>
