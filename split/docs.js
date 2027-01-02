@@ -3,7 +3,13 @@
      editors:{uid:true}} + userDocs/<uid>/<id>=true (rules live 2026-12-21).
      Editor writes are PARTIAL updates (title/body/updated child rules);
      owner manages editors/delete. Share: owner adds editor by username,
-     invitee opens with the doc code (userDocs is own-write only). */
+     invitee opens with the doc code (userDocs is own-write only).
+     countdown209: optional docs/<id>/visibility ("public" = signed-in
+     read with the code, absent = private) + docs/<id>/style
+     {font,size,align,spacing}; docVersions/<id>/<verId> snapshots;
+     docStars/<uid>/<id> per-user stars. All absent-safe; new-field
+     writes are separate and best-effort until the docs209 rules
+     draft is approved/published. Undo/redo are local only. */
   var docCurrentId = null, docSaveTimer = null, docCache = {}, docRef = null,
       docDirty = false, docFocused = false, docKnownUpdated = 0, docPendingRemote = null;
   /* countdown171 docs-A state: save sequencing (own-echo + stale
@@ -13,6 +19,15 @@
   var docSaveSeq = 0, docPendingSave = null, docRetryTimer = null,
       docRetryDelay = 2000, docListGen = 0, docFilesGen = 0,
       docNewBusy = false, docJoinBusy = false, docAuthUid = null;
+  /* countdown209 state */
+  var docRole = null, docVisibility = "private", docStars = {},
+      docStyle = { font: "serif", size: "medium", align: "left", spacing: "normal" },
+      docUndoStack = [], docRedoStack = [], docLastKnown = null,
+      docLastUndoPush = 0, docLastVersionAt = 0, docLastVersionTitle = null,
+      docLastVersionBody = null, docVersionBusy = false;
+  var DOC_VERSION_EVERY = 300000, DOC_VERSION_KEEP = 20;
+  /* countdown210 state */
+  var docSearchQuery = "", docPinnedId = null, docCommentQuote = "";
   try { docAuthUid = myUid(); } catch (eAU) {}
   function docValidId(id) { return /^[-_A-Za-z0-9]{8,64}$/.test(String(id || "")); }
   function docClearTimers() {
@@ -28,13 +43,18 @@
     docKnownUpdated = 0; docPendingRemote = null; docPendingSave = null;
     docRetryDelay = 2000; docNewBusy = false; docJoinBusy = false;
     docListGen++; docFilesGen++;
-    docHideShare(); docConflictUi();
+    docRole = null; docVisibility = "private";
+    docUndoStack = []; docRedoStack = []; docLastKnown = null;
+    docLastVersionAt = 0; docLastVersionTitle = null; docLastVersionBody = null;
+    docHideShare(); docHidePopups(); docConflictUi();
     if (clearCache) {
-      docCache = {};
+      docCache = {}; docStars = {};
       try { docFilesCache = {}; } catch (eFC) {}
       var t = docEl("doc-title"), b = docEl("doc-body");
       if (t) { t.value = ""; }
       if (b) { b.value = ""; }
+      docSetTitleText(""); docEditTitle(false);
+      docApplyStyle(null); docUpdateUndoBtns();
       docUpdateWords();
     }
   }
@@ -97,7 +117,35 @@
       "#docs-screen #doc-share-card h2{font-family:Georgia,serif;margin:0 0 8px}" +
       "#docs-screen #doc-share-card .doc-panel{margin:0 0 10px}" +
       "#docs-screen #doc-share-card .doc-btn{margin:4px 6px 4px 0}" +
-      "#docs-screen #doc-share-msg{font-weight:bold;font-size:14px;margin:6px 0}";
+      "#docs-screen #doc-share-msg{font-weight:bold;font-size:14px;margin:6px 0}" +
+      "#doc-title-row{margin:2px 0 6px}" +
+      "#doc-title-text{font-family:Georgia,serif;font-size:22px;font-weight:bold;vertical-align:middle;word-wrap:break-word}" +
+      "#doc-menu-btn{min-width:44px;min-height:44px;padding:6px 10px;margin:0 0 0 8px;vertical-align:middle}" +
+      "#doc-menu-btn .doc-dot{display:block;width:6px;height:6px;border-radius:50%;background:currentColor;margin:3px auto}" +
+      "#docs-screen .doc-popup{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:9999;overflow-y:auto}" +
+      "#docs-screen .doc-popup.doc-hidden{display:none !important}" +
+      "#docs-screen .doc-popup-card{max-width:460px;width:92%;margin:40px auto;background:#f8f6ee;border:2px solid #191a17;border-radius:8px;box-shadow:2px 2px 0 #191a17;padding:14px;box-sizing:border-box}" +
+      "#docs-screen .doc-popup-card h2{font-family:Georgia,serif;margin:0 0 8px}" +
+      "#docs-screen .doc-popup-card .doc-btn{display:block;width:100%;min-height:44px;margin:0 0 8px;text-align:left}" +
+      "#docs-screen .doc-popup-card .doc-style-row .doc-btn{display:inline-block;width:auto;min-height:40px;margin:0 6px 6px 0;text-align:center}" +
+      "#docs-screen .doc-popup-card .doc-btn.doc-picked{background:#191a17;color:#f8f6ee}" +
+      "#docs-screen .doc-popup-card .doc-btn[disabled]{opacity:.45}" +
+      "#doc-undo-btn[disabled],#doc-redo-btn[disabled]{opacity:.4}" +
+      "#doc-history-list .doc-ver{border:2px solid #191a17;border-radius:8px;padding:8px;margin:0 0 8px}" +
+      "#doc-history-list .doc-ver .doc-btn{display:inline-block;width:auto;min-height:40px;margin:4px 6px 0 0}" +
+      "body.dark #docs-screen .doc-popup-card{background:#1c1c1c;color:#eeeeee;border-color:#eeeeee;box-shadow:2px 2px 0 #eeeeee}" +
+      "body.dark #docs-screen .doc-popup-card .doc-btn.doc-picked{background:#eeeeee;color:#111111}" +
+      "#doc-format-row{margin:2px 0 6px}" +
+      "#doc-format-row .doc-btn{min-width:44px;min-height:44px;padding:6px 8px;margin:0 4px 4px 0}" +
+      "#doc-preview-body{border:2px solid #191a17;border-radius:8px;padding:10px;word-wrap:break-word}" +
+      "#doc-preview-body img{max-width:100%;height:auto;display:block;margin:6px 0}" +
+      "#doc-preview-body mark{background:#ffe98a;color:#191a17}" +
+      "#doc-emoji-grid .doc-btn,#doc-graphics-grid .doc-btn{display:inline-block;width:auto;min-height:48px;margin:0 6px 6px 0;text-align:center}" +
+      "#doc-graphics-grid img{width:96px;height:64px;object-fit:cover;display:block}" +
+      "#doc-comments-list .doc-comment{border:2px solid #191a17;border-radius:8px;padding:8px;margin:0 0 8px}" +
+      "#doc-comments-list .doc-comment .doc-btn{display:inline-block;width:auto;min-height:40px;margin:4px 6px 0 0}" +
+      "#doc-share-note-text{width:100%;min-height:56px;box-sizing:border-box;margin:4px 0}" +
+      "#doc-list-search{width:100%;box-sizing:border-box;margin:0 0 8px}";
     document.head.appendChild(st);
     var panel = docEl("doc-share-note").parentNode;
     var popup = document.createElement("div");
@@ -119,6 +167,250 @@
     docEl("docs-screen").appendChild(popup);
     closeBtn.onclick = function () { popup.className = "doc-hidden"; };
     popup.onclick = function (e) { if (e.target === popup) { popup.className = "doc-hidden"; } };
+    docSetup209(card, panel);
+  }
+  /* countdown209 UI: title row + three-dot menu, toolbar undo/redo/
+     history/text-style, menu/history/style popups, visibility box in
+     the share popup. Built here so the index stays untouched. */
+  function docMakePopup(id, heading) {
+    var popup = document.createElement("div");
+    popup.id = id; popup.className = "doc-popup doc-hidden";
+    var card = document.createElement("div"); card.className = "doc-popup-card";
+    var h = document.createElement("h2"); h.textContent = heading;
+    card.appendChild(h);
+    popup.appendChild(card);
+    docEl("docs-screen").appendChild(popup);
+    popup.onclick = function (e) { if (e.target === popup) { popup.className = "doc-popup doc-hidden"; } };
+    return card;
+  }
+  function docPopupBtn(card, id, label, fn) {
+    var b = document.createElement("button");
+    if (id) { b.id = id; }
+    b.className = "doc-btn doc-btn2"; b.textContent = label;
+    b.onclick = fn;
+    card.appendChild(b);
+    return b;
+  }
+  function docSetup209(shareCard, sharePanel) {
+    /* title row: doc name + three-dot graphic; title input hidden
+       until "edit title" in the menu */
+    var titleInput = docEl("doc-title");
+    var row = document.createElement("div"); row.id = "doc-title-row";
+    var name = document.createElement("span"); name.id = "doc-title-text";
+    name.textContent = "untitled";
+    var menuBtn = document.createElement("button");
+    menuBtn.id = "doc-menu-btn"; menuBtn.className = "doc-btn doc-btn2";
+    menuBtn.setAttribute("aria-label", "doc options");
+    for (var di = 0; di < 3; di++) {
+      var dot = document.createElement("span"); dot.className = "doc-dot";
+      menuBtn.appendChild(dot);
+    }
+    row.appendChild(name); row.appendChild(menuBtn);
+    titleInput.parentNode.insertBefore(row, titleInput);
+    var doneBtn = document.createElement("button");
+    doneBtn.id = "doc-title-done"; doneBtn.className = "doc-btn doc-btn2";
+    doneBtn.textContent = "done"; doneBtn.style.display = "none";
+    titleInput.parentNode.insertBefore(doneBtn, titleInput.nextSibling);
+    titleInput.style.display = "none";
+    menuBtn.onclick = function () { docMenuOpen(); };
+    doneBtn.onclick = function () { docEditTitle(false); };
+    titleInput.onkeydown = function (e) {
+      if (e && (e.keyCode === 13 || e.key === "Enter")) { docEditTitle(false); }
+    };
+    /* toolbar: undo / redo / history / text style; share moves into
+       the three-dot menu */
+    var shareBtn = docEl("doc-share-btn");
+    if (shareBtn) { shareBtn.style.display = "none"; }
+    var bar = docEl("doc-download-btn").parentNode;
+    function barBtn(id, label, fn) {
+      var b = document.createElement("button");
+      b.id = id; b.className = "doc-btn doc-btn2"; b.textContent = label;
+      b.onclick = fn;
+      bar.appendChild(b);
+      return b;
+    }
+    barBtn("doc-undo-btn", "undo", function () { docUndo(); });
+    barBtn("doc-redo-btn", "redo", function () { docRedo(); });
+    barBtn("doc-history-btn", "history", function () { docHistoryOpen(); });
+    barBtn("doc-style-btn", "text style", function () { docStyleOpen(); });
+    /* three-dot menu: edit title / share / star / delete */
+    var menu = docMakePopup("doc-menu-popup", "doc options");
+    docPopupBtn(menu, "doc-menu-edit", "edit title", function () {
+      docHidePopups(); docEditTitle(true);
+    });
+    docPopupBtn(menu, "doc-menu-share", "share", function () {
+      docHidePopups();
+      docEl("doc-share-popup").className = ""; docMsg(""); docRenderVisibility();
+    });
+    docPopupBtn(menu, "doc-menu-star", "star doc", function () {
+      docToggleStar(docCurrentId);
+    });
+    docPopupBtn(menu, "doc-menu-pin", "pin to home", function () {
+      docTogglePin(docCurrentId);
+    });
+    docPopupBtn(menu, "doc-menu-delete", "delete", function () {
+      docHidePopups();
+      docEl("doc-delete-btn").onclick();
+    });
+    docPopupBtn(menu, null, "close", function () { docHidePopups(); });
+    /* version history */
+    var hist = docMakePopup("doc-history-popup", "version history");
+    var hmsg = document.createElement("p"); hmsg.id = "doc-history-msg";
+    hmsg.className = "doc-note"; hmsg.style.fontWeight = "bold";
+    hist.appendChild(hmsg);
+    var hlist = document.createElement("div"); hlist.id = "doc-history-list";
+    hist.appendChild(hlist);
+    docPopupBtn(hist, "doc-version-now", "save a version now", function () {
+      docVersionSnapshot(true, function (ok) {
+        if (ok) { docHistoryLoad(); }
+      });
+    });
+    docPopupBtn(hist, null, "close", function () { docHidePopups(); });
+    /* text style: font + layout */
+    var sty = docMakePopup("doc-style-popup", "text style");
+    var groups = [["font", "font"], ["size", "text size"],
+                  ["align", "layout"], ["spacing", "line spacing"]];
+    for (var gi = 0; gi < groups.length; gi++) {
+      var lab = document.createElement("p"); lab.className = "doc-note";
+      var bold = document.createElement("b"); bold.textContent = groups[gi][1] + ":";
+      lab.appendChild(bold);
+      sty.appendChild(lab);
+      var grow = document.createElement("div");
+      grow.id = "doc-style-" + groups[gi][0]; grow.className = "doc-style-row";
+      sty.appendChild(grow);
+    }
+    var smsg = document.createElement("p"); smsg.id = "doc-style-msg";
+    smsg.className = "doc-note"; smsg.style.fontWeight = "bold";
+    sty.appendChild(smsg);
+    docPopupBtn(sty, null, "close", function () { docHidePopups(); });
+    /* public/private in the share popup, above the collaborate panel */
+    var vis = document.createElement("div"); vis.id = "doc-vis-box";
+    vis.className = "doc-panel";
+    var vstat = document.createElement("p"); vstat.id = "doc-vis-status";
+    vstat.className = "doc-note";
+    vis.appendChild(vstat);
+    var vrow = document.createElement("div"); vrow.className = "doc-row";
+    var pub = document.createElement("button");
+    pub.id = "doc-vis-public"; pub.className = "doc-btn doc-btn2";
+    pub.textContent = "make public";
+    pub.onclick = function () { docSetVisibility("public"); };
+    var priv = document.createElement("button");
+    priv.id = "doc-vis-private"; priv.className = "doc-btn doc-btn2";
+    priv.textContent = "make private";
+    priv.onclick = function () { docSetVisibility("private"); };
+    vrow.appendChild(pub); vrow.appendChild(priv);
+    vis.appendChild(vrow);
+    shareCard.insertBefore(vis, sharePanel);
+    docApplyStyle(null); docUpdateUndoBtns();
+    docSetup210();
+  }
+  /* countdown210 UI: docs list search, format toolbar, preview /
+     emoji / graphics / comments / find popups, share-many + note */
+  function docSetup210() {
+    var listView = docEl("doc-list-view");
+    var search = document.createElement("input");
+    search.id = "doc-list-search"; search.className = "doc-input";
+    search.type = "text"; search.maxLength = 60;
+    search.placeholder = "find in docs...";
+    search.setAttribute("autocomplete", "off");
+    listView.insertBefore(search, docEl("doc-list"));
+    search.oninput = function () {
+      docSearchQuery = this.value.replace(/^\s+|\s+$/g, "").toLowerCase();
+      docRenderList();
+    };
+    /* format toolbar above the writing box */
+    var body = docEl("doc-body");
+    var bar = document.createElement("div"); bar.id = "doc-format-row";
+    body.parentNode.insertBefore(bar, body);
+    function fmtBtn(id, label, title, fn) {
+      var b = document.createElement("button");
+      b.id = id; b.className = "doc-btn doc-btn2";
+      b.textContent = label; b.title = title;
+      b.setAttribute("aria-label", title);
+      b.onclick = fn;
+      bar.appendChild(b);
+      return b;
+    }
+    fmtBtn("doc-fmt-bold", "B", "bold", function () { docWrapSelection("**", "**", "bold text"); });
+    fmtBtn("doc-fmt-italic", "I", "italics", function () { docWrapSelection("*", "*", "italic text"); });
+    fmtBtn("doc-fmt-strike", "S", "strikethrough", function () { docWrapSelection("~~", "~~", "struck text"); });
+    fmtBtn("doc-fmt-underline", "U", "underline", function () { docWrapSelection("__", "__", "underlined text"); });
+    fmtBtn("doc-fmt-highlight", "highlight", "highlight", function () { docWrapSelection("==", "==", "highlighted text"); });
+    fmtBtn("doc-fmt-bullet", "\u2022", "bullet list", function () { docLinePrefix("\u2022 "); });
+    fmtBtn("doc-fmt-hyphen", "-", "hyphen list", function () { docLinePrefix("- "); });
+    fmtBtn("doc-fmt-check", "\u2610", "checkbox list", function () { docLinePrefix("- [ ] "); });
+    fmtBtn("doc-fmt-emoji", "emoji", "add an emoji", function () { docEmojiOpen(); });
+    fmtBtn("doc-fmt-graphic", "graphic", "add a preloaded graphic", function () { docGraphicsOpen(); });
+    fmtBtn("doc-fmt-comment", "comment", "comment on the selected text", function () { docCommentsOpen(true); });
+    fmtBtn("doc-fmt-comments", "comments", "see comments", function () { docCommentsOpen(false); });
+    fmtBtn("doc-fmt-find", "find", "find in this doc", function () { docFindOpen(); });
+    fmtBtn("doc-fmt-preview", "preview", "preview formatting", function () { docPreviewOpen(); });
+    /* preview */
+    var prev = docMakePopup("doc-preview-popup", "preview");
+    var ptitle = document.createElement("h2"); ptitle.id = "doc-preview-title";
+    prev.appendChild(ptitle);
+    var pbody = document.createElement("div"); pbody.id = "doc-preview-body";
+    prev.appendChild(pbody);
+    docPopupBtn(prev, null, "close", function () { docHidePopups(); });
+    /* emojis */
+    var emo = docMakePopup("doc-emoji-popup", "add an emoji");
+    var egrid = document.createElement("div"); egrid.id = "doc-emoji-grid";
+    emo.appendChild(egrid);
+    docPopupBtn(emo, null, "close", function () { docHidePopups(); });
+    /* preloaded graphics */
+    var gfx = docMakePopup("doc-graphics-popup", "preloaded graphics");
+    var gnote = document.createElement("p"); gnote.className = "doc-note";
+    gnote.textContent = "tap a graphic to put it in your doc where your cursor is.";
+    gfx.appendChild(gnote);
+    var ggrid = document.createElement("div"); ggrid.id = "doc-graphics-grid";
+    gfx.appendChild(ggrid);
+    docPopupBtn(gfx, null, "close", function () { docHidePopups(); });
+    /* comments */
+    var com = docMakePopup("doc-comments-popup", "comments");
+    var cmsg = document.createElement("p"); cmsg.id = "doc-comments-msg";
+    cmsg.className = "doc-note"; cmsg.style.fontWeight = "bold";
+    com.appendChild(cmsg);
+    var cquote = document.createElement("p"); cquote.id = "doc-comment-quote";
+    cquote.className = "doc-note";
+    com.appendChild(cquote);
+    var cinput = document.createElement("textarea");
+    cinput.id = "doc-comment-input"; cinput.className = "doc-input";
+    cinput.maxLength = 1000; cinput.placeholder = "write a comment...";
+    cinput.style.width = "100%"; cinput.style.minHeight = "64px";
+    cinput.style.boxSizing = "border-box";
+    com.appendChild(cinput);
+    docPopupBtn(com, "doc-comment-post", "post comment", function () { docCommentPost(); });
+    var clist = document.createElement("div"); clist.id = "doc-comments-list";
+    com.appendChild(clist);
+    docPopupBtn(com, null, "close", function () { docHidePopups(); });
+    /* find in doc */
+    var find = docMakePopup("doc-find-popup", "find in this doc");
+    var finput = document.createElement("input");
+    finput.id = "doc-find-input"; finput.className = "doc-input";
+    finput.type = "text"; finput.maxLength = 80;
+    finput.placeholder = "words to find...";
+    finput.style.width = "100%"; finput.style.boxSizing = "border-box";
+    find.appendChild(finput);
+    var fmsg = document.createElement("p"); fmsg.id = "doc-find-msg";
+    fmsg.className = "doc-note"; fmsg.style.fontWeight = "bold";
+    find.appendChild(fmsg);
+    docPopupBtn(find, "doc-find-next", "find next", function () { docFindNext(); });
+    docPopupBtn(find, null, "close", function () { docHidePopups(); });
+    /* share with multiple people + a note */
+    var nameInput = docEl("doc-share-name");
+    nameInput.maxLength = 200;
+    nameInput.placeholder = "usernames, separated by commas";
+    nameInput.style.width = "100%";
+    var note = document.createElement("textarea");
+    note.id = "doc-share-note-text"; note.className = "doc-input";
+    note.maxLength = 300;
+    note.placeholder = "add a note for them (optional)...";
+    nameInput.parentNode.parentNode.insertBefore(note, nameInput.parentNode.nextSibling);
+    docEl("doc-add-editor-btn").textContent = "share with them";
+    var shareNote = docEl("doc-share-note");
+    if (shareNote) {
+      shareNote.innerHTML = "<b>collaborate:</b> add people by username (separate names with commas, up to 10 at once) and they get a note and a DM that you sent them a doc - tapping it opens it. doc code (backup):";
+    }
   }
   function docHideShare() { var p = docEl("doc-share-popup"); if (p) { p.className = "doc-hidden"; } }
   docSetupLayout();
@@ -132,19 +424,788 @@
     }
   })();
 
+
+  /* ---- countdown209: menu, star, visibility, style, undo, versions ---- */
+  function docHidePopups() {
+    var ids = ["doc-menu-popup", "doc-history-popup", "doc-style-popup",
+               "doc-preview-popup", "doc-emoji-popup", "doc-graphics-popup",
+               "doc-comments-popup", "doc-find-popup"];
+    for (var i = 0; i < ids.length; i++) {
+      var p = docEl(ids[i]);
+      if (p) { p.className = "doc-popup doc-hidden"; }
+    }
+  }
+  function docCanEdit() { return docRole !== "viewer"; }
+  function docSetTitleText(t) {
+    var n = docEl("doc-title-text");
+    if (n) { n.textContent = t || "untitled"; }
+  }
+  function docEditTitle(show) {
+    var input = docEl("doc-title"), done = docEl("doc-title-done");
+    if (!input) { return; }
+    if (show && !docCanEdit()) { docMsg("only editors can change the title."); return; }
+    input.style.display = show ? "" : "none";
+    if (done) { done.style.display = show ? "" : "none"; }
+    if (show) { try { input.focus(); input.select(); } catch (eF) {} }
+    else { docSetTitleText(input.value); }
+  }
+  function docMenuOpen() {
+    if (!docCurrentId) { return; }
+    var edit = docEl("doc-menu-edit"), star = docEl("doc-menu-star"),
+        del = docEl("doc-menu-delete");
+    if (edit) { edit.style.display = docCanEdit() ? "" : "none"; }
+    if (star) {
+      star.textContent = docStars[docCurrentId] ? "\u2605 starred - tap to unstar" : "\u2606 star doc";
+    }
+    var pin = docEl("doc-menu-pin");
+    if (pin) {
+      pin.textContent = docPinnedId === docCurrentId ? "unpin from home" : "pin to home";
+    }
+    if (del) {
+      del.textContent = docRole === "owner" ? "delete" :
+        (docRole === "viewer" ? "remove from my docs" : "leave doc");
+    }
+    docEl("doc-menu-popup").className = "doc-popup";
+  }
+  function docLoadStars(cb) {
+    var uid = myUid();
+    if (!uid) { docStars = {}; if (cb) { cb(); } return; }
+    db.ref("docStars/" + uid).once("value", function (snap) {
+      if (uid === myUid()) { docStars = snap.val() || {}; }
+      if (cb) { cb(); }
+    }, function () { if (cb) { cb(); } });
+  }
+  function docToggleStar(id) {
+    var uid = docCheckAuth();
+    if (!uid || !id) { return; }
+    var on = !docStars[id];
+    db.ref("docStars/" + uid + "/" + id).set(on ? true : null, function (err) {
+      if (err) { docMsg("starring is not available yet."); return; }
+      if (on) { docStars[id] = true; } else { delete docStars[id]; }
+      docMsg(on ? "starred! starred docs sit at the top of your list." : "unstarred.");
+      if (docCurrentId === id && docEl("doc-menu-popup").className === "doc-popup") {
+        docMenuOpen();
+      }
+      docRenderList();
+    });
+  }
+  function docRenderVisibility() {
+    var stat = docEl("doc-vis-status");
+    if (!stat) { return; }
+    var pub = docVisibility === "public";
+    stat.textContent = pub ?
+      "this doc is public: anyone signed in with the doc code can read it. only you and your editors can change it." :
+      "this doc is private: only you and your editors can open it.";
+    if (docRole !== "owner") {
+      stat.textContent += " only the owner can change this.";
+    }
+    var pb = docEl("doc-vis-public"), pv = docEl("doc-vis-private");
+    if (pb) { pb.disabled = pub || docRole !== "owner"; }
+    if (pv) { pv.disabled = !pub || docRole !== "owner"; }
+  }
+  function docSetVisibility(v) {
+    if (!docCurrentId || docRole !== "owner") {
+      docMsg("only the owner can change public/private."); return;
+    }
+    var id = docCurrentId;
+    db.ref("docs/" + id + "/visibility").set(v, function (err) {
+      if (err) { docMsg("public/private is not available yet."); return; }
+      if (docCurrentId === id) {
+        docVisibility = v; docRenderVisibility();
+        if (docCache[id]) { docCache[id].visibility = v; }
+      }
+      docMsg(v === "public" ?
+        "public now - anyone signed in with the doc code can read it." :
+        "private now - only you and your editors can open it.");
+    });
+  }
+  /* text style: font + layout, saved on the doc for everyone */
+  var DOC_STYLE_OPTS = {
+    font: [["serif", "serif"], ["sans", "sans"], ["mono", "mono"]],
+    size: [["small", "small"], ["medium", "medium"], ["large", "large"], ["xlarge", "extra large"]],
+    align: [["left", "left"], ["center", "center"], ["right", "right"], ["justify", "justify"]],
+    spacing: [["tight", "tight"], ["normal", "normal"], ["wide", "wide"]]
+  };
+  function docStyleClean(s) {
+    s = s || {};
+    function pick(key, fallback) {
+      var opts = DOC_STYLE_OPTS[key];
+      for (var i = 0; i < opts.length; i++) {
+        if (s[key] === opts[i][0]) { return s[key]; }
+      }
+      return fallback;
+    }
+    return { font: pick("font", "serif"), size: pick("size", "medium"),
+             align: pick("align", "left"), spacing: pick("spacing", "normal") };
+  }
+  function docStyleCss(s) {
+    s = docStyleClean(s);
+    return {
+      family: s.font === "sans" ? "Arial,Helvetica,sans-serif" :
+        (s.font === "mono" ? "Courier New,monospace" : "Georgia,serif"),
+      px: { small: 14, medium: 17, large: 20, xlarge: 24 }[s.size],
+      align: s.align,
+      lh: { tight: "1.3", normal: "1.6", wide: "2" }[s.spacing]
+    };
+  }
+  function docApplyStyle(s) {
+    docStyle = docStyleClean(s);
+    var css = docStyleCss(docStyle);
+    var body = docEl("doc-body"), title = docEl("doc-title"),
+        name = docEl("doc-title-text");
+    if (body) {
+      body.style.fontFamily = css.family;
+      body.style.fontSize = css.px + "px";
+      body.style.textAlign = css.align;
+      body.style.lineHeight = css.lh;
+    }
+    if (title) { title.style.fontFamily = css.family; }
+    if (name) { name.style.fontFamily = css.family; }
+  }
+  function docStyleOpen() {
+    if (!docCurrentId) { return; }
+    docRenderStyleOptions();
+    docEl("doc-style-msg").textContent = docCanEdit() ? "" :
+      "you can preview text style here, but only editors can save it for everyone.";
+    docEl("doc-style-popup").className = "doc-popup";
+  }
+  function docRenderStyleOptions() {
+    var keys = ["font", "size", "align", "spacing"];
+    for (var k = 0; k < keys.length; k++) {
+      (function (key) {
+        var box = docEl("doc-style-" + key);
+        if (!box) { return; }
+        box.innerHTML = "";
+        var opts = DOC_STYLE_OPTS[key];
+        for (var i = 0; i < opts.length; i++) {
+          (function (val, label) {
+            var b = document.createElement("button");
+            b.className = "doc-btn doc-btn2" + (docStyle[key] === val ? " doc-picked" : "");
+            b.textContent = label;
+            b.onclick = function () {
+              var next = docStyleClean(docStyle);
+              next[key] = val;
+              docApplyStyle(next);
+              docRenderStyleOptions();
+              docStyleSave();
+            };
+            box.appendChild(b);
+          })(opts[i][0], opts[i][1]);
+        }
+      })(keys[k]);
+    }
+  }
+  function docStyleSave() {
+    if (!docCurrentId) { return; }
+    if (!docCanEdit()) { return; }
+    var id = docCurrentId, style = docStyleClean(docStyle);
+    db.ref("docs/" + id + "/style").set(style, function (err) {
+      var m = docEl("doc-style-msg");
+      if (err) {
+        if (m) { m.textContent = "text style could not save for everyone yet - it still shows on this device."; }
+        return;
+      }
+      if (docCache[id]) { docCache[id].style = style; }
+      if (m) { m.textContent = "saved - everyone who opens this doc sees this style."; }
+    });
+  }
+  /* undo/redo: local title+body stacks */
+  function docUndoPush(stack, state) {
+    if (!state) { return stack; }
+    stack.push({ title: state.title || "", body: state.body || "" });
+    var chars = 0, i;
+    for (i = 0; i < stack.length; i++) { chars += stack[i].body.length; }
+    while (stack.length > 50 || chars > 2000000) {
+      chars -= stack[0].body.length;
+      stack.shift();
+    }
+    return stack;
+  }
+  function docUpdateUndoBtns() {
+    var u = docEl("doc-undo-btn"), r = docEl("doc-redo-btn");
+    if (u) { u.disabled = !docUndoStack.length || !docCanEdit(); }
+    if (r) { r.disabled = !docRedoStack.length || !docCanEdit(); }
+  }
+  function docNoteEdit() {
+    var now = Date.now();
+    var cur = { title: docEl("doc-title").value, body: docEl("doc-body").value };
+    if (docLastKnown && (now - docLastUndoPush > 800 ||
+        Math.abs(cur.body.length - docLastKnown.body.length) > 200)) {
+      docUndoPush(docUndoStack, docLastKnown);
+      docRedoStack = [];
+      docLastUndoPush = now;
+    }
+    docLastKnown = cur;
+    docUpdateUndoBtns();
+  }
+  function docApplyUndoState(state) {
+    docEl("doc-title").value = state.title;
+    docEl("doc-body").value = state.body;
+    docSetTitleText(state.title);
+    docLastKnown = { title: state.title, body: state.body };
+    docLastUndoPush = Date.now();
+    docUpdateWords(); docUpdateUndoBtns(); docAutosave();
+  }
+  function docUndo() {
+    if (!docUndoStack.length || !docCanEdit()) { return; }
+    docUndoPush(docRedoStack,
+      { title: docEl("doc-title").value, body: docEl("doc-body").value });
+    docApplyUndoState(docUndoStack.pop());
+  }
+  function docRedo() {
+    if (!docRedoStack.length || !docCanEdit()) { return; }
+    docUndoPush(docUndoStack,
+      { title: docEl("doc-title").value, body: docEl("doc-body").value });
+    docApplyUndoState(docRedoStack.pop());
+  }
+  /* version history: snapshots in docVersions/<id> */
+  function docVersionPruneIds(versions, keep) {
+    var ids = [], id;
+    for (id in versions) {
+      if (versions.hasOwnProperty(id)) { ids.push(id); }
+    }
+    ids.sort(function (a, b) {
+      return ((versions[a] || {}).at || 0) - ((versions[b] || {}).at || 0);
+    });
+    return ids.length > keep ? ids.slice(0, ids.length - keep) : [];
+  }
+  function docVersionPrune(id, versions) {
+    var drop = docVersionPruneIds(versions || {}, DOC_VERSION_KEEP);
+    for (var i = 0; i < drop.length; i++) {
+      db.ref("docVersions/" + id + "/" + drop[i]).remove();
+    }
+  }
+  function docVersionSnapshot(manual, cb) {
+    var uid = myUid();
+    function done(ok) { if (cb) { cb(ok); } }
+    if (!uid || !docCurrentId || !docCanEdit() || docVersionBusy) { done(false); return; }
+    var id = docCurrentId;
+    var title = docEl("doc-title").value, body = docEl("doc-body").value;
+    if (!manual && title === docLastVersionTitle && body === docLastVersionBody) {
+      done(false); return;
+    }
+    if (manual && title === docLastVersionTitle && body === docLastVersionBody) {
+      docEl("doc-history-msg").textContent = "no changes since the last saved version.";
+      done(false); return;
+    }
+    docVersionBusy = true;
+    db.ref("docVersions/" + id).push(
+      { title: title, body: body, at: Date.now(), by: uid },
+      function (err) {
+        docVersionBusy = false;
+        if (err) {
+          if (manual) {
+            docEl("doc-history-msg").textContent = "version history is not available yet.";
+          }
+          done(false); return;
+        }
+        if (docCurrentId === id) {
+          docLastVersionAt = Date.now();
+          docLastVersionTitle = title; docLastVersionBody = body;
+        }
+        if (manual) {
+          docEl("doc-history-msg").textContent = "version saved.";
+        }
+        db.ref("docVersions/" + id).once("value", function (snap) {
+          docVersionPrune(id, snap.val() || {});
+        }, function () {});
+        done(true);
+      });
+  }
+  function docVersionBaseline(id, d) {
+    docLastVersionAt = 0; docLastVersionTitle = null; docLastVersionBody = null;
+    if (!docCanEdit()) { return; }
+    db.ref("docVersions/" + id).orderByKey().limitToLast(1).once("value",
+      function (snap) {
+        if (docCurrentId !== id) { return; }
+        var v = snap.val(), key = null, k;
+        if (v) { for (k in v) { if (v.hasOwnProperty(k)) { key = k; } } }
+        if (key && v[key]) {
+          docLastVersionAt = v[key].at || 0;
+          docLastVersionTitle = v[key].title || "";
+          docLastVersionBody = v[key].body || "";
+        } else if ((d.title || "") || (d.body || "")) {
+          /* first version for an older doc: snapshot what is there */
+          docVersionSnapshot(false);
+        }
+      }, function () {});
+  }
+  function docHistoryOpen() {
+    if (!docCurrentId) { return; }
+    docEl("doc-history-popup").className = "doc-popup";
+    docEl("doc-version-now").style.display = docCanEdit() ? "" : "none";
+    docHistoryLoad();
+  }
+  function docHistoryLoad() {
+    var id = docCurrentId, list = docEl("doc-history-list"),
+        msg = docEl("doc-history-msg");
+    if (!id || !list) { return; }
+    msg.textContent = "loading versions...";
+    list.innerHTML = "";
+    db.ref("docVersions/" + id).once("value", function (snap) {
+      if (docCurrentId !== id) { return; }
+      var versions = snap.val() || {}, ids = [], k;
+      for (k in versions) {
+        if (versions.hasOwnProperty(k)) { ids.push(k); }
+      }
+      ids.sort(function (a, b) {
+        return ((versions[b] || {}).at || 0) - ((versions[a] || {}).at || 0);
+      });
+      msg.textContent = ids.length ?
+        ids.length + (ids.length === 1 ? " saved version" : " saved versions") +
+          " - the newest " + DOC_VERSION_KEEP + " are kept." :
+        "no saved versions yet - versions save by themselves while you write, or tap save a version now.";
+      docVersionPrune(id, versions);
+      var uid = myUid();
+      ids.forEach(function (vid) {
+        var v = versions[vid] || {};
+        var box = document.createElement("div"); box.className = "doc-ver";
+        var head = document.createElement("p"); head.className = "doc-note";
+        head.textContent = fmtMsgStamp(v.at) + " \u00b7 " + docWords(v.body) + " words";
+        box.appendChild(head);
+        var who = document.createElement("p"); who.className = "doc-note";
+        who.textContent = "by \u2026";
+        box.appendChild(who);
+        if (v.by) {
+          db.ref("users/" + v.by + "/name").once("value", function (ns) {
+            who.textContent = "by " + (ns.val() || "someone");
+          }, function () { who.textContent = "by someone"; });
+        }
+        var prev = document.createElement("p"); prev.className = "doc-note";
+        var text = String(v.body || "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+        prev.textContent = text ? text.substring(0, 120) + (text.length > 120 ? "\u2026" : "") : "(empty)";
+        box.appendChild(prev);
+        if (docCanEdit()) {
+          var restore = document.createElement("button");
+          restore.className = "doc-btn doc-btn2"; restore.textContent = "restore this version";
+          restore.onclick = function () { docVersionRestore(v); };
+          box.appendChild(restore);
+        }
+        if (docRole === "owner" || v.by === uid) {
+          var del = document.createElement("button");
+          del.className = "doc-btn doc-btn2"; del.textContent = "delete version";
+          del.onclick = function () {
+            db.ref("docVersions/" + id + "/" + vid).remove(function (err) {
+              if (err) { msg.textContent = "could not delete that version."; return; }
+              docHistoryLoad();
+            });
+          };
+          box.appendChild(del);
+        }
+        list.appendChild(box);
+      });
+    }, function () {
+      if (docCurrentId === id) {
+        msg.textContent = "version history is not available yet.";
+      }
+    });
+  }
+  function docVersionRestore(v) {
+    if (!docCurrentId || !docCanEdit()) { return; }
+    askConfirm("restore the version from " + fmtMsgStamp(v.at) +
+      "? your current text is saved as a version first, and undo can bring it back.",
+      function () {
+        docUndoPush(docUndoStack,
+          { title: docEl("doc-title").value, body: docEl("doc-body").value });
+        docRedoStack = [];
+        docVersionSnapshot(true, function () {
+          docHidePopups();
+          docApplyUndoState({ title: v.title || "", body: v.body || "" });
+          docMsg("restored the version from " + fmtMsgStamp(v.at) + ".");
+        });
+      });
+  }
+
+
+  /* ---- countdown210: pin, formatting, comments, emoji, graphics, find ---- */
+  function docPinKey(uid) { return "readium_pinned_doc_" + uid; }
+  function docLoadPin(cb) {
+    var uid = myUid();
+    if (!uid) { docPinnedId = null; if (cb) { cb(); } return; }
+    try { docPinnedId = localStorage.getItem(docPinKey(uid)) || null; }
+    catch (e) { docPinnedId = null; }
+    db.ref("docPins/" + uid).once("value", function (snap) {
+      var synced = snap.val();
+      if (uid === myUid() && typeof synced === "string" && synced) {
+        docPinnedId = synced;
+        try { localStorage.setItem(docPinKey(uid), synced); } catch (e2) {}
+      }
+      if (cb) { cb(); }
+    }, function () { if (cb) { cb(); } });
+  }
+  function docTogglePin(id) {
+    var uid = docCheckAuth();
+    if (!uid || !id) { return; }
+    var pinning = docPinnedId !== id;
+    docPinnedId = pinning ? id : null;
+    try {
+      if (pinning) { localStorage.setItem(docPinKey(uid), id); }
+      else { localStorage.removeItem(docPinKey(uid)); }
+    } catch (e) {}
+    db.ref("docPins/" + uid).set(pinning ? id : null, function (err) {
+      docMsg(pinning ?
+        (err ? "pinned to home on this device." : "pinned to home! it sits above your pinned apps.") :
+        "unpinned from home.");
+      if (docCurrentId === id &&
+          docEl("doc-menu-popup").className === "doc-popup") { docMenuOpen(); }
+    });
+  }
+  function docBeforeFormat() {
+    docUndoPush(docUndoStack,
+      { title: docEl("doc-title").value, body: docEl("doc-body").value });
+    docRedoStack = [];
+  }
+  function docAfterFormat(selStart, selEnd) {
+    var body = docEl("doc-body");
+    docLastKnown = { title: docEl("doc-title").value, body: body.value };
+    docLastUndoPush = Date.now();
+    docUpdateWords(); docUpdateUndoBtns(); docAutosave();
+    try {
+      body.focus();
+      body.selectionStart = selStart;
+      body.selectionEnd = selEnd;
+    } catch (e) {}
+  }
+  function docWrapSelection(before, after, placeholder) {
+    if (!docCanEdit()) { docMsg("only editors can format this doc."); return; }
+    var body = docEl("doc-body");
+    var start = body.selectionStart, end = body.selectionEnd;
+    if (start === null || start === undefined) { start = end = body.value.length; }
+    var selected = body.value.substring(start, end) || placeholder;
+    docBeforeFormat();
+    body.value = body.value.substring(0, start) + before + selected + after +
+      body.value.substring(end);
+    docAfterFormat(start + before.length, start + before.length + selected.length);
+  }
+  function docLinePrefix(prefix) {
+    if (!docCanEdit()) { docMsg("only editors can format this doc."); return; }
+    var body = docEl("doc-body");
+    var start = body.selectionStart, end = body.selectionEnd;
+    if (start === null || start === undefined) { start = end = body.value.length; }
+    var lineStart = body.value.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+    var lineEnd = body.value.indexOf("\n", end);
+    if (lineEnd === -1) { lineEnd = body.value.length; }
+    var lines = body.value.substring(lineStart, lineEnd).split("\n");
+    var allPrefixed = lines.length > 0;
+    var i;
+    for (i = 0; i < lines.length; i++) {
+      var has = lines[i].indexOf(prefix) === 0 ||
+        (prefix === "- [ ] " && /^- \[[xX]\] /.test(lines[i]));
+      if (!has) { allPrefixed = false; }
+    }
+    for (i = 0; i < lines.length; i++) {
+      if (allPrefixed) {
+        lines[i] = lines[i].replace(/^- \[[ xX]\] /, "").replace(
+          new RegExp("^" + prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "");
+      } else if (lines[i].indexOf(prefix) !== 0) {
+        lines[i] = prefix + lines[i];
+      }
+    }
+    docBeforeFormat();
+    var joined = lines.join("\n");
+    body.value = body.value.substring(0, lineStart) + joined +
+      body.value.substring(lineEnd);
+    docAfterFormat(lineStart, lineStart + joined.length);
+  }
+  function docInsertText(text) {
+    if (!docCanEdit()) { docMsg("only editors can change this doc."); return; }
+    var body = docEl("doc-body");
+    var start = body.selectionStart, end = body.selectionEnd;
+    if (start === null || start === undefined) { start = end = body.value.length; }
+    docBeforeFormat();
+    body.value = body.value.substring(0, start) + text + body.value.substring(end);
+    docAfterFormat(start + text.length, start + text.length);
+  }
+  /* marker text -> safe html. Escapes first, then transforms.
+     Graphics only from this site's own preloaded art files. */
+  function docFormatHtml(text) {
+    function inline(s) {
+      s = docEsc(s);
+      s = s.replace(/\[\[img:([A-Za-z0-9\/._-]+)\]\]/g, function (m, path) {
+        if (/^(split\/[a-z0-9-]+\.(png|jpg)|logo-goat-lunar\.png|edit-pencil\.png)$/.test(path)) {
+          return "<img src=\"" + path + "\" alt=\"graphic\">";
+        }
+        return m;
+      });
+      s = s.replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>");
+      s = s.replace(/~~([^~\n]+)~~/g, "<s>$1</s>");
+      s = s.replace(/==([^=\n]+)==/g, "<mark>$1</mark>");
+      s = s.replace(/__([^_\n]+)__/g, "<u>$1</u>");
+      s = s.replace(/\*([^*\n]+)\*/g, "<i>$1</i>");
+      return s;
+    }
+    var lines = String(text || "").split("\n"), out = "", inList = false;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i], m;
+      if ((m = /^- \[( |x|X)\] (.*)$/.exec(line))) {
+        if (inList) { out += "</ul>"; inList = false; }
+        out += "<div><label><input type=\"checkbox\" data-doc-line=\"" + i + "\"" +
+          (m[1] === " " ? "" : " checked") + "> " + inline(m[2]) + "</label></div>";
+      } else if ((m = /^\u2022 (.*)$/.exec(line)) || (m = /^- (.*)$/.exec(line))) {
+        if (!inList) { out += "<ul>"; inList = true; }
+        out += "<li>" + inline(m[1]) + "</li>";
+      } else {
+        if (inList) { out += "</ul>"; inList = false; }
+        out += line.replace(/^\s+|\s+$/g, "") ? "<p>" + inline(line) + "</p>" : "";
+      }
+    }
+    if (inList) { out += "</ul>"; }
+    return out;
+  }
+  function docPreviewOpen() {
+    if (!docCurrentId) { return; }
+    docEl("doc-preview-title").textContent = docEl("doc-title").value || "untitled";
+    var box = docEl("doc-preview-body");
+    var css = docStyleCss(docStyle);
+    box.style.fontFamily = css.family;
+    box.style.fontSize = css.px + "px";
+    box.style.textAlign = css.align;
+    box.style.lineHeight = css.lh;
+    box.innerHTML = docFormatHtml(docEl("doc-body").value) ||
+      "<p class=\"doc-note\">nothing written yet.</p>";
+    var boxes = box.getElementsByTagName("input");
+    for (var i = 0; i < boxes.length; i++) {
+      (function (input) {
+        input.disabled = !docCanEdit();
+        input.onchange = function () {
+          docToggleCheckbox(parseInt(input.getAttribute("data-doc-line"), 10),
+            input.checked);
+        };
+      })(boxes[i]);
+    }
+    docEl("doc-preview-popup").className = "doc-popup";
+  }
+  function docToggleCheckbox(lineIdx, checked) {
+    if (!docCanEdit() || isNaN(lineIdx)) { return; }
+    var body = docEl("doc-body");
+    var lines = body.value.split("\n");
+    if (!lines[lineIdx] || !/^- \[[ xX]\] /.test(lines[lineIdx])) { return; }
+    docBeforeFormat();
+    lines[lineIdx] = lines[lineIdx].replace(/^- \[[ xX]\] /,
+      checked ? "- [x] " : "- [ ] ");
+    body.value = lines.join("\n");
+    docLastKnown = { title: docEl("doc-title").value, body: body.value };
+    docUpdateWords(); docUpdateUndoBtns(); docAutosave();
+    docPreviewOpen();
+  }
+  var DOC_EMOJIS = ["\uD83D\uDE00","\uD83D\uDE02","\uD83D\uDE0A","\uD83D\uDE0D",
+    "\uD83E\uDD14","\uD83D\uDE34","\uD83D\uDE2D","\uD83D\uDE21","\uD83D\uDC4D",
+    "\uD83D\uDC4E","\uD83D\uDC4F","\uD83D\uDE4F","\u2764\uFE0F","\u2B50",
+    "\uD83D\uDD25","\u2728","\uD83C\uDF89","\uD83C\uDF82","\uD83C\uDF55",
+    "\u2615","\uD83C\uDF19","\u2600\uFE0F","\uD83C\uDF08","\uD83D\uDC31",
+    "\uD83D\uDC36","\uD83D\uDC14","\uD83E\uDD90","\uD83C\uDF38","\uD83C\uDF32",
+    "\uD83D\uDCDA","\u270F\uFE0F","\uD83D\uDCA1","\u2753","\u2757","\u2705","\u274C"];
+  function docEmojiOpen() {
+    var grid = docEl("doc-emoji-grid");
+    if (!grid.children.length) {
+      DOC_EMOJIS.forEach(function (emo) {
+        var b = document.createElement("button");
+        b.className = "doc-btn doc-btn2"; b.textContent = emo;
+        b.style.fontSize = "24px";
+        b.onclick = function () { docHidePopups(); docInsertText(emo); };
+        grid.appendChild(b);
+      });
+    }
+    docEl("doc-emoji-popup").className = "doc-popup";
+  }
+  var DOC_GRAPHICS = [
+    ["readium logo", "logo-goat-lunar.png"],
+    ["january banner", "split/jan-banner.jpg"],
+    ["critter catch", "split/critter-catch.png"],
+    ["krillion", "split/krillion.png"],
+    ["chickn crossy road", "split/chickn-crossy.png"],
+    ["pictionary", "split/pictionary.png"],
+    ["snake", "split/snake.png"],
+    ["solitaire", "split/solitaire.png"],
+    ["tic tac toe", "split/tic-tac-toe.png"],
+    ["would you rather", "split/would-you-rather.jpg"],
+    ["oregon trail", "split/oregon-trail.jpg"],
+    ["outbreak", "split/outbreak.png"],
+    ["starfall", "split/starfall.png"],
+    ["life sim", "split/life-sim.png"],
+    ["uno", "split/uno.png"],
+    ["pencil", "edit-pencil.png"]
+  ];
+  function docGraphicsOpen() {
+    var grid = docEl("doc-graphics-grid");
+    if (!grid.children.length) {
+      DOC_GRAPHICS.forEach(function (g) {
+        var b = document.createElement("button");
+        b.className = "doc-btn doc-btn2";
+        b.setAttribute("aria-label", g[0]);
+        var img = document.createElement("img");
+        img.src = g[1]; img.alt = g[0]; img.loading = "lazy";
+        b.appendChild(img);
+        var lab = document.createElement("span");
+        lab.textContent = g[0];
+        b.appendChild(lab);
+        b.onclick = function () {
+          docHidePopups();
+          docInsertText("\n[[img:" + g[1] + "]]\n");
+        };
+        grid.appendChild(b);
+      });
+    }
+    docEl("doc-graphics-popup").className = "doc-popup";
+  }
+  function docCommentsOpen(addMode) {
+    if (!docCurrentId) { return; }
+    var body = docEl("doc-body");
+    var start = body.selectionStart, end = body.selectionEnd;
+    docCommentQuote = (start !== null && start !== undefined && end > start) ?
+      body.value.substring(start, end).substring(0, 300) : "";
+    docEl("doc-comment-quote").textContent = docCommentQuote ?
+      "commenting on: \u201c" + docCommentQuote + "\u201d" :
+      (docCanEdit() ? "tip: select some text first to comment on that part." : "");
+    docEl("doc-comment-input").style.display = docCanEdit() ? "" : "none";
+    docEl("doc-comment-post").style.display = docCanEdit() ? "" : "none";
+    docEl("doc-comments-popup").className = "doc-popup";
+    docCommentsLoad();
+    if (addMode && docCanEdit()) {
+      try { docEl("doc-comment-input").focus(); } catch (e) {}
+    }
+  }
+  function docCommentsLoad() {
+    var id = docCurrentId, list = docEl("doc-comments-list"),
+        msg = docEl("doc-comments-msg");
+    if (!id || !list) { return; }
+    msg.textContent = "loading comments...";
+    list.innerHTML = "";
+    db.ref("docComments/" + id).once("value", function (snap) {
+      if (docCurrentId !== id) { return; }
+      var data = snap.val() || {}, ids = [], k;
+      for (k in data) { if (data.hasOwnProperty(k)) { ids.push(k); } }
+      ids.sort(function (a, b) { return ((data[b] || {}).at || 0) - ((data[a] || {}).at || 0); });
+      msg.textContent = ids.length ?
+        ids.length + (ids.length === 1 ? " comment" : " comments") :
+        "no comments yet.";
+      var uid = myUid();
+      ids.forEach(function (cid) {
+        var c = data[cid] || {};
+        var box = document.createElement("div"); box.className = "doc-comment";
+        var head = document.createElement("p"); head.className = "doc-note";
+        head.textContent = fmtMsgStamp(c.at) + " \u00b7 by \u2026";
+        box.appendChild(head);
+        if (c.by) {
+          db.ref("users/" + c.by + "/name").once("value", function (ns) {
+            head.textContent = fmtMsgStamp(c.at) + " \u00b7 by " + (ns.val() || "someone");
+          }, function () {});
+        }
+        if (c.quote) {
+          var q = document.createElement("p"); q.className = "doc-note";
+          q.textContent = "on: \u201c" + c.quote + "\u201d";
+          box.appendChild(q);
+        }
+        var text = document.createElement("p"); text.className = "doc-note";
+        text.textContent = c.text || "";
+        box.appendChild(text);
+        if (docRole === "owner" || c.by === uid) {
+          var del = document.createElement("button");
+          del.className = "doc-btn doc-btn2"; del.textContent = "delete comment";
+          del.onclick = function () {
+            db.ref("docComments/" + id + "/" + cid).remove(function (err) {
+              if (err) { msg.textContent = "could not delete that comment."; return; }
+              docCommentsLoad();
+            });
+          };
+          box.appendChild(del);
+        }
+        list.appendChild(box);
+      });
+    }, function () {
+      if (docCurrentId === id) {
+        msg.textContent = "comments are not available yet.";
+      }
+    });
+  }
+  function docCommentPost() {
+    var uid = docCheckAuth();
+    if (!uid || !docCurrentId || !docCanEdit()) { return; }
+    var input = docEl("doc-comment-input");
+    var text = (input.value || "").replace(/^\s+|\s+$/g, "");
+    if (!text) {
+      docEl("doc-comments-msg").textContent = "write a comment first.";
+      return;
+    }
+    var id = docCurrentId;
+    db.ref("docComments/" + id).push({
+      by: uid, at: Date.now(),
+      text: isMod ? text : censor(text),
+      quote: isMod ? docCommentQuote : censor(docCommentQuote)
+    }, function (err) {
+      if (err) {
+        docEl("doc-comments-msg").textContent = "comments are not available yet.";
+        return;
+      }
+      input.value = "";
+      docCommentsLoad();
+    });
+  }
+  function docFindOpen() {
+    if (!docCurrentId) { return; }
+    docEl("doc-find-msg").textContent = "";
+    docEl("doc-find-popup").className = "doc-popup";
+    try { docEl("doc-find-input").focus(); } catch (e) {}
+  }
+  function docFindNext() {
+    var q = (docEl("doc-find-input").value || "").replace(/^\s+|\s+$/g, "");
+    var msg = docEl("doc-find-msg");
+    if (!q) { msg.textContent = "type some words to find first."; return; }
+    var body = docEl("doc-body");
+    var hay = body.value.toLowerCase(), needle = q.toLowerCase();
+    var count = 0, pos = 0;
+    while (true) {
+      pos = hay.indexOf(needle, pos);
+      if (pos === -1) { break; }
+      count++; pos += needle.length;
+    }
+    if (!count) { msg.textContent = "no matches in this doc."; return; }
+    var from = body.selectionEnd || 0;
+    var at = hay.indexOf(needle, from);
+    if (at === -1) { at = hay.indexOf(needle); }
+    docHidePopups();
+    try {
+      body.focus();
+      body.selectionStart = at;
+      body.selectionEnd = at + needle.length;
+      var before = body.value.substring(0, at).split("\n").length;
+      body.scrollTop = Math.max(0, (before - 3) * 24);
+    } catch (e) {}
+    docMsg(count + (count === 1 ? " match" : " matches") + " for \u201c" + q + "\u201d - tap find again for the next one.");
+  }
+
   function docRenderList() {
     var uid = myUid(), ids = [], id;
-    for (id in docCache) { if (docCache.hasOwnProperty(id)) { ids.push(id); } }
-    ids.sort(function (a, b) { return (docCache[b].updated || 0) - (docCache[a].updated || 0); });
+    for (id in docCache) {
+      if (!docCache.hasOwnProperty(id)) { continue; }
+      if (docSearchQuery) {
+        var hay = ((docCache[id].title || "") + " " + (docCache[id].body || ""))
+          .toLowerCase();
+        if (hay.indexOf(docSearchQuery) === -1) { continue; }
+      }
+      ids.push(id);
+    }
+    ids.sort(function (a, b) {
+      var sa = docStars[a] ? 1 : 0, sb = docStars[b] ? 1 : 0;
+      if (sa !== sb) { return sb - sa; }
+      return (docCache[b].updated || 0) - (docCache[a].updated || 0);
+    });
     var list = docEl("doc-list"); list.innerHTML = "";
-    docEl("doc-empty").className = ids.length ? "doc-note doc-hidden" : "doc-note";
+    var emptyEl = docEl("doc-empty");
+    emptyEl.className = ids.length ? "doc-note doc-hidden" : "doc-note";
+    if (!ids.length) {
+      emptyEl.textContent = docSearchQuery ?
+        "no docs match that search." : "no docs yet \u2014 tap + new doc to start one.";
+    }
     for (var i = 0; i < ids.length; i++) {
       (function (did) {
         var d = docCache[did];
         var b = document.createElement("button"); b.className = "doc-item";
-        var t = document.createElement("span"); t.className = "doc-item-t"; t.textContent = d.title || "untitled";
+        var t = document.createElement("span"); t.className = "doc-item-t";
+        t.textContent = (docStars[did] ? "\u2605 " : "") + (d.title || "untitled");
         var s = document.createElement("span"); s.className = "doc-item-s";
         s.textContent = docWords(d.body) + " words · edited " + fmtMsgStamp(d.updated) +
+          (d.visibility === "public" ? " · public" : "") +
           (d.owner !== uid ? " · shared with you" : (d.editors ? " · shared" : ""));
         b.appendChild(t); b.appendChild(s);
         b.onclick = function () { docOpen(did); };
@@ -154,6 +1215,10 @@
   }
   function docLoadList() {
     var uid = docCheckAuth(); if (!uid) { docMsg("sign in to use docs."); return; }
+    docLoadStars(function () {
+      if (uid === myUid() && docCache && Object.keys(docCache).length) { docRenderList(); }
+    });
+    docLoadPin();
     var gen = ++docListGen;
     function stale() { return gen !== docListGen || uid !== myUid(); }
     db.ref("userDocs/" + uid).once("value", function (snap) {
@@ -200,8 +1265,10 @@
     if (docRef) { docRef.off(); docRef = null; }
   }
   function docShowList() {
-    docHideShare(); docDetach();
+    docHideShare(); docHidePopups(); docDetach();
     docCurrentId = null; docPendingRemote = null;
+    docRole = null; docUndoStack = []; docRedoStack = []; docLastKnown = null;
+    docEditTitle(false);
     docDirty = false; docFocused = false; docKnownUpdated = 0;
     docRetryDelay = 2000; docConflictUi();
     docTab("docs");
@@ -241,9 +1308,31 @@
   function docApplyRemote(d) {
     docEl("doc-title").value = d.title || "";
     docEl("doc-body").value = d.body || "";
+    docSetTitleText(d.title || "");
     docKnownUpdated = d.updated || 0;
     docCache[docCurrentId] = d;
-    docUpdateWords(); docRenderEditors(d);
+    /* a collaborator's text replaces ours: old undo states would
+       overwrite it, so they go */
+    docUndoStack = []; docRedoStack = [];
+    docLastKnown = { title: d.title || "", body: d.body || "" };
+    docUpdateWords(); docUpdateUndoBtns(); docRenderEditors(d);
+  }
+  function docSyncMeta(d, uid) {
+    docRole = d.owner === uid ? "owner" :
+      ((d.editors && d.editors[uid] === true) ? "editor" : "viewer");
+    docVisibility = d.visibility === "public" ? "public" : "private";
+    docApplyStyle(d.style || null);
+    docEl("doc-title").readOnly = !docCanEdit();
+    docEl("doc-body").readOnly = !docCanEdit();
+    var fmtIds = ["doc-fmt-bold", "doc-fmt-italic", "doc-fmt-strike",
+      "doc-fmt-underline", "doc-fmt-highlight", "doc-fmt-bullet",
+      "doc-fmt-hyphen", "doc-fmt-check", "doc-fmt-emoji", "doc-fmt-graphic",
+      "doc-fmt-comment"];
+    for (var fi = 0; fi < fmtIds.length; fi++) {
+      var fb = docEl(fmtIds[fi]);
+      if (fb) { fb.disabled = !docCanEdit(); }
+    }
+    docRenderVisibility(); docUpdateUndoBtns();
   }
   function docOpen(id) {
     var uid = docCheckAuth(); if (!uid) { return; }
@@ -262,9 +1351,15 @@
   }
   function docOpenNow(id) {
     var uid = myUid(); if (!uid) { return; }
-    docHideShare(); docDetach(); docCurrentId = id;
+    docHideShare(); docHidePopups(); docDetach(); docCurrentId = id;
     /* item 4: never carry the last doc's timestamp/dirty/focus over */
     docDirty = false; docFocused = false; docKnownUpdated = 0;
+    docRole = null; docVisibility = "private";
+    docUndoStack = []; docRedoStack = []; docLastKnown = null;
+    docLastVersionAt = 0; docLastVersionTitle = null; docLastVersionBody = null;
+    docSetTitleText("loading..."); docEditTitle(false);
+    docLoadPin();
+    docApplyStyle(null); docUpdateUndoBtns();
     docPendingRemote = null; docPendingSave = null; docRetryDelay = 2000;
     docConflictUi();
     docEl("doc-list-view").className = "doc-hidden";
@@ -279,7 +1374,9 @@
       if (docCurrentId !== id || uid !== myUid()) { return; }
       if (!snap.exists()) { docMsg("this doc was deleted."); docShowList(); return; }
       var d = snap.val();
-      docEl("doc-delete-btn").textContent = (d.owner === uid) ? "delete" : "leave doc";
+      docSyncMeta(d, uid);
+      docEl("doc-delete-btn").textContent = (d.owner === uid) ? "delete" :
+        (docRole === "viewer" ? "remove from my docs" : "leave doc");
       /* item 1: our own save echoing back is not a collaborator save */
       if (docPendingSave && docPendingSave.id === id &&
           (d.updated || 0) === docPendingSave.updated &&
@@ -287,6 +1384,7 @@
           (d.body || "") === docPendingSave.body) {
         docKnownUpdated = d.updated || docKnownUpdated;
         docCache[id] = d;
+        docSetTitleText(d.title || "");
         docRenderEditors(d);
         return;
       }
@@ -306,6 +1404,7 @@
         try { selS = bodyEl.selectionStart; selE = bodyEl.selectionEnd; scroll = bodyEl.scrollTop; } catch (eSel) {}
       }
       docApplyRemote(d);
+      if (first) { docVersionBaseline(id, d); }
       if (selS !== null && bodyEl) {
         try {
           var len = bodyEl.value.length;
@@ -364,6 +1463,10 @@
   function docAutosave() {
     var uid = docCheckAuth();
     if (!uid || !docCurrentId) { return; }
+    if (!docCanEdit()) {
+      docEl("doc-saved").textContent = "public doc - read only, only editors can change it";
+      return;
+    }
     docDirty = true;
     if (docPendingRemote) {
       docClearTimers();
@@ -430,6 +1533,11 @@
           docEl("doc-saved").textContent = docDirty ? "saving..." : "saved";
           docConflictUi();
         }
+        /* countdown209: snapshot at most every 5 minutes of writing */
+        if (Date.now() - docLastVersionAt >= DOC_VERSION_EVERY &&
+            (saveTitle !== docLastVersionTitle || saveBody !== docLastVersionBody)) {
+          docVersionSnapshot(false);
+        }
       });
     }, 600);
   }
@@ -445,10 +1553,12 @@
     var title = docEl("doc-title").value || "untitled", body = docEl("doc-body").value || "";
     var content, mime;
     if (ext === "html") {
-      var paras = body.split(/\n\s*\n/), ph = "";
-      for (var i = 0; i < paras.length; i++) { ph += "<p>" + docEsc(paras[i]).replace(/\n/g, "<br>") + "</p>\n"; }
+      var ph = docFormatHtml(body);
+      var css = docStyleCss(docStyle);
       content = "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>" + docEsc(title) +
-        "</title></head><body style=\"font-family:Georgia,serif;line-height:1.6;max-width:640px;margin:0 auto;padding:20px\">\n<h1>" +
+        "</title></head><body style=\"font-family:" + css.family + ";font-size:" + css.px +
+        "px;line-height:" + css.lh + ";text-align:" + css.align +
+        ";max-width:640px;margin:0 auto;padding:20px\">\n<h1>" +
         docEsc(title) + "</h1>\n" + ph + "</body></html>\n";
       mime = "text/html";
     } else if (ext === "md") {
@@ -485,7 +1595,7 @@
   docEl("docs-tab-files").onclick = function () { docTab("files"); };
   function enterDocs() {
     docCheckAuth();
-    showScreen("docs-screen"); docHideShare();
+    showScreen("docs-screen"); docHideShare(); docHidePopups();
     /* never reset away unsaved typing (e.g. notification open, or
        coming back from another screen mid-edit) */
     if (docCurrentId && (docDirty || docPendingRemote)) {
@@ -494,6 +1604,7 @@
     }
     docMsg("");
     docDetach(); docCurrentId = null;
+    docRole = null; docUndoStack = []; docRedoStack = []; docLastKnown = null;
     docDirty = false; docFocused = false; docKnownUpdated = 0;
     docPendingRemote = null; docConflictUi();
     docTab("docs");
@@ -502,7 +1613,9 @@
   document.getElementById("apps-docs-btn").onclick = function () { enterDocs(); };
   docEl("docs-back-btn").onclick = function () {
     docGuardLeave(function () {
+      docHidePopups();
       docDetach(); docCurrentId = null; docDirty = false;
+      docRole = null; docUndoStack = []; docRedoStack = []; docLastKnown = null;
       docPendingRemote = null; docKnownUpdated = 0; docConflictUi();
       showScreen("apps-screen");
     });
@@ -532,15 +1645,24 @@
     db.ref("docs/" + code).once("value", function (snap) {
       if (uid !== myUid()) { docJoinBusy = false; return; }
       if (!snap.exists()) { docJoinBusy = false; docMsg("no doc with that code (or you are not an editor yet)."); return; }
+      var joined = snap.val() || {};
       db.ref("userDocs/" + uid + "/" + code).set(true, function () {
         docJoinBusy = false;
         if (uid !== myUid()) { return; }
-        docMsg("shared doc added."); docOpen(code);
+        docMsg(joined.visibility === "public" && joined.owner !== uid &&
+          !(joined.editors && joined.editors[uid] === true) ?
+          "public doc added - you can read it, only editors can change it." :
+          "shared doc added.");
+        docOpen(code);
       });
     }, function () { docJoinBusy = false; docMsg("no access — ask the owner to add your username first."); });
   };
-  docEl("doc-title").oninput = function () { docAutosave(); };
-  docEl("doc-body").oninput = function () { docUpdateWords(); docAutosave(); };
+  docEl("doc-title").oninput = function () {
+    docNoteEdit(); docSetTitleText(docEl("doc-title").value); docAutosave();
+  };
+  docEl("doc-body").oninput = function () {
+    docNoteEdit(); docUpdateWords(); docAutosave();
+  };
   docEl("doc-title").onfocus = docEl("doc-body").onfocus = function () { docFocused = true; };
   docEl("doc-title").onblur = docEl("doc-body").onblur = function () {
     docFocused = false;
@@ -556,20 +1678,32 @@
     var id = docCurrentId;
     var unsaved = (docDirty || docPendingRemote) ? " you have unsaved changes too." : "";
     if (d && d.owner !== uid) {
-      askConfirm("leave this shared doc? it stays with the owner." + unsaved, function () {
+      var viewer = docRole === "viewer";
+      askConfirm(viewer ?
+        "remove this public doc from your docs? it stays public for everyone else." + unsaved :
+        "leave this shared doc? it stays with the owner." + unsaved, function () {
         docDetach();
+        db.ref("docStars/" + uid + "/" + id).remove();
+        delete docStars[id];
         db.ref("userDocs/" + uid + "/" + id).remove(function () {
-          docMsg("left doc."); docShowList();
+          docMsg(viewer ? "removed from your docs." : "left doc."); docShowList();
         });
       });
       return;
     }
-    askConfirm("delete \"" + (docEl("doc-title").value || "untitled") + "\" for everyone? this cannot be undone." + unsaved, function () {
+    askConfirm("delete \"" + (docEl("doc-title").value || "untitled") + "\" for everyone? its version history goes too. this cannot be undone." + unsaved, function () {
       docDetach();
-      db.ref("docs/" + id).remove(function (err) {
-        if (err) { docMsg("could not delete."); return; }
-        db.ref("userDocs/" + uid + "/" + id).remove();
-        docMsg("deleted."); docShowList();
+      /* versions/comments first: their delete rules check the doc owner */
+      db.ref("docComments/" + id).remove();
+      if (docPinnedId === id) { docTogglePin(id); }
+      db.ref("docVersions/" + id).remove(function () {
+        db.ref("docs/" + id).remove(function (err) {
+          if (err) { docMsg("could not delete."); return; }
+          db.ref("userDocs/" + uid + "/" + id).remove();
+          db.ref("docStars/" + uid + "/" + id).remove();
+          delete docStars[id];
+          docMsg("deleted."); docShowList();
+        });
       });
     });
   };
@@ -630,12 +1764,14 @@
       });
     });
   }
-  function docShareDm(inviteeUid, name, title, docId, preview, cb) {
+  function docShareDm(inviteeUid, name, title, docId, preview, note, cb) {
     var me = myUid();
     var docTitle = String(title || "untitled").substring(0, 120);
     var docPreview = String(preview || "").replace(/\s+/g, " ")
       .replace(/^\s+|\s+$/g, "").substring(0, 120);
+    var cleanNote = String(note || "").replace(/^\s+|\s+$/g, "").substring(0, 300);
     var text = displayName() + " sent you a doc! " + docTitle +
+      (cleanNote ? "\n" + (isMod ? cleanNote : censor(cleanNote)) : "") +
       (docPreview ? "\n\u201c" + docPreview + (docPreview.length >= 120 ? "\u2026" : "") + "\u201d" : "") +
       "\ntap to open: #doc/" + docId;
     var docMeta = { docId: docId, docTitle: docTitle, docPreview: docPreview };
@@ -703,38 +1839,88 @@
   }
   docEl("doc-add-editor-btn").onclick = function () {
     if (docShareBusy) { return; }
-    var name = (docEl("doc-share-name").value || "").toLowerCase().replace(/^\s+|\s+$/g, "");
-    if (!name || !docCurrentId) { docMsg("type a username first."); return; }
+    if (!docCurrentId) { return; }
+    if (docRole !== "owner") {
+      docMsg("only the owner can add editors. you can still copy the doc code below.");
+      return;
+    }
+    var raw = (docEl("doc-share-name").value || "").toLowerCase();
+    var parts = raw.split(/[\s,]+/), names = [], seen = {};
+    for (var pi = 0; pi < parts.length; pi++) {
+      var nm = parts[pi].replace(/^\s+|\s+$/g, "");
+      if (nm && !seen[nm]) { seen[nm] = 1; names.push(nm); }
+    }
+    if (!names.length) {
+      docMsg("type one or more usernames, separated by commas.");
+      return;
+    }
+    if (names.length > 10) {
+      docMsg("share with up to 10 people at once - you listed " + names.length + ".");
+      return;
+    }
+    var noteEl = docEl("doc-share-note-text");
+    var note = noteEl ? (noteEl.value || "").replace(/^\s+|\s+$/g, "").substring(0, 300) : "";
+    var sharedDocId = docCurrentId;
+    var sharedTitle = docEl("doc-title").value || "untitled";
+    var sharedBody = docEl("doc-body").value || "";
     docShareBusy = true;
-    db.ref("usernames/" + name).once("value", function (snap) {
-      if (!snap.exists()) { docShareBusy = false; docMsg("no user named " + name + "."); return; }
-      var inviteeUid = snap.val(), sharedDocId = docCurrentId;
-      var sharedTitle = docEl("doc-title").value || "untitled";
-      db.ref("docs/" + sharedDocId + "/editors/" + inviteeUid).set(true, function (err) {
-        if (err) { docShareBusy = false; docMsg("only the owner can add editors."); return; }
-        docEl("doc-share-name").value = "";
-        var left = 2, dmStatus = "", notifOk = true;
-        function shareDone() {
-          if (--left > 0) { return; }
-          docShareBusy = false;
-          docMsg(name + " added! " + (dmStatus || "") +
-            (notifOk ? "" : " (note failed \u2014 send them the doc code above.)"));
+    var added = [], notFound = [], failed = [], dmNotes = [];
+    var idx210 = 0;
+    function shareNext() {
+      if (idx210 >= names.length) {
+        docShareBusy = false;
+        if (added.length) {
+          docEl("doc-share-name").value = "";
+          if (noteEl) { noteEl.value = ""; }
         }
-        db.ref("mentionNotifs/" + inviteeUid).push({
-          kind: "doc",
-          from: displayName(),
-          fromUid: myUid(),
-          title: sharedTitle,
-          text: sharedDocId,
-          docId: sharedDocId,
-          refPath: "docs",
-          at: Date.now()
-        }, function (nerr) { notifOk = !nerr; shareDone(); });
-        docShareDm(inviteeUid, name, sharedTitle, sharedDocId, docEl("doc-body").value || "", function (status) {
-          dmStatus = status; shareDone();
+        var msg = "";
+        if (added.length) {
+          msg += "shared with " + added.join(", ") + "! they got a note and a DM" +
+            (note ? " with your note" : "") + ".";
+        }
+        if (notFound.length) {
+          msg += (msg ? " " : "") + "no user named " + notFound.join(", ") + ".";
+        }
+        if (failed.length) {
+          msg += (msg ? " " : "") + "could not share with " + failed.join(", ") + ".";
+        }
+        if (dmNotes.length) { msg += " " + dmNotes.join(" "); }
+        docMsg(msg || "nothing shared.");
+        return;
+      }
+      var name = names[idx210++];
+      db.ref("usernames/" + name).once("value", function (snap) {
+        if (!snap.exists()) { notFound.push(name); shareNext(); return; }
+        var inviteeUid = snap.val();
+        if (inviteeUid === myUid()) { failed.push(name + " (that's you)"); shareNext(); return; }
+        db.ref("docs/" + sharedDocId + "/editors/" + inviteeUid).set(true, function (err) {
+          if (err) { failed.push(name); shareNext(); return; }
+          added.push(name);
+          var left = 2;
+          function oneDone() { if (--left === 0) { shareNext(); } }
+          var notif = {
+            kind: "doc",
+            from: displayName(),
+            fromUid: myUid(),
+            title: sharedTitle,
+            text: sharedDocId,
+            docId: sharedDocId,
+            refPath: "docs",
+            at: Date.now()
+          };
+          if (note) { notif.note = isMod ? note : censor(note); }
+          db.ref("mentionNotifs/" + inviteeUid).push(notif, function () { oneDone(); });
+          docShareDm(inviteeUid, name, sharedTitle, sharedDocId, sharedBody, note,
+            function (status) {
+              if (status && status.indexOf("DM request") !== -1) {
+                dmNotes.push("(" + name + ": " + status + ")");
+              }
+              oneDone();
+            });
         });
-      });
-    }, function () { docShareBusy = false; docMsg("could not look up that username."); });
+      }, function () { failed.push(name); shareNext(); });
+    }
+    shareNext();
   };
   docEl("doc-share-btn").onclick = function () {
     docEl("doc-share-popup").className = ""; docMsg("");
