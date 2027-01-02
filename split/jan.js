@@ -1150,14 +1150,17 @@
     box.appendChild(qh);
     var qp = document.createElement("p");
     qp.style.margin = "4px 0";
-    qp.textContent = q.done
-      ? "quest complete! you returned " + q.stars + " stars this week (jan " +
-        q.startDay + "\u2013" + q.endDay + "). a new quest starts jan " +
-        Math.min(31, q.endDay + 1) + "."
-      : "return " + q.target + " stars this week (jan " + q.startDay + "\u2013" +
-        q.endDay + ") to help rescue li na. you have " + q.stars + " of " +
-        q.target + " \u00B7 " + (q.target - q.stars) + " to go.";
+    qp.textContent = "return " + q.target + " stars this week (jan " +
+      q.startDay + "\u2013" + q.endDay + ") to help rescue li na. " +
+      "On 1/31, li na will be released if you successfully return all stars!";
     box.appendChild(qp);
+    var qprog = document.createElement("p");
+    qprog.style.margin = "4px 0";
+    qprog.textContent = q.done
+      ? "quest complete! you have " + q.stars + " of " + q.target + "."
+      : "you have " + q.stars + " of " + q.target + " \u00B7 " +
+        (q.target - q.stars) + " to go.";
+    box.appendChild(qprog);
     box.appendChild(janBar(q.stars, q.target));
   }
   function janRescueBox() {
