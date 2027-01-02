@@ -1,5 +1,5 @@
 /* split/jan.js - january event, lazy-loaded Jan phase / beta */
-  var JAN_SPOT_HOSTS = {"H01":"apps-screen","H02":"home-screen","H03":"store-screen","H04":"snake-screen","H05":"fishing-screen","H06":"critter-screen","H07":"chess-screen","H08":"wyr-screen","H09":"hood-screen","H10":"pet-screen","H11":"flipbook-screen","H12":"lifehub-screen","H13":"journal-screen","H15":"board-screen","H16":"settings-screen","H17":"donate-screen","H18":"apps-screen","H19":"games-screen","H20":"apps-screen","H21":"profile-screen","H22":"profile-screen","H23":"chat-screen","H24":"chat-screen","H25":"suggest-screen","H26":"poll-screen","H27":"wyr-screen","H28":"apps-screen","H29":"apps-screen","H30":"hood-screen","H31":"chatbot-screen","H32":"mhapply-screen","H33":"store-screen","H34":"chat-screen","H35":"profile-screen","H36":"poxel-screen","H37":"trail-screen","H38":"alc-screen","H39":"life-screen","H40":"chat-screen","main-20270101":"profile-screen","main-20270102":"chat-screen","main-20270103":"home-screen","main-20270104":"suggest-screen","main-20270105":"apps-screen","main-20270106":"poll-screen","main-20270107":"wyr-screen","main-20270108":"hood-screen","main-20270109":"profile-screen","main-20270110":"chat-screen","main-20270111":"profile-screen","main-20270112":"home-screen","main-20270113":"chat-screen","main-20270114":"poll-screen","main-20270115":"suggest-screen","main-20270116":"apps-screen","main-20270117":"wyr-screen","main-20270118":"hood-screen","main-20270119":"chat-screen","main-20270120":"profile-screen","main-20270121":"home-screen","main-20270122":"profile-screen","main-20270123":"chat-screen","main-20270124":"poll-screen","main-20270125":"suggest-screen","main-20270126":"apps-screen","main-20270127":"wyr-screen","main-20270128":"hood-screen","main-20270129":"chat-screen","main-20270130":"home-screen","main-20270131":"chat-screen"};
+  var JAN_SPOT_HOSTS = {"H01":"apps-screen","H02":"home-screen","H03":"store-screen","H04":"snake-screen","H05":"fishing-screen","H06":"critter-screen","H07":"chess-screen","H08":"wyr-screen","H09":"hood-screen","H10":"pet-screen","H11":"flipbook-screen","H12":"lifehub-screen","H13":"journal-screen","H15":"board-screen","H16":"settings-screen","H17":"donate-screen","H18":"apps-screen","H19":"games-screen","H20":"apps-screen","H21":"profile-screen","H22":"profile-screen","H23":"chat-screen","H24":"chat-screen","H25":"suggest-screen","H26":"poll-screen","H27":"wyr-screen","H28":"apps-screen","H29":"apps-screen","H30":"hood-screen","H31":"chatbot-screen","H32":"mhapply-screen","H33":"store-screen","H34":"chat-screen","H35":"profile-screen","H36":"poxel-screen","H37":"trail-screen","H38":"alc-screen","H39":"life-screen","H40":"chat-screen","main-20270101":"profile-screen","main-20270102":"chat-screen","main-20270103":"home-screen","main-20270104":"suggest-screen","main-20270105":"apps-screen","main-20270106":"poll-screen","main-20270107":"wyr-screen","main-20270108":"hood-screen","main-20270109":"profile-screen","main-20270110":"chat-screen","main-20270111":"profile-screen","main-20270112":"home-screen","main-20270113":"chat-screen","main-20270114":"poll-screen","main-20270115":"suggest-screen","main-20270116":"apps-screen","main-20270117":"wyr-screen","main-20270118":"hood-screen","main-20270119":"chat-screen","main-20270120":"profile-screen","main-20270121":"home-screen","main-20270122":"profile-screen","main-20270123":"chat-screen","main-20270124":"poll-screen","main-20270125":"suggest-screen","main-20270126":"apps-screen","main-20270127":"wyr-screen","main-20270128":"hood-screen","main-20270129":"chat-screen","main-20270130":"home-screen","main-20270131":"chat-screen","D01":"home-screen","D02":"apps-screen","D03":"games-screen","D04":"chat-screen","D05":"profile-screen","D06":"store-screen"};
   /* A spot is only planted/shown once its clue batch is out:
      main = today only; hidden H01-H10 Jan 1, H11-H20 Jan 8,
      H21-H32 Jan 15, H33-H39 Jan 22, H40 Jan 29. Before this fix
@@ -8,6 +8,7 @@
     if (typeof JAN_TEST !== "undefined" && JAN_TEST) { return true; }
     var today = janToday();
     if (spot.indexOf("main-") === 0) { return spot.slice(5) === today; }
+    if (spot.charAt(0) === "D") { return today >= "20270101" && today <= "20270131"; }
     var n = parseInt(spot.slice(1), 10);
     if (!(n >= 1 && n <= 40)) { return false; }
     var release = n <= 10 ? "20270101" : n <= 20 ? "20270108" :
@@ -38,7 +39,7 @@
       p.style.cssText = "font-size:13px;margin:2px 0;padding:0;text-align:center;clear:both;display:none";
       p.innerHTML = spot.indexOf("main-") === 0
         ? "\u2606 today's key is here "
-        : "\u2606 a star is hiding here ";
+        : (spot.charAt(0) === "D" ? "" : "\u2606 a star is hiding here ");
       var b = document.createElement("button");
       b.type = "button";
       b.className = "jan-spot";
@@ -46,7 +47,12 @@
       b.style.fontSize = "13px";
       b.style.padding = "2px 10px";
       b.style.minHeight = "32px";
-      b.textContent = spot.indexOf("main-") === 0 ? "unlock \u2605" : "claim \u2605";
+      b.textContent = spot.indexOf("main-") === 0 ? "unlock \u2605" :
+        (spot.charAt(0) === "D" ? "\u2606" : "claim \u2605");
+      if (spot.charAt(0) === "D") {
+        b.title = "daily star";
+        b.style.fontSize = "15px"; b.style.padding = "0 7px"; b.style.minHeight = "24px";
+      }
       b.onclick = function () { janSpotTap(b); };
       p.appendChild(b);
       if (host.id === "home-screen") {
@@ -1371,6 +1377,9 @@
       return (codes.main && codes.main[date]) || null;
     }
     if (!janSpotReleased(spot)) { return null; }
+    if (spot.charAt(0) === "D") {
+      return "dailystar" + janToday() + spot.toLowerCase();
+    }
     return (codes.hidden && codes.hidden[spot]) || null;
   }
   var janFlagsCache = null;
@@ -1404,6 +1413,12 @@
       var wrap = wrapOf(el);
       if (!janSpotReleased(spot)) {
         if (wrap) { wrap.style.display = "none"; } else { el.style.display = "none"; }
+      } else if (spot && spot.charAt(0) === "D" &&
+                 el.getAttribute("data-jan-day") !== janToday()) {
+        /* countdown168: a new Central day - yesterday's daily star
+           pops back (today's code/flag differ from yesterday's) */
+        el.removeAttribute("data-jan-state");
+        el.setAttribute("data-jan-day", janToday());
       } else if (el.getAttribute("data-jan-state") === "done") {
         if (wrap) { wrap.style.display = "none"; } else { el.style.display = "none"; }
       } /* countdown165: released spots stay hidden until fill below
@@ -1445,7 +1460,8 @@
         if (wrap) { wrap.style.display = ""; }
         el.style.display = "";
         el.disabled = false;
-        el.textContent = spot.indexOf("main-") === 0 ? "unlock \u2605" : "claim \u2605";
+        el.textContent = spot.indexOf("main-") === 0 ? "unlock \u2605" :
+          (spot.charAt(0) === "D" ? "\u2606" : "claim \u2605");
       });
     };
     /* claimed stars stay hidden: refetch flags (throttled) so a claim
@@ -1506,7 +1522,7 @@
       if (spot.indexOf("main-") === 0) { janUnlock(code, done); }
       else {
         var n = parseInt(spot.slice(1), 10);
-        var hint = n <= 20 ? 1 : (n <= 32 ? 3 : 5);
+        var hint = spot.charAt(0) === "D" ? 1 : (n <= 20 ? 1 : (n <= 32 ? 3 : 5));
         janClaim(code, 0, done, hint);
       }
     }).catch(function () { done("could not claim \u2014 tap to try again", false); });
@@ -1630,6 +1646,9 @@
       upd["janMain/" + uid + "/" + dates[i]] = code;
       db.ref().update(upd).then(function () {
         janMsg("Your lantern is lit. Welcome to the village!");
+        if (!janFlagsCache) { janFlagsCache = {}; }
+        janFlagsCache[code] = true; janFlagsCache.__at = Date.now();
+        janSpotFill(); /* hide today's lantern spot until tomorrow's */
         if (done) { done("\u2605 unlocked \u2014 welcome to the village!", true); }
         janRefresh();
       }).catch(function () {
