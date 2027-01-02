@@ -6,6 +6,72 @@
      invitee opens with the doc code (userDocs is own-write only). */
   var docCurrentId = null, docSaveTimer = null, docCache = {}, docRef = null,
       docDirty = false, docFocused = false, docKnownUpdated = 0, docPendingRemote = null;
+  /* countdown171 docs-A state: save sequencing (own-echo + stale
+     callbacks), retry, list/file generation tokens, busy guards,
+     account tracking. DOC_BODY_MAX mirrors the rules body cap. */
+  var DOC_BODY_MAX = 200000;
+  var docSaveSeq = 0, docPendingSave = null, docRetryTimer = null,
+      docRetryDelay = 2000, docListGen = 0, docFilesGen = 0,
+      docNewBusy = false, docJoinBusy = false, docAuthUid = null;
+  try { docAuthUid = myUid(); } catch (eAU) {}
+  function docValidId(id) { return /^[-_A-Za-z0-9]{8,64}$/.test(String(id || "")); }
+  function docClearTimers() {
+    if (docSaveTimer) { clearTimeout(docSaveTimer); docSaveTimer = null; }
+    if (docRetryTimer) { clearTimeout(docRetryTimer); docRetryTimer = null; }
+  }
+  /* reset editor state; clearCache also drops list/file caches and the
+     editor fields (account switch must not leak the last account) */
+  function docResetState(clearCache) {
+    docClearTimers(); docSaveSeq++;
+    if (docRef) { docRef.off(); docRef = null; }
+    docCurrentId = null; docDirty = false; docFocused = false;
+    docKnownUpdated = 0; docPendingRemote = null; docPendingSave = null;
+    docRetryDelay = 2000; docNewBusy = false; docJoinBusy = false;
+    docListGen++; docFilesGen++;
+    docHideShare(); docConflictUi();
+    if (clearCache) {
+      docCache = {};
+      try { docFilesCache = {}; } catch (eFC) {}
+      var t = docEl("doc-title"), b = docEl("doc-body");
+      if (t) { t.value = ""; }
+      if (b) { b.value = ""; }
+      docUpdateWords();
+    }
+  }
+  /* item 12: if the signed-in account changed under us, drop everything */
+  function docCheckAuth() {
+    var uid = null;
+    try { uid = myUid(); } catch (eCA) {}
+    if (uid !== docAuthUid) {
+      docAuthUid = uid;
+      docResetState(true);
+      docMsg(uid ? "" : "sign in to use docs.");
+    }
+    return uid;
+  }
+  try {
+    auth.onAuthStateChanged(function (u) {
+      var uid = u ? u.uid : null;
+      if (uid !== docAuthUid) {
+        docAuthUid = uid;
+        docResetState(true);
+        docMsg(uid ? "" : "sign in to use docs.");
+      }
+    });
+  } catch (eAL) {}
+  /* item 7: retry a failed save as soon as the connection returns */
+  try {
+    window.addEventListener("online", function () {
+      if (docDirty && docCurrentId && !docPendingRemote) { docAutosave(); }
+    });
+  } catch (eON) {}
+  /* item 7: warn before leaving with unsaved typing */
+  function docGuardLeave(cb) {
+    if (docCurrentId && (docDirty || docPendingRemote)) {
+      askConfirm("you have unsaved changes in this doc. leave anyway? unsaved typing will be lost.",
+        cb, false, "", "leave anyway");
+    } else { cb(); }
+  }
   function docEl(id) { return document.getElementById(id); }
   function docKey() { var u = myUid(); return "docs_" + (u || "guest"); }
   function docWords(t) { t = (t || "").replace(/^\s+|\s+$/g, ""); return t ? t.split(/\s+/).length : 0; }
@@ -56,6 +122,15 @@
   }
   function docHideShare() { var p = docEl("doc-share-popup"); if (p) { p.className = "doc-hidden"; } }
   docSetupLayout();
+  (function () {
+    var w = docEl("doc-words");
+    if (w && w.parentNode && !docEl("doc-chars")) {
+      var c = document.createElement("span");
+      c.id = "doc-chars";
+      w.parentNode.appendChild(document.createTextNode(" \u00b7 "));
+      w.parentNode.appendChild(c);
+    }
+  })();
 
   function docRenderList() {
     var uid = myUid(), ids = [], id;
@@ -78,25 +153,29 @@
     }
   }
   function docLoadList() {
-    var uid = myUid(); if (!uid) { docMsg("sign in to use docs."); return; }
+    var uid = docCheckAuth(); if (!uid) { docMsg("sign in to use docs."); return; }
+    var gen = ++docListGen;
+    function stale() { return gen !== docListGen || uid !== myUid(); }
     db.ref("userDocs/" + uid).once("value", function (snap) {
+      if (stale()) { return; }
       var ids = [], v = snap.val() || {}, id;
-      for (id in v) { if (v.hasOwnProperty(id)) { ids.push(id); } }
+      for (id in v) { if (v.hasOwnProperty(id) && docValidId(id)) { ids.push(id); } }
       docCache = {};
       if (!ids.length) { docRenderList(); return; }
       var left = ids.length;
       for (var i = 0; i < ids.length; i++) {
         (function (did) {
           db.ref("docs/" + did).once("value", function (ds) {
+            if (stale()) { return; }
             if (ds.exists()) { docCache[did] = ds.val(); }
             if (--left === 0) { docRenderList(); }
-          }, function () { if (--left === 0) { docRenderList(); } });
+          }, function () { if (!stale() && --left === 0) { docRenderList(); } });
         })(ids[i]);
       }
-    }, function () { docMsg("could not load your docs."); });
+    }, function () { if (!stale()) { docMsg("could not load your docs."); } });
   }
   function docMigrateThenLoad() {
-    var uid = myUid(); if (!uid) { docMsg("sign in to use docs."); return; }
+    var uid = docCheckAuth(); if (!uid) { docMsg("sign in to use docs."); return; }
     var flag = "docs_migrated_" + uid, local = [];
     try { local = JSON.parse(localStorage.getItem(docKey()) || "[]") || []; } catch (e) {}
     if (!local.length || localStorage.getItem(flag)) { docLoadList(); return; }
@@ -107,7 +186,7 @@
         ref.set({ owner: uid, title: d.title || "", body: d.body || "",
                   updated: d.updated || Date.now(), editors: {} }, function (err) {
           if (!err) { db.ref("userDocs/" + uid + "/" + ref.key).set(true); }
-          if (--left === 0) {
+          if (--left === 0 && uid === myUid()) {
             try { localStorage.setItem(flag, "1"); } catch (e2) {}
             docMsg("your device docs moved to your account.");
             docLoadList();
@@ -116,9 +195,15 @@
       })(local[i]);
     }
   }
-  function docDetach() { if (docRef) { docRef.off(); docRef = null; } }
+  function docDetach() {
+    docClearTimers(); docSaveSeq++; docPendingSave = null;
+    if (docRef) { docRef.off(); docRef = null; }
+  }
   function docShowList() {
-    docHideShare(); docDetach(); docCurrentId = null; docPendingRemote = null;
+    docHideShare(); docDetach();
+    docCurrentId = null; docPendingRemote = null;
+    docDirty = false; docFocused = false; docKnownUpdated = 0;
+    docRetryDelay = 2000; docConflictUi();
     docTab("docs");
     docLoadList();
   }
@@ -132,8 +217,11 @@
         var row = document.createElement("p"); row.className = "doc-note";
         var label = document.createElement("span"); label.textContent = "editor: …";
         row.appendChild(label);
+        var forDoc = docCurrentId;
         db.ref("users/" + editorUid + "/name").once("value", function (ns) {
-          label.textContent = "editor: " + (ns.val() || editorUid);
+          if (docCurrentId === forDoc) {
+            label.textContent = "editor: " + (ns.val() || editorUid);
+          }
         });
         if (d.owner === uid) {
           var rm = document.createElement("button");
@@ -158,8 +246,27 @@
     docUpdateWords(); docRenderEditors(d);
   }
   function docOpen(id) {
+    var uid = docCheckAuth(); if (!uid) { return; }
+    if (!docValidId(id)) { docMsg("that doc code does not look right."); return; }
+    /* reopening the doc already open must not reset unsaved typing */
+    if (docCurrentId === id && (docDirty || docPendingRemote)) {
+      docMsg("you have unsaved changes in this doc.");
+      return;
+    }
+    /* item 7: switching docs with unsaved typing asks first */
+    if (docCurrentId && docCurrentId !== id && (docDirty || docPendingRemote)) {
+      docGuardLeave(function () { docOpenNow(id); });
+      return;
+    }
+    docOpenNow(id);
+  }
+  function docOpenNow(id) {
     var uid = myUid(); if (!uid) { return; }
-    docHideShare(); docDetach(); docCurrentId = id; docDirty = false; docPendingRemote = null;
+    docHideShare(); docDetach(); docCurrentId = id;
+    /* item 4: never carry the last doc's timestamp/dirty/focus over */
+    docDirty = false; docFocused = false; docKnownUpdated = 0;
+    docPendingRemote = null; docPendingSave = null; docRetryDelay = 2000;
+    docConflictUi();
     docEl("doc-list-view").className = "doc-hidden";
     docEl("doc-files-view").className = "doc-hidden";
     docEl("docs-tabs").className = "doc-hidden";
@@ -169,23 +276,61 @@
     try { window.scrollTo(0, 0); } catch (e) {}
     docRef = db.ref("docs/" + id);
     docRef.on("value", function (snap) {
+      if (docCurrentId !== id || uid !== myUid()) { return; }
       if (!snap.exists()) { docMsg("this doc was deleted."); docShowList(); return; }
       var d = snap.val();
       docEl("doc-delete-btn").textContent = (d.owner === uid) ? "delete" : "leave doc";
+      /* item 1: our own save echoing back is not a collaborator save */
+      if (docPendingSave && docPendingSave.id === id &&
+          (d.updated || 0) === docPendingSave.updated &&
+          (d.title || "") === docPendingSave.title &&
+          (d.body || "") === docPendingSave.body) {
+        docKnownUpdated = d.updated || docKnownUpdated;
+        docCache[id] = d;
+        docRenderEditors(d);
+        return;
+      }
       if ((d.updated || 0) === docKnownUpdated && docKnownUpdated) { docRenderEditors(d); return; }
-      if (docDirty || docFocused) {
-        if (docKnownUpdated) {
-          docPendingRemote = d;
-          docEl("doc-saved").textContent = "not saved - a collaborator saved newer changes, choose below"; docConflictUi();
-          return;
-        }
+      /* item 5: conflict only with unsaved typing; focused-but-clean
+         applies the remote save and keeps the cursor where it was */
+      if (docDirty && docKnownUpdated) {
+        /* item 2: a queued autosave must not overwrite theirs */
+        docClearTimers();
+        docPendingRemote = d;
+        docEl("doc-saved").textContent = "not saved - a collaborator saved newer changes, choose below"; docConflictUi();
+        return;
       }
       var first = !docKnownUpdated;
+      var bodyEl = docEl("doc-body"), selS = null, selE = null, scroll = 0;
+      if (docFocused && bodyEl) {
+        try { selS = bodyEl.selectionStart; selE = bodyEl.selectionEnd; scroll = bodyEl.scrollTop; } catch (eSel) {}
+      }
       docApplyRemote(d);
+      if (selS !== null && bodyEl) {
+        try {
+          var len = bodyEl.value.length;
+          bodyEl.selectionStart = Math.min(selS, len);
+          bodyEl.selectionEnd = Math.min(selE, len);
+          bodyEl.scrollTop = scroll;
+        } catch (eSel2) {}
+      }
       docEl("doc-saved").textContent = first ? "saved" : "updated by a collaborator";
-    }, function () { docMsg("you do not have access to this doc."); docShowList(); });
+    }, function () {
+      if (docCurrentId === id && uid === myUid()) {
+        docMsg("you do not have access to this doc."); docShowList();
+      }
+    });
   }
-  function docUpdateWords() { docEl("doc-words").textContent = docWords(docEl("doc-body").value) + " words"; }
+  function docUpdateWords() {
+    var body = docEl("doc-body").value || "";
+    docEl("doc-words").textContent = docWords(body) + " words";
+    var c = docEl("doc-chars");
+    if (c) {
+      c.textContent = body.length + " / " + DOC_BODY_MAX + " characters" +
+        (body.length > DOC_BODY_MAX ? " - too long to save, trim " + (body.length - DOC_BODY_MAX) : "");
+      c.style.fontWeight = body.length > DOC_BODY_MAX - 10000 ? "bold" : "";
+    }
+  }
   function docConflictUi() {
     var box = docEl("doc-conflict-box");
     if (!box) {
@@ -199,34 +344,92 @@
     var load = document.createElement("button"); load.className = "doc-btn doc-btn2";
     load.textContent = "load theirs (lose my unsaved typing)";
     load.onclick = function () {
-      docApplyRemote(docPendingRemote); docPendingRemote = null; docDirty = false;
+      var remote = docPendingRemote;
+      if (!remote) { docConflictUi(); return; }
+      docClearTimers();
+      docApplyRemote(remote); docPendingRemote = null; docDirty = false;
+      docRetryDelay = 2000;
       docEl("doc-saved").textContent = "updated by a collaborator"; docConflictUi();
     };
     var keep = document.createElement("button"); keep.className = "doc-btn doc-btn2";
     keep.textContent = "keep mine (overwrite theirs)";
     keep.onclick = function () {
-      docKnownUpdated = docPendingRemote.updated || docKnownUpdated;
+      var remote = docPendingRemote;
+      if (!remote) { docConflictUi(); return; }
+      docKnownUpdated = remote.updated || docKnownUpdated;
       docPendingRemote = null; docConflictUi(); docAutosave();
     };
     box.appendChild(load); box.appendChild(document.createTextNode(" ")); box.appendChild(keep);
   }
   function docAutosave() {
-    if (!docCurrentId) { return; }
+    var uid = docCheckAuth();
+    if (!uid || !docCurrentId) { return; }
     docDirty = true;
     if (docPendingRemote) {
+      docClearTimers();
       docEl("doc-saved").textContent = "not saved - choose below first";
       docConflictUi(); return;
     }
+    /* item 6: never attempt a save the rules cap will reject */
+    var bodyNow = docEl("doc-body").value || "";
+    if (bodyNow.length > DOC_BODY_MAX) {
+      docClearTimers();
+      docUpdateWords();
+      docEl("doc-saved").textContent = "not saved - docs hold " + DOC_BODY_MAX +
+        " characters max, trim " + (bodyNow.length - DOC_BODY_MAX) + " characters";
+      return;
+    }
     docEl("doc-saved").textContent = "saving...";
     if (docSaveTimer) { clearTimeout(docSaveTimer); }
+    if (docRetryTimer) { clearTimeout(docRetryTimer); docRetryTimer = null; }
+    /* items 2/3: bind this save to the doc, account and text as of
+       scheduling - the timer must never read whatever doc/fields
+       happen to be current when it fires */
+    var saveId = docCurrentId, saveUid = uid;
+    var saveTitle = docEl("doc-title").value, saveBody = bodyNow;
+    var seq = ++docSaveSeq;
     docSaveTimer = setTimeout(function () {
+      docSaveTimer = null;
+      if (seq !== docSaveSeq || docCurrentId !== saveId || myUid() !== saveUid) { return; }
+      if (docPendingRemote) { return; }
       var now = Date.now();
-      db.ref("docs/" + docCurrentId).update({
-        title: docEl("doc-title").value, body: docEl("doc-body").value, updated: now
+      /* item 1: remember exactly what we sent so its echo is ours */
+      docPendingSave = { seq: seq, id: saveId, uid: saveUid,
+                         title: saveTitle, body: saveBody, updated: now };
+      db.ref("docs/" + saveId).update({
+        title: saveTitle, body: saveBody, updated: now
       }, function (err) {
-        if (err) { docEl("doc-saved").textContent = "could not save — check connection/access."; return; }
-        docDirty = false; docKnownUpdated = now; docPendingRemote = null;
-        docEl("doc-saved").textContent = "saved";
+        if (docPendingSave && docPendingSave.seq === seq) { docPendingSave = null; }
+        /* stale callback: a newer save/doc/account owns the state now */
+        if (seq !== docSaveSeq || docCurrentId !== saveId || myUid() !== saveUid) { return; }
+        if (err) {
+          /* item 7: keep dirty and retry with backoff (and on "online") */
+          docEl("doc-saved").textContent =
+            "could not save - check connection/access. retrying...";
+          if (!docPendingRemote && !docRetryTimer) {
+            var delay = docRetryDelay;
+            docRetryDelay = Math.min(docRetryDelay * 2, 30000);
+            docRetryTimer = setTimeout(function () {
+              docRetryTimer = null;
+              if (docDirty && docCurrentId === saveId && myUid() === saveUid &&
+                  !docPendingRemote) { docAutosave(); }
+            }, delay);
+          }
+          return;
+        }
+        docRetryDelay = 2000;
+        if (now > docKnownUpdated) { docKnownUpdated = now; }
+        /* a real conflict that arrived mid-save stays until chosen;
+           only clear dirty when the fields still match what we sent */
+        if (!docPendingRemote &&
+            docEl("doc-title").value === saveTitle &&
+            docEl("doc-body").value === saveBody) {
+          docDirty = false;
+        }
+        if (!docPendingRemote) {
+          docEl("doc-saved").textContent = docDirty ? "saving..." : "saved";
+          docConflictUi();
+        }
       });
     }, 600);
   }
@@ -281,52 +484,88 @@
   docEl("docs-tab-docs").onclick = function () { docTab("docs"); };
   docEl("docs-tab-files").onclick = function () { docTab("files"); };
   function enterDocs() {
-    showScreen("docs-screen"); docHideShare(); docMsg("");
+    docCheckAuth();
+    showScreen("docs-screen"); docHideShare();
+    /* never reset away unsaved typing (e.g. notification open, or
+       coming back from another screen mid-edit) */
+    if (docCurrentId && (docDirty || docPendingRemote)) {
+      docMsg("you have unsaved changes in this doc.");
+      return;
+    }
+    docMsg("");
     docDetach(); docCurrentId = null;
+    docDirty = false; docFocused = false; docKnownUpdated = 0;
+    docPendingRemote = null; docConflictUi();
     docTab("docs");
     docMigrateThenLoad();
   }
   document.getElementById("apps-docs-btn").onclick = function () { enterDocs(); };
-  docEl("docs-back-btn").onclick = function () { docDetach(); showScreen("apps-screen"); };
-  docEl("doc-list-btn").onclick = function () { docShowList(); };
+  docEl("docs-back-btn").onclick = function () {
+    docGuardLeave(function () {
+      docDetach(); docCurrentId = null; docDirty = false;
+      docPendingRemote = null; docKnownUpdated = 0; docConflictUi();
+      showScreen("apps-screen");
+    });
+  };
+  docEl("doc-list-btn").onclick = function () {
+    docGuardLeave(function () { docShowList(); });
+  };
   docEl("doc-new-btn").onclick = function () {
-    var uid = myUid(); if (!uid) { docMsg("sign in to use docs."); return; }
+    var uid = docCheckAuth(); if (!uid) { docMsg("sign in to use docs."); return; }
+    if (docNewBusy) { return; }
+    docNewBusy = true;
     var ref = db.ref("docs").push();
     ref.set({ owner: uid, title: "", body: "", updated: Date.now(), editors: {} }, function (err) {
-      if (err) { docMsg("could not create doc."); return; }
-      db.ref("userDocs/" + uid + "/" + ref.key).set(true, function () { docOpen(ref.key); });
+      if (err) { docNewBusy = false; docMsg("could not create doc."); return; }
+      db.ref("userDocs/" + uid + "/" + ref.key).set(true, function () {
+        docNewBusy = false;
+        if (uid === myUid()) { docOpen(ref.key); }
+      });
     });
   };
   docEl("doc-join-btn").onclick = function () {
-    var uid = myUid(), code = (docEl("doc-join-code").value || "").replace(/^\s+|\s+$/g, "");
+    var uid = docCheckAuth(), code = (docEl("doc-join-code").value || "").replace(/^\s+|\s+$/g, "");
     if (!uid || !code) { docMsg("paste a doc code first."); return; }
+    if (!docValidId(code)) { docMsg("that doc code does not look right."); return; }
+    if (docJoinBusy) { return; }
+    docJoinBusy = true;
     db.ref("docs/" + code).once("value", function (snap) {
-      if (!snap.exists()) { docMsg("no doc with that code (or you are not an editor yet)."); return; }
+      if (uid !== myUid()) { docJoinBusy = false; return; }
+      if (!snap.exists()) { docJoinBusy = false; docMsg("no doc with that code (or you are not an editor yet)."); return; }
       db.ref("userDocs/" + uid + "/" + code).set(true, function () {
+        docJoinBusy = false;
+        if (uid !== myUid()) { return; }
         docMsg("shared doc added."); docOpen(code);
       });
-    }, function () { docMsg("no access — ask the owner to add your username first."); });
+    }, function () { docJoinBusy = false; docMsg("no access — ask the owner to add your username first."); });
   };
   docEl("doc-title").oninput = function () { docAutosave(); };
   docEl("doc-body").oninput = function () { docUpdateWords(); docAutosave(); };
   docEl("doc-title").onfocus = docEl("doc-body").onfocus = function () { docFocused = true; };
   docEl("doc-title").onblur = docEl("doc-body").onblur = function () {
     docFocused = false;
-    if (docPendingRemote && !docDirty) { docApplyRemote(docPendingRemote); docPendingRemote = null; docConflictUi(); }
+    if (docPendingRemote && !docDirty) {
+      var remote = docPendingRemote;
+      docPendingRemote = null;
+      docApplyRemote(remote); docConflictUi();
+    }
   };
   docEl("doc-delete-btn").onclick = function () {
-    var uid = myUid(), d = docCache[docCurrentId];
+    var uid = docCheckAuth(), d = docCache[docCurrentId];
     if (!docCurrentId) { return; }
+    var id = docCurrentId;
+    var unsaved = (docDirty || docPendingRemote) ? " you have unsaved changes too." : "";
     if (d && d.owner !== uid) {
-      askConfirm("leave this shared doc? it stays with the owner.", function () {
-        db.ref("userDocs/" + uid + "/" + docCurrentId).remove(function () {
+      askConfirm("leave this shared doc? it stays with the owner." + unsaved, function () {
+        docDetach();
+        db.ref("userDocs/" + uid + "/" + id).remove(function () {
           docMsg("left doc."); docShowList();
         });
       });
       return;
     }
-    askConfirm("delete \"" + (docEl("doc-title").value || "untitled") + "\" for everyone? this cannot be undone.", function () {
-      var id = docCurrentId; docDetach();
+    askConfirm("delete \"" + (docEl("doc-title").value || "untitled") + "\" for everyone? this cannot be undone." + unsaved, function () {
+      docDetach();
       db.ref("docs/" + id).remove(function (err) {
         if (err) { docMsg("could not delete."); return; }
         db.ref("userDocs/" + uid + "/" + id).remove();
@@ -610,14 +849,16 @@ function docFilesRender() {
 }
 function docFilesLoad(manual) {
   docFilesSetup();
-  var uid = myUid();
+  var uid = docCheckAuth();
   if (!uid) {
     docFilesCache = {}; docFilesRender();
     if (manual) { docFilesMsg("sign in to see your uploaded files."); }
     return;
   }
+  var gen = ++docFilesGen;
   if (manual) { docFilesMsg("refreshing your files..."); }
   db.ref("docFiles/" + uid).once("value", function (snap) {
+    if (gen !== docFilesGen || uid !== myUid()) { return; }
     docFilesCache = snap.val() || {};
     docFilesRender();
     if (manual) {
@@ -628,6 +869,7 @@ function docFilesLoad(manual) {
       docFilesMsg("files refreshed - " + count + (count === 1 ? " file." : " files."));
     }
   }, function () {
+    if (gen !== docFilesGen || uid !== myUid()) { return; }
     docFilesCache = {}; docFilesRender();
     docFilesMsg("file upload is not available yet - check back soon.");
   });
@@ -671,7 +913,7 @@ function docFileShrinkImage(file, name, cb) {
   }
 }
 function docFileUpload() {
-  var uid = myUid();
+  var uid = docCheckAuth();
   if (!uid) { docFilesMsg("sign in to upload files."); return; }
   if (docFileBusy) { return; }
   var input = docEl("doc-file-input");
@@ -710,6 +952,7 @@ function docFileUpload() {
       up["docFileData/" + uid + "/" + id] = data;
       db.ref().update(up, function (err) {
         docFileBusy = false;
+        if (uid !== myUid()) { return; }
         if (err) {
           docFilesMsg("upload did not work - file upload may not be available yet."); return;
         }
@@ -747,10 +990,11 @@ function docFileUpload() {
   });
 }
 function docFileDownload(fid) {
-  var uid = myUid(), f = docFilesCache[fid];
+  var uid = docCheckAuth(), f = docFilesCache[fid];
   if (!uid || !f) { return; }
   docFilesMsg("getting " + (f.name || "file") + "...");
   db.ref("docFileData/" + uid + "/" + fid).once("value", function (snap) {
+    if (uid !== myUid()) { return; }
     var data = snap.val();
     if (!data || typeof data !== "string") {
       docFilesMsg("that file's data is missing - try uploading it again."); return;
@@ -776,7 +1020,7 @@ function docFileDownload(fid) {
   }, function () { docFilesMsg("could not download that file."); });
 }
 function docFileDelete(fid) {
-  var uid = myUid(), f = docFilesCache[fid];
+  var uid = docCheckAuth(), f = docFilesCache[fid];
   if (!uid || !f) { return; }
   askConfirm("delete \"" + (f.name || "file") + "\"? this cannot be undone.", function () {
     var up = {};
