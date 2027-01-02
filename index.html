@@ -410,6 +410,20 @@
   #bio-bg-preview { max-width: 100%; max-height: 180px; display: none;
     border: 2px solid #191a17; border-radius: 8px; margin: 6px 0; }
 </style>
+<style id="bw-app-icons164">
+  /* countdown164: all app icons black and white to match */
+  #apps-grid .app-ico,
+  #apps-grid .app-ico img,
+  #games-screen .tile .g-logo-img,
+  .sn-ico,
+  .sn-ico img {
+    filter: grayscale(1) contrast(1.2) brightness(0.88);
+    -webkit-filter: grayscale(1) contrast(1.2) brightness(0.88);
+  }
+  /* text-logo tiles already dark on white; keep them pure b/w */
+  #games-screen .tile .g-text-logo .row-name { color:#000 !important; }
+  #games-screen .tile .g-text-logo .row-sub { color:#444 !important; }
+</style>
 </head>
 <body>
 <div id="boot-screen"><img src="logo-goat.png" alt="Readium!"><p>loading readium...</p></div>
@@ -556,6 +570,7 @@
     <label for="password-input">Password</label>
     <input id="password-input" type="password" maxlength="64" autocomplete="current-password" placeholder="password">
     <button id="show-pass-btn" type="button" class="mini secondary">show password</button>
+    <label for="remember-me-input" style="display:block;font-size:15px;margin:8px 0;"><input id="remember-me-input" type="checkbox" style="width:18px;height:18px;vertical-align:middle;"> remember me</label>
     <div id="error"></div>
     <button id="login-btn">Log in</button>
     <button id="signup-btn" class="secondary">Create account</button>
@@ -2232,7 +2247,7 @@
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 2, 2027</h2>
-    <p><b>dashboard + apps cleanup</b> - the mod dashboard is tidier, fullscreen lives in settings only, readium+ apps double-check verified plus, settings has search, pet colors show as clearer shades on kindle, and docs warn before overwriting a collaborator. the critter catch tile spells critter right now. birthdays now show as month day, year. crossy roads and one in a krillion tiles show their names now. the january banner has big stars on each side, and hidden star spots say claim instead of dots. the january banner stars sit on clear boxes now.</p><!-- countdown162-changelog --><!-- countdown155-changelog --><!-- countdown160-changelog --><!-- countdown156-changelog --><!-- countdown157-changelog -->
+    <p><b>dashboard + apps cleanup</b> - the mod dashboard is tidier, fullscreen lives in settings only, readium+ apps double-check verified plus, settings has search, pet colors show as clearer shades on kindle, and docs warn before overwriting a collaborator. the critter catch tile spells critter right now. birthdays now show as month day, year. crossy roads and one in a krillion tiles show their names now. the january banner has big stars on each side, and hidden star spots say claim instead of dots. the january banner stars sit on clear boxes now. sign in has a remember me box that saves your username on this device. all app icons are black and white now so they match.</p><!-- countdown164-changelog --><!-- countdown163-changelog --><!-- countdown155-changelog --><!-- countdown160-changelog --><!-- countdown156-changelog --><!-- countdown157-changelog -->
 <h2>jan 1, 2027</h2>
     <p><b>The stolen stars</b> - The January event is live! Find today's lantern code hidden somewhere on Readium to unlock the event, sort into a team, solve the shadow puzzles, and return stars to light the village and rescue Li Na. Codes are personal, so sharing yours will not work for anyone else. Puzzle help now shows the full morse, number, and alphabet charts, and the event page tells you which screen today's code is on with a button that takes you straight there. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
     <p><b>Send more in chat</b> - Tap the + button in any room or DM to send an image, a small file, a doc, a story, a poem, or a poll you can vote on right in chat. Docs and files open in a viewer, images only appear when you tap show image, and chat images can be downloaded or sent to your Kindle email from settings.</p>
@@ -3170,7 +3185,7 @@
   function __lsClearNonessential() {
     var keep = function (k) {
       return k.indexOf("firebase:") === 0 || k === "readium_device_id" ||
-        k === "readium_last_user" || k === "readium_theme" ||
+        k === "readium_last_user" || k === "readium_remember_me" || k === "readium_theme" ||
         k === "readium_fontsize" || k === "readium_tz" ||
         k === "readium_clock24" || k === "readium_pastel" ||
         k === "readium_pastel_color" || k === "readium_pcmode" ||
@@ -4427,6 +4442,7 @@
   /* ---------- sign in popup ---------- */
   function openSignin() {
     clearError();
+    try { applyRememberMePrefill(); } catch (e) {}
     document.getElementById("signin-popup").className = "";
   }
   function closeSignin() {
@@ -4440,6 +4456,49 @@
     return document.getElementById("username-input").value.replace(/^\s+|\s+$/g, "").toLowerCase();
   }
   function readPassword() { return document.getElementById("password-input").value; }
+  /* remember me (countdown163): checked saves ONLY the username on
+     this device and keeps the auth session local; unchecked uses a
+     session-only auth persistence and clears the saved username.
+     The password is never stored anywhere by this code. */
+  function rememberMeChecked() {
+    var box = document.getElementById("remember-me-input");
+    if (box) { return !!box.checked; }
+    try { return localStorage.getItem("readium_remember_me") !== "0"; } catch (e) { return true; }
+  }
+  function applyRememberMePrefill() {
+    var box = document.getElementById("remember-me-input");
+    var ui = document.getElementById("username-input");
+    var pref = null, saved = null;
+    try { pref = localStorage.getItem("readium_remember_me"); } catch (e) {}
+    try { saved = localStorage.getItem("readium_last_user"); } catch (e2) {}
+    /* migrate: devices that already had a saved username default on */
+    var on = pref === null ? !!saved : pref === "1";
+    if (box) { box.checked = on; }
+    if (ui && on && saved && !ui.value) { ui.value = saved; }
+    if (ui && !on && saved && ui.value === saved) { ui.value = ""; }
+  }
+  function saveRememberMe(username) {
+    try {
+      if (rememberMeChecked()) {
+        localStorage.setItem("readium_remember_me", "1");
+        localStorage.setItem("readium_last_user", username);
+      } else {
+        localStorage.setItem("readium_remember_me", "0");
+        localStorage.removeItem("readium_last_user");
+      }
+    } catch (e) {}
+  }
+  function applyAuthPersistence() {
+    /* set BEFORE sign-in only (never at init / after sign-in: the
+       auth85/auth93 kindle instant-logout lesson). If the browser
+       refuses a persistence mode, sign-in still proceeds. */
+    try {
+      var mode = rememberMeChecked()
+        ? firebase.auth.Auth.Persistence.LOCAL
+        : firebase.auth.Auth.Persistence.SESSION;
+      return auth.setPersistence(mode).catch(function () {});
+    } catch (e) { return Promise.resolve(); }
+  }
   function validUsername(u) { return /^[a-z0-9_-]{3,20}$/.test(u); }
   function loginEmail(username) { return username + "@readium.chat"; }
   function friendlyAuthError(err) {
@@ -4885,7 +4944,15 @@
     else if (wantSuggest) { enterSuggest(); }
   }
 
-  try { var _lastUser = localStorage.getItem("readium_last_user"); var _ui = document.getElementById("username-input"); if (_lastUser && _ui && !_ui.value) { _ui.value = _lastUser; } } catch (e) {}
+  try { applyRememberMePrefill(); } catch (e) {}
+  document.getElementById("remember-me-input").onchange = function () {
+    if (!this.checked) {
+      try {
+        localStorage.setItem("readium_remember_me", "0");
+        localStorage.removeItem("readium_last_user");
+      } catch (e) {}
+    }
+  };
   document.getElementById("signup-btn").onclick = function () {
     clearError();
     var username = readUsername();
@@ -4897,8 +4964,8 @@
     if (/chickn|readium|admin|moderator/.test(username.toLowerCase())) { showError("That name is reserved. Pick another!"); return; } /* batch3-reserved-names */
     if (hasBannedWord(username)) { showError("Pick a cleaner username."); return; }
     if (password.length < 6) { showError("Password must be at least 6 characters."); return; }
-    authReady.then(function () { return auth.createUserWithEmailAndPassword(loginEmail(username), password); })
-      .then(function (cred) { try { localStorage.setItem("readium_last_user", username); } catch (e) {} return cred; })
+    authReady.then(applyAuthPersistence).then(function () { return auth.createUserWithEmailAndPassword(loginEmail(username), password); })
+      .then(function (cred) { saveRememberMe(username); return cred; })
       .then(function (cred) { return cred.user.updateProfile({ displayName: username }); })
       .then(function () { ensureUserRecord(); recordLoginHistory(); afterAuth(); })
       .catch(function (err) { showError(friendlyAuthError(err)); });
@@ -4911,8 +4978,8 @@
     var password = readPassword();
     if (!validUsername(username)) { showError("Enter your username (3-20 characters)."); return; }
     if (!password) { showError("Enter your password."); return; }
-    authReady.then(function () { return auth.signInWithEmailAndPassword(loginEmail(username), password); })
-      .then(function () { try { localStorage.setItem("readium_last_user", username); } catch (e) {} })
+    authReady.then(applyAuthPersistence).then(function () { return auth.signInWithEmailAndPassword(loginEmail(username), password); })
+      .then(function () { saveRememberMe(username); })
       .then(function () { ensureUserRecord(); recordLoginHistory(); afterAuth(); })
       .catch(function (err) { showError(friendlyAuthError(err)); });
   };
@@ -5214,7 +5281,7 @@
         }).then(function (failed) {
           return u.delete().then(function () { return failed; });
         }).then(function (failed) {
-          try { localStorage.removeItem("readium_last_user"); } catch (e) {}
+          try { localStorage.removeItem("readium_last_user"); localStorage.removeItem("readium_remember_me"); } catch (e) {}
           msg.textContent = "account deleted." + (failed.length ? " (some leftover data: " + failed.join(", ") + " - tell chickn)" : "");
           try { __explicitSignOut = true; auth.signOut(); } catch (e2) {}
           goHome();
