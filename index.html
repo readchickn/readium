@@ -1429,6 +1429,14 @@
     <button id="move-use-btn" class="secondary">use this code</button>
     <p id="move-msg" style="font-size:16px"></p>
   </div>
+  <button id="set-sec-kindle" class="secondary section-head">send to kindle +</button>
+  <div id="set-body-kindle" class="hidden section-body">
+    <p style="font-size:16px">Send chat images straight to your kindle library. Put your kindle email here (amazon &rarr; manage your content and devices &rarr; devices &rarr; your kindle). It ends with @kindle.com.</p>
+    <label for="kindle-email-input">Your kindle email</label>
+    <input id="kindle-email-input" type="email" maxlength="80" placeholder="you@kindle.com" autocomplete="email">
+    <button id="kindle-email-save-btn" class="secondary">save kindle email</button>
+    <p id="kindle-email-msg" style="font-size:15px"></p>
+  </div>
   <button id="set-sec-storage" class="secondary section-head">device storage +</button>
   <div id="set-body-storage" class="hidden section-body">
     <p style="font-size:16px">If sign-in will not stay saved on this device, clear device storage. This removes caches and game saves stored only on this device. Your account, settings, and sign-in stay.</p>
@@ -2128,6 +2136,7 @@
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 1, 2027</h2>
+    <p><b>send to my kindle</b> - chat images now have a send to my kindle button. add your kindle email in settings first. sending turns on once the email service is connected.</p><!-- kindle138-changelog -->
     <p><b>download chat images</b> - images sent in rooms and dms now have a download image button on the card and in the viewer, so you can keep a copy with its original file name. on kindle, where downloads can be blocked, it opens the full image instead and says so.</p><!-- download137-changelog -->
     <p><b>doc viewer</b> - docs sent in chat now open in a read-only viewer, so anyone can read the doc as it was sent without being able to edit it. attached files get an open button too, with a preview for images and text files. uploaded files from docs can be picked from the doc menu.</p>
     <p><b>pictionary drawing</b> - drag to draw smooth lines with no gaps, with a pen, eraser, small or big brush, and undo. the january event banner on home is back to its normal undistorted picture.</p>
@@ -4949,6 +4958,7 @@
   document.getElementById("set-sec-logins").onclick = function () { setSectionToggle("logins", "login history"); loadLoginHistory(); };
   document.getElementById("set-sec-move").onclick = function () { setSectionToggle("move", "move to another device"); };
   document.getElementById("set-sec-storage").onclick = function () { setSectionToggle("storage", "device storage"); };
+  document.getElementById("set-sec-kindle").onclick = function () { setSectionToggle("kindle", "send to kindle"); kindleEmailLoad(); };
   document.getElementById("clear-storage-btn").onclick = function () {
     if (!confirm("Clear device storage? Caches and game saves stored only on this device will be removed. Your account and settings stay.")) { return; }
     var freed = 0;
@@ -13054,6 +13064,9 @@ function lhWbInit() {
       viewerBtn(v, meta.kind === "image" ? "download image" : "download",
         function () { attDownload(meta, data); });
       if (meta.kind === "image") {
+        var kb = viewerBtn(v, "send to my kindle", function () { sendToKindle(meta, data, kb); });
+      }
+      if (meta.kind === "image") {
         v.body.textContent = "";
         var img = document.createElement("img");
         img.alt = "attached image";
@@ -13084,6 +13097,111 @@ function lhWbInit() {
   /* download137: download button for a card (rooms + dms share this
      render path). Fetching for a download never shows the image -
      tap-to-view (attachments130) is unchanged. */
+
+  /* send-to-kindle138: email a chat image to the user's @kindle.com
+     address via a Cloudflare worker + Resend (setup:
+     send-to-kindle-setup.md). KINDLE_SEND_WORKER stays empty until
+     Mia/parent finish setup - the button then explains honestly
+     instead of pretending to send. Address is device-local plus an
+     own-only kindleEmail/<uid> sync (rules draft; userSettings is
+     readable by every signed-in user, so it must NOT go there). */
+  var KINDLE_SEND_WORKER = "";
+  function kindleEmailValid(e) {
+    return /^[A-Za-z0-9._%+-]+@kindle\.com$/i.test(String(e || "").trim());
+  }
+  function kindleEmailGet() {
+    try { return localStorage.getItem("readium_kindle_email") || ""; } catch (e) { return ""; }
+  }
+  function kindleEmailLoad() {
+    var inp = document.getElementById("kindle-email-input");
+    if (inp && !inp.value) { inp.value = kindleEmailGet(); }
+    try {
+      if (auth.currentUser && !kindleEmailGet()) {
+        db.ref("kindleEmail/" + auth.currentUser.uid + "/email").once("value", function (snap) {
+          var v = snap.val();
+          if (v && kindleEmailValid(v)) {
+            try { localStorage.setItem("readium_kindle_email", v); } catch (e) {}
+            if (inp && !inp.value) { inp.value = v; }
+          }
+        }, function () {});
+      }
+    } catch (e) {}
+  }
+  function kindleEmailSave() {
+    var inp = document.getElementById("kindle-email-input");
+    var msg = document.getElementById("kindle-email-msg");
+    var v = inp ? String(inp.value || "").trim().toLowerCase() : "";
+    if (v && !kindleEmailValid(v)) {
+      if (msg) { msg.textContent = "that does not look like a kindle email - it should end with @kindle.com."; }
+      return false;
+    }
+    try {
+      if (v) { localStorage.setItem("readium_kindle_email", v); }
+      else { localStorage.removeItem("readium_kindle_email"); }
+    } catch (e) {}
+    if (msg) { msg.textContent = v ? "saved on this device. syncing to your account..." : "kindle email removed."; }
+    try {
+      if (auth.currentUser) {
+        db.ref("kindleEmail/" + auth.currentUser.uid).set(
+          v ? { email: v, at: Date.now() } : null,
+          function (err) {
+            if (msg) { msg.textContent = err ?
+              "saved on this device (account sync is not turned on yet)." :
+              (v ? "saved and synced to your account." : "kindle email removed."); }
+          });
+      }
+    } catch (e) {}
+    return true;
+  }
+  function sendToKindle(meta, data, btn) {
+    var to = kindleEmailGet();
+    if (!kindleEmailValid(to)) {
+      attNotice("add your kindle email first: settings, then send to kindle.");
+      return "no-address";
+    }
+    if (!KINDLE_SEND_WORKER) {
+      attNotice("send to kindle is not set up yet - the email service still needs connecting. download the image on a phone or computer for now.");
+      return "not-configured";
+    }
+    if (!auth.currentUser) { attNotice("sign in first."); return "signed-out"; }
+    var old = btn ? btn.textContent : "";
+    if (btn) { btn.textContent = "sending..."; btn.disabled = true; }
+    var done = function (t) {
+      if (btn) { btn.textContent = old; btn.disabled = false; }
+      attNotice(t);
+    };
+    auth.currentUser.getIdToken().then(function (tok) {
+      return fetch(KINDLE_SEND_WORKER + "/send-to-kindle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tok },
+        body: JSON.stringify({ to: to, filename: meta.name, mime: meta.mime, data: data })
+      });
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.ok && j.ok) {
+          done("sent to your kindle - it can take a few minutes to show in your library. if it never arrives, the sender address may need approving in your amazon settings.");
+        } else {
+          done("could not send: " + (j.error || ("error " + r.status)) + ".");
+        }
+      });
+    }).catch(function () { done("could not send - check your connection and try again."); });
+    return "sending";
+  }
+  function attKindleBtn(pushId, meta, refPath) {
+    var b = document.createElement("button");
+    b.className = "mini secondary"; b.textContent = "send to my kindle";
+    var busy = false;
+    b.onclick = function () {
+      if (busy) { return; }
+      busy = true; b.textContent = "loading...";
+      attFetch(refPath, pushId, meta, function (data) {
+        busy = false; b.textContent = "send to my kindle";
+        if (data) { sendToKindle(meta, data, b); }
+        else { attNotice("that image is unavailable."); }
+      });
+    };
+    return b;
+  }
   function attDownloadBtn(pushId, meta, refPath) {
     var label = (meta.kind === "image" ? "download image" : "download");
     var dl = document.createElement("button");
@@ -13143,6 +13261,7 @@ function lhWbInit() {
       };
       showBtn.onclick = loadImg;
       var dlImg = attDownloadBtn(pushId, meta, refPath);
+      var kBtn = attKindleBtn(pushId, meta, refPath);
       img.onclick = function () {
         attFetch(refPath, pushId, meta, function (data) {
           if (data) { window.open("data:" + meta.mime + ";base64," + data, "_blank"); }
@@ -13150,6 +13269,7 @@ function lhWbInit() {
       };
       card.appendChild(showBtn);
       card.appendChild(dlImg);
+      card.appendChild(kBtn);
       card.appendChild(img);
       /* attachments130: no auto-load - images only show after a tap,
          so nothing graphic appears unasked (kindle + pc alike) */
@@ -13343,6 +13463,7 @@ function lhWbInit() {
     }, function () { list.textContent = "could not load your docs files."; });
   }
   document.getElementById("att-btn").onclick = function () { plusMenu(); };
+  try { document.getElementById("kindle-email-save-btn").onclick = kindleEmailSave; } catch (e) {}
 
   /* ---------- chat cards131: doc / story / poem / poll in chat ----------
      Message carries card {type,...} snapshot meta (textContent only).
