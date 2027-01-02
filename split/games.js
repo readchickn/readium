@@ -1862,9 +1862,12 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
     if (solStock.length) { return true; }
     // waste top to a foundation or a tableau column
     if (solWaste.length) {
-      var w = solWaste[solWaste.length - 1];
-      for (var f = 0; f < 4; f++) { if (solCanFound(w, f)) { return true; } }
-      for (var p = 0; p < 7; p++) { if (solCanTab([w], p)) { return true; } }
+      // every waste card is reachable by drawing/recycling, not just the top
+      for (var wi = 0; wi < solWaste.length; wi++) {
+        var w = solWaste[wi];
+        for (var f = 0; f < 4; f++) { if (solCanFound(w, f)) { return true; } }
+        for (var p = 0; p < 7; p++) { if (solCanTab([w], p)) { return true; } }
+      }
     }
     // tableau: top card to a foundation, any face-up run to another column
     for (var p2 = 0; p2 < 7; p2++) {
@@ -1889,7 +1892,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
     var won = true;
     for (var f = 0; f < 4; f++) { if (solFound[f].length !== 13) { won = false; } }
     if (won) { return; }
-    if (solHasAnyMove()) { return; }
+    if (solHasAnyMove()) { var __sm = document.getElementById("sol-msg"); if (__sm && __sm.textContent.indexOf("no moves") === 0) { __sm.textContent = ""; } return; }
     // with draw 3, recycling the waste can expose different cards, so the
     // game may not be stuck yet even with no moves showing right now
     var drawN = parseInt(gtSettings.draw, 10);
