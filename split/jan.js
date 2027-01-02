@@ -551,6 +551,71 @@
     return evtPhase() === "jan";
   }
   function janMsg(t) { document.getElementById("jan-msg").textContent = t || ""; }
+  /* Lantern code finder (countdown140): event home + locked screen
+     name the screen holding today's main code and jump straight to
+     it. Only the main spot is named - hidden spots stay hidden, and
+     unlocking still happens by tapping the spot / entering the code. */
+  var JAN_MAIN_SCREEN_NAMES = {
+    "profile-screen": "your profile screen",
+    "chat-screen": "the chat screen",
+    "home-screen": "the home screen",
+    "suggest-screen": "the suggestions screen",
+    "apps-screen": "the all apps screen",
+    "poll-screen": "the polls screen",
+    "wyr-screen": "the would you rather screen",
+    "hood-screen": "the neighborhood screen"
+  };
+  function janMainSpotToday() {
+    var spot = "main-" + janToday();
+    var host = JAN_SPOT_HOSTS[spot] || null;
+    return { spot: spot, host: host, label: host ? (JAN_MAIN_SCREEN_NAMES[host] || "another screen") : null };
+  }
+  function janGoTodayCode() {
+    var info = janMainSpotToday();
+    if (!info.host) { janMsg("Today's lantern code is hidden somewhere on Readium."); return; }
+    if (info.host === "home-screen" && typeof goHome === "function") { goHome(); }
+    else if (info.host === "profile-screen" && typeof enterProfile === "function") { enterProfile(); }
+    else if (info.host === "suggest-screen" && typeof enterSuggest === "function") { enterSuggest(); }
+    else if (info.host === "poll-screen" && typeof enterPolls === "function") { enterPolls(); }
+    else if (info.host === "hood-screen" && typeof enterHood === "function") { enterHood(); }
+    else if (info.host === "wyr-screen" && typeof loadSplit === "function") {
+      loadSplit("games.js", function () {
+        if (typeof enterWyr === "function") { enterWyr(); }
+        else { showScreen("wyr-screen"); }
+        janPlantSpots();
+      });
+      showScreen("wyr-screen");
+    }
+    else { showScreen(info.host); }
+    janPlantSpots();
+    if (typeof janSpotFill === "function") { janSpotFill(); }
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  function janRenderCodeFinder(unlocked) {
+    var info = janMainSpotToday();
+    ["jan-code-finder-locked", "jan-code-finder-home"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) { return; }
+      el.innerHTML = "";
+      if (unlocked) { el.className = "hidden"; return; }
+      el.className = "janfx-body-text";
+      var p = document.createElement("p");
+      p.className = "janfx-body-text";
+      p.textContent = info.host
+        ? ("Today's lantern code is on " + info.label + ". Look for \u201ctoday's key is here\u201d and tap unlock \u2605.")
+        : "Today's lantern code is hidden somewhere on Readium. Look for \u201ctoday's key is here\u201d and tap unlock \u2605.";
+      el.appendChild(p);
+      if (info.host) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "janfx-btn";
+        b.textContent = "go to today's code \u2192";
+        b.onclick = function () { janGoTodayCode(); };
+        el.appendChild(b);
+      }
+    });
+  }
+
   function janNorm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9-]/g, ""); }
 
   /* janfx2 tabs + finale countdown */
@@ -714,6 +779,7 @@
     }
     showScreen("jan-screen");
     janMsg("");
+    janRenderCodeFinder(window.__janUnlocked);
     if (janStoryForced() || !janStorySeen()) { janStoryStart(); }
     if (!myUid()) { janMsg("Sign in to play."); return; }
     janRefresh();
@@ -734,6 +800,7 @@
       var unlocked = !!(r[0].val() || (r[1] && r[1].val()));
       window.__janUnlocked = unlocked;
       document.getElementById("jan-locked").className = unlocked ? "hidden" : "";
+      janRenderCodeFinder(unlocked);
       var testSpot = document.getElementById("jan-test-spot");
       if (testSpot) { testSpot.className = JAN_TEST ? "" : "hidden"; }
       janSpotFill();
