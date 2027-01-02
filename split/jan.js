@@ -31,7 +31,11 @@
       if (!host) { continue; }
       var p = document.createElement("p");
       p.className = "jan-spot-host";
-      p.style.cssText = "font-size:13px;margin:2px 0;padding:0;text-align:center;clear:both";
+      /* countdown165: hidden until janSpotFill loads this account's
+         codes+flags and proves the star is unclaimed. Planting visible
+         made claimed stars pop up on every refresh (auth resolves
+         after plant, fill never re-ran). */
+      p.style.cssText = "font-size:13px;margin:2px 0;padding:0;text-align:center;clear:both;display:none";
       p.innerHTML = spot.indexOf("main-") === 0
         ? "\u2606 today's key is here "
         : "\u2606 a star is hiding here ";
@@ -1358,6 +1362,7 @@
      The clue-planting batch places these elements; call
      window.janSpotFill() after rendering a screen that contains spots. */
   var janMyCodesCache = null;
+  var janCacheUid = null; /* countdown165: caches are per-account */
   function janSpotCode(codes, spot) {
     if (!codes || !spot) { return null; }
     if (spot.indexOf("main-") === 0) {
@@ -1369,6 +1374,21 @@
     return (codes.hidden && codes.hidden[spot]) || null;
   }
   var janFlagsCache = null;
+  function janCacheResetIfUidChanged() {
+    var uid = myUid();
+    if (uid !== janCacheUid) {
+      janCacheUid = uid; janMyCodesCache = null; janFlagsCache = null;
+      /* account changed: hide every spot until new flags load */
+      Array.prototype.forEach.call(document.querySelectorAll(".jan-spot"), function (el) {
+        el.removeAttribute("data-jan-state");
+        var p = el.parentNode;
+        if (p && p.className && String(p.className).indexOf("jan-spot-host") !== -1) {
+          p.style.display = "none";
+        } else { el.style.display = "none"; }
+      });
+    }
+    return uid;
+  }
   function janSpotFill() {
     var els = document.querySelectorAll(".jan-spot");
     if (!els.length) { return; }
@@ -1384,15 +1404,17 @@
       var wrap = wrapOf(el);
       if (!janSpotReleased(spot)) {
         if (wrap) { wrap.style.display = "none"; } else { el.style.display = "none"; }
-      } else if (el.getAttribute("data-jan-state") !== "done") {
-        if (wrap) { wrap.style.display = ""; } el.style.display = "";
-      }
+      } else if (el.getAttribute("data-jan-state") === "done") {
+        if (wrap) { wrap.style.display = "none"; } else { el.style.display = "none"; }
+      } /* countdown165: released spots stay hidden until fill below
+           proves unclaimed; never show on plant/refresh alone */
     });
-    if (!myUid()) {
+    if (!janCacheResetIfUidChanged()) {
+      /* signed out (or auth not resolved yet): keep spots hidden.
+         The index stub re-runs fill after auth/home render. */
       Array.prototype.forEach.call(els, function (el) {
-        if (el.textContent === "...") {
-          el.textContent = el.getAttribute("data-spot").indexOf("main-") === 0 ? "unlock \u2605" : "claim \u2605";
-        }
+        var wrap = wrapOf(el);
+        if (wrap) { wrap.style.display = "none"; } else { el.style.display = "none"; }
       });
       return;
     }
@@ -1408,15 +1430,22 @@
           if (wrap) { wrap.style.display = "none"; } else { el.style.display = "none"; }
           return;
         }
-        if (el.getAttribute("data-jan-state")) { return; }
+        if (el.getAttribute("data-jan-state") === "busy") { return; }
+        if (!code) {
+          /* no personal code yet (new account): stay hidden rather
+             than showing a dead claim button */
+          if (wrap) { wrap.style.display = "none"; } else { el.style.display = "none"; }
+          return;
+        }
+        el.removeAttribute("data-jan-state");
         if (!el.getAttribute("data-jan-wired")) {
           el.setAttribute("data-jan-wired", "1");
           el.onclick = function () { janSpotTap(el); };
         }
-        el.disabled = !code;
-        el.textContent = code
-          ? (spot.indexOf("main-") === 0 ? "unlock \u2605" : "claim \u2605")
-          : "not ready yet";
+        if (wrap) { wrap.style.display = ""; }
+        el.style.display = "";
+        el.disabled = false;
+        el.textContent = spot.indexOf("main-") === 0 ? "unlock \u2605" : "claim \u2605";
       });
     };
     /* claimed stars stay hidden: refetch flags (throttled) so a claim
@@ -1436,11 +1465,12 @@
     }).catch(function () { /* spot stays as-is; claim still works */ });
   }
   window.janSpotFill = janSpotFill;
+  janSpotFill(); /* countdown165: hide static spots until flags load */
   window.janSpot = function (spotId) {
     /* Reveal one spot by id into any matching elements; returns promise
        of the player's code (or null). */
     janSpotFill();
-    if (!myUid()) { return Promise.resolve(null); }
+    if (!janCacheResetIfUidChanged()) { return Promise.resolve(null); }
     if (janMyCodesCache) {
       return Promise.resolve(janSpotCode(janMyCodesCache, spotId));
     }
@@ -1507,7 +1537,14 @@
         return null;
       }
       window.__janUnlocked = true;
-      if (r[2].val()) { janMsg("You already claimed that one."); if (done) { done("already claimed \u2605", true); } return null; }
+      if (r[2].val()) {
+        if (!janFlagsCache) { janFlagsCache = {}; }
+        janFlagsCache[code] = true; janFlagsCache.__at = Date.now();
+        janSpotFill();
+        janMsg("You already claimed that one.");
+        if (done) { done("already claimed \u2605", true); }
+        return null;
+      }
       var team = r[3].val();
       var daily0 = r[5].val() || { stars: 0, easy: 0 };
       if (daily0.stars >= 11) {
@@ -1573,7 +1610,8 @@
       upd["janTeamStars/" + st.team] = { total: teamTotal + v, lastCode: code, lastUid: uid };
     }
     db.ref().update(upd).then(function () {
-      if (janFlagsCache) { janFlagsCache[code] = true; janFlagsCache.__at = Date.now(); }
+      if (!janFlagsCache) { janFlagsCache = {}; }
+      janFlagsCache[code] = true; janFlagsCache.__at = Date.now();
       janSpotFill();
       janMsg("\u2605 +" + v + " star" + (v === 1 ? "" : "s") + "! The village glows brighter." +
              (st.team ? "" : " Sort into a team so your stars count for them too!"));
