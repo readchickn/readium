@@ -75,8 +75,9 @@
     <p class="note">two ways to make your post &mdash; pick one:</p>
     <p class="note"><b>1. type it</b> (works on Kindle): write your post below. it will show as text pages readers flip through.</p>
     <textarea id="blog-new-text" rows="8" maxlength="6000" placeholder="type your blog post here..."></textarea>
-    <p class="note"><b>2. upload pictures</b> (needs a phone or computer &mdash; the Kindle browser can't upload files): one picture per page, up to 9 pages. pages should be <b>864 x 1080 pixels</b> (portrait, 4:5 &mdash; the same size as chickn's blog pages), JPG or PNG, under 1 MB each. pictures are shrunk to 864 x 1080 automatically if they are bigger. if you pick pictures, the typed text above is ignored.</p>
+    <p class="note"><b>2. upload pictures</b> (on Kindle, pick from your uploaded files below &mdash; upload pictures in docs on a computer first and they show up here): one picture per page, up to 9 pages. pages should be <b>864 x 1080 pixels</b> (portrait, 4:5 &mdash; the same size as chickn's blog pages), JPG or PNG, under 1 MB each. pictures are shrunk to 864 x 1080 automatically if they are bigger. if you pick pictures, the typed text above is ignored.</p>
     <input id="blog-new-files" type="file" accept="image/*" multiple>
+    <div id="blog-new-saved" style="margin:6px 0"></div>
     <div id="blog-new-previews"></div>
     <button class="btn" id="blog-new-submit" type="button">send post</button>
     <button class="btn small" id="blog-new-cancel" type="button">cancel</button>
@@ -727,6 +728,28 @@ function loadReviewNote() {
 }
 /* shrink a picked picture to fit inside 864x1080 (Mia's blog page size)
    and return a JPEG data URL. keeps RTDB writes small. */
+function downscaleDataUrl(dataUrl) {
+  return new Promise(function (resolve, reject) {
+    var im = new Image();
+    im.onload = function () {
+      var scale = Math.min(1, 864 / im.width, 1080 / im.height);
+      var cw = Math.max(1, Math.round(im.width * scale));
+      var ch = Math.max(1, Math.round(im.height * scale));
+      var cv = document.createElement("canvas");
+      cv.width = cw; cv.height = ch;
+      var ctx = cv.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.drawImage(im, 0, 0, cw, ch);
+      var url = "";
+      try { url = cv.toDataURL("image/jpeg", 0.82); } catch (e) { reject(e); return; }
+      if (url.length > 700000) { reject(new Error("too big")); return; }
+      resolve(url);
+    };
+    im.onerror = function () { reject(new Error("bad image")); };
+    im.src = dataUrl;
+  });
+}
 function downscaleImage(file) {
   return new Promise(function (resolve, reject) {
     var rd = new FileReader();
@@ -759,10 +782,97 @@ document.getElementById("blog-add-btn").onclick = function () {
   f.className = (f.className.indexOf("hidden") !== -1) ? "addblog" : "addblog hidden";
   document.getElementById("blog-new-err").textContent = "";
   document.getElementById("blog-new-ok").textContent = "";
+  loadSavedBlogFiles(); /* countdown213 */
 };
 document.getElementById("blog-new-cancel").onclick = function () {
   document.getElementById("blog-add-form").className = "addblog hidden";
 };
+/* countdown213: pictures uploaded to docs on a computer show here
+   automatically, so a blog post can be made on Kindle. Tap to add a
+   page, tap again to remove it. */
+var savedPicked = {}; /* fid -> data url (downscaled) */
+var savedOrder = [];
+function renderSavedPreviews() {
+  var prev = document.getElementById("blog-new-previews");
+  prev.innerHTML = "";
+  newPages = savedOrder.map(function (fid) { return savedPicked[fid]; });
+  newPages.forEach(function (url) {
+    var im = document.createElement("img");
+    im.src = url;
+    im.style.cssText = "max-width:220px;height:auto;display:block;border:2px solid #111111;margin:6px 0;";
+    prev.appendChild(im);
+  });
+}
+function loadSavedBlogFiles() {
+  var box = document.getElementById("blog-new-saved");
+  if (!box) { return; }
+  box.innerHTML = "";
+  var head = document.createElement("div");
+  head.style.fontSize = "15px";
+  head.textContent = "your uploaded files (tap up to 9 pages):";
+  box.appendChild(head);
+  var list = document.createElement("div");
+  box.appendChild(list);
+  if (!myUid) { list.textContent = "sign in to see your uploaded files."; return; }
+  list.textContent = "loading your files...";
+  db.ref("docFiles/" + myUid).once("value", function (snap) {
+    var files = snap.val() || {};
+    list.innerHTML = "";
+    var ids = Object.keys(files).filter(function (fid) {
+      var f = files[fid] || {};
+      return /^image\/(png|jpeg|gif|webp)$/.test(f.mime || "") ||
+             /\.(png|jpe?g|gif|webp)$/i.test(f.name || "");
+    });
+    if (!ids.length) {
+      list.textContent = "no uploaded pictures yet - upload one in docs on a computer and it will show up here.";
+      return;
+    }
+    ids.sort(function (a, b) { return (files[b].at || 0) - (files[a].at || 0); });
+    ids.forEach(function (fid) {
+      var f = files[fid];
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn small";
+      var label = String(f.name || "picture") + " (" + Math.max(1, Math.round((f.size || 0) / 1024)) + " kb)";
+      b.textContent = label;
+      b.onclick = function () {
+        var err = document.getElementById("blog-new-err");
+        err.textContent = "";
+        if (savedPicked[fid]) {
+          delete savedPicked[fid];
+          savedOrder = savedOrder.filter(function (x) { return x !== fid; });
+          b.textContent = label;
+          renderSavedPreviews();
+          return;
+        }
+        if (savedOrder.length >= 9) { err.textContent = "up to 9 pictures, please."; return; }
+        b.textContent = "loading...";
+        db.ref("docFileData/" + myUid + "/" + fid).once("value", function (ds) {
+          var data = ds.val();
+          if (!data || typeof data !== "string") {
+            b.textContent = label;
+            err.textContent = "that file's data is missing - try uploading it again in docs.";
+            return;
+          }
+          downscaleDataUrl("data:" + (f.mime || "image/jpeg") + ";base64," + data).then(function (url) {
+            savedPicked[fid] = url;
+            savedOrder.push(fid);
+            b.textContent = "\u2713 " + label;
+            document.getElementById("blog-new-files").value = "";
+            renderSavedPreviews();
+          }).catch(function () {
+            b.textContent = label;
+            err.textContent = "that picture couldn't be used - try a JPG or PNG under 1 MB.";
+          });
+        }, function () {
+          b.textContent = label;
+          err.textContent = "could not load that file.";
+        });
+      };
+      list.appendChild(b);
+    });
+  }, function () { list.textContent = "could not load your uploaded files."; });
+}
 document.getElementById("blog-new-files").onchange = function () {
   var files = this.files || [];
   var err = document.getElementById("blog-new-err");
@@ -770,6 +880,7 @@ document.getElementById("blog-new-files").onchange = function () {
   err.textContent = "";
   prev.innerHTML = "";
   newPages = [];
+  savedPicked = {}; savedOrder = []; loadSavedBlogFiles(); /* countdown213 */
   if (files.length > 9) { err.textContent = "up to 9 pictures, please."; this.value = ""; return; }
   var list = [];
   for (var i = 0; i < files.length; i++) { list.push(files[i]); }
@@ -815,6 +926,7 @@ document.getElementById("blog-new-submit").onclick = function () {
     document.getElementById("blog-new-files").value = "";
     document.getElementById("blog-new-previews").innerHTML = "";
     newPages = [];
+    savedPicked = {}; savedOrder = []; loadSavedBlogFiles(); /* countdown213 */
     loadMySubs();
     loadBlogPosts();
   };
