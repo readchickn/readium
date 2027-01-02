@@ -1345,14 +1345,19 @@
           : "not ready yet";
       });
     };
-    var needCodes = !janMyCodesCache, needFlags = !janFlagsCache;
+    /* claimed stars stay hidden: refetch flags (throttled) so a claim
+       made on another device or by typing the code also hides the spot */
+    var nowMs = Date.now();
+    var needCodes = !janMyCodesCache;
+    var needFlags = !janFlagsCache || nowMs - (janFlagsCache.__at || 0) > 5000;
     if (!needCodes && !needFlags) { fill(janMyCodesCache, janFlagsCache); return; }
+    if (janFlagsCache) { fill(janMyCodesCache || {}, janFlagsCache); }
     Promise.all([
       needCodes ? db.ref("janMyCodes/" + myUid()).once("value") : Promise.resolve(null),
       needFlags ? db.ref("janFlags/" + myUid()).once("value") : Promise.resolve(null)
     ]).then(function (r) {
       if (r[0]) { janMyCodesCache = r[0].val() || {}; }
-      if (r[1]) { janFlagsCache = r[1].val() || {}; }
+      if (r[1]) { janFlagsCache = r[1].val() || {}; janFlagsCache.__at = Date.now(); }
       fill(janMyCodesCache || {}, janFlagsCache || {});
     }).catch(function () { /* spot stays as-is; claim still works */ });
   }
@@ -1479,7 +1484,8 @@
       upd["janTeamStars/" + st.team] = { total: teamTotal + v, lastCode: code, lastUid: uid };
     }
     db.ref().update(upd).then(function () {
-      if (janFlagsCache) { janFlagsCache[code] = true; }
+      if (janFlagsCache) { janFlagsCache[code] = true; janFlagsCache.__at = Date.now(); }
+      janSpotFill();
       janMsg("\u2605 +" + v + " star" + (v === 1 ? "" : "s") + "! The village glows brighter." +
              (st.team ? "" : " Sort into a team so your stars count for them too!"));
       if (done) { done("\u2605 +" + v + " star" + (v === 1 ? "" : "s") + " claimed!", true); }
