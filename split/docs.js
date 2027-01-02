@@ -527,12 +527,12 @@ function docFilesSetup() {
   h.appendChild(b);
   h.appendChild(document.createTextNode(
     "upload a small file here, then download it onto your kindle or any device. " +
-    "txt, md, pdf, png, jpg or gif - up to 200kb each, 10 files max. files are private to your account."));
+    "txt, md, pdf, png, jpg or gif - up to 200kb each, 10 files max. big images shrink on your device first. files are private to your account. you can attach these files in rooms and dms with the attach button."));
   panel.appendChild(h);
   var row = document.createElement("div"); row.className = "doc-row";
   var input = document.createElement("input");
   input.id = "doc-file-input"; input.type = "file";
-  input.setAttribute("accept", ".txt,.md,.pdf,.png,.jpg,.jpeg,.gif");
+  input.setAttribute("accept", ".txt,.md,.pdf,.png,.jpg,.jpeg,.gif,.webp");
   var up = document.createElement("button");
   up.id = "doc-file-upload-btn"; up.className = "doc-btn"; up.textContent = "upload file";
   var refresh = document.createElement("button");
@@ -599,6 +599,44 @@ function docFilesLoad(manual) {
     docFilesMsg("file upload is not available yet - check back soon.");
   });
 }
+/* shrink a big image on-device until it fits the docs cap (jpeg out) */
+function docFileShrinkImage(file, name, cb) {
+  var url = null;
+  try { url = URL.createObjectURL(file); } catch (e) {}
+  var img = new Image();
+  img.onload = function () {
+    try {
+      var dims = [1024, 800, 640, 480, 360], di, qi;
+      for (di = 0; di < dims.length; di++) {
+        var scale = Math.min(1, dims[di] / Math.max(img.width, img.height));
+        var cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(img.width * scale));
+        cv.height = Math.max(1, Math.round(img.height * scale));
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        for (qi = 0; qi < 4; qi++) {
+          var durl = cv.toDataURL("image/jpeg", [0.82, 0.7, 0.55, 0.4][qi]);
+          var b64 = durl.substring(durl.indexOf(",") + 1);
+          var size = Math.floor(b64.length * 3 / 4);
+          if (size <= DOCFILE_MAX_BYTES) {
+            if (url) { try { URL.revokeObjectURL(url); } catch (e2) {} }
+            cb(name.replace(/\.[A-Za-z0-9]+$/, "") + ".jpg", "image/jpeg", size, b64);
+            return;
+          }
+        }
+      }
+    } catch (e3) {}
+    if (url) { try { URL.revokeObjectURL(url); } catch (e4) {} }
+    cb(null);
+  };
+  img.onerror = function () { cb(null); };
+  if (url) { img.src = url; }
+  else {
+    var r = new FileReader();
+    r.onload = function () { img.src = String(r.result || ""); };
+    r.onerror = function () { cb(null); };
+    r.readAsDataURL(file);
+  }
+}
 function docFileUpload() {
   var uid = myUid();
   if (!uid) { docFilesMsg("sign in to upload files."); return; }
@@ -608,11 +646,13 @@ function docFileUpload() {
   if (!file) { docFilesMsg("pick a file first."); return; }
   var name = docFileCleanName(file.name);
   var ext = docFileExt(name);
+  if (ext === "webp") { ext = "jpg"; }
   if (!DOCFILE_MIME[ext]) {
     docFilesMsg("only txt, md, pdf, png, jpg and gif files can be uploaded."); return;
   }
   if (!file.size) { docFilesMsg("that file is empty."); return; }
-  if (file.size > DOCFILE_MAX_BYTES) {
+  var isImg = (ext === "png" || ext === "jpg" || ext === "jpeg" || ext === "gif");
+  if (file.size > DOCFILE_MAX_BYTES && !(isImg && ext !== "gif")) {
     docFilesMsg("that file is " + docFileKb(file.size) + " - the limit is 200kb."); return;
   }
   docFileBusy = true;
@@ -625,17 +665,13 @@ function docFileUpload() {
       docFilesMsg("you already have " + DOCFILE_MAX_COUNT + " files - delete one first.");
       return;
     }
-    var reader = new FileReader();
-    reader.onload = function () {
-      var data = String(reader.result || "");
-      var comma = data.indexOf(",");
-      if (comma >= 0) { data = data.substring(comma + 1); }
+    var finishUpload = function (upName, upMime, upSize, data) {
       if (!data || data.length > 273068) {
         docFileBusy = false;
         docFilesMsg("that file is too big to upload (200kb limit)."); return;
       }
       var id = db.ref("docFiles/" + uid).push().key;
-      var meta = { name: name, mime: DOCFILE_MIME[ext], size: file.size, at: Date.now() };
+      var meta = { name: upName, mime: upMime, size: upSize, at: Date.now() };
       var up = {};
       up["docFiles/" + uid + "/" + id] = meta;
       up["docFileData/" + uid + "/" + id] = data;
@@ -645,9 +681,27 @@ function docFileUpload() {
           docFilesMsg("upload did not work - file upload may not be available yet."); return;
         }
         try { input.value = ""; } catch (e) {}
-        docFilesMsg(name + " uploaded! open docs on your kindle and tap download.");
+        docFilesMsg(upName + " uploaded! open docs on your kindle and tap download.");
         docFilesLoad();
       });
+    };
+    if (isImg && ext !== "gif" && (file.size > DOCFILE_MAX_BYTES || docFileExt(name) === "webp")) {
+      docFilesMsg("shrinking image...");
+      docFileShrinkImage(file, name, function (n2, mime, size, data) {
+        if (!data) {
+          docFileBusy = false;
+          docFilesMsg("could not shrink that image on this device."); return;
+        }
+        finishUpload(n2, mime, size, data);
+      });
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data = String(reader.result || "");
+      var comma = data.indexOf(",");
+      if (comma >= 0) { data = data.substring(comma + 1); }
+      finishUpload(name, DOCFILE_MIME[ext], file.size, data);
     };
     reader.onerror = function () {
       docFileBusy = false;
