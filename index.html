@@ -152,20 +152,33 @@
     font-size: 19px; overflow: hidden;
   }
   #home-screen > #jan-home-tile { padding: 0; }
-  #home-screen > #jan-home-tile { background: #f8ccd8; position: relative; display: block; }
-  .jan-side-star { position: absolute; top: 50%; transform: translate(-50%, -50%); color: #ffffff; font-size: 30px; line-height: 1; z-index: 2; pointer-events: none; }
-  .jan-star-left { left: calc((100% - 322px) / 4); }
-  .jan-star-right { left: calc(100% - ((100% - 322px) / 4)); }
-  body.pc-mode .jan-star-left { left: calc((100% - 393px) / 4); }
-  body.pc-mode .jan-star-right { left: calc(100% - ((100% - 393px) / 4)); }
+  #home-screen > #jan-home-tile { background: #f8ccd8; }
   #jan-home-img {
-    /* banner art undistorted: natural aspect, absolutely centered,
-       never flex-squeezed; stars overlay the pink side spaces */
-    display: block; position: absolute; left: 50%; top: 0;
-    transform: translateX(-50%);
-    width: auto; height: 100%; max-width: none; margin: 0;
-    object-fit: contain;
+    /* banner art undistorted: full height, natural width, centered */
+    display: block; width: auto; height: 100%; margin: 0 auto;
   }
+  #home-screen > #jan-home-tile { position: relative; }
+  /* side stars (countdown161, Mia): bigger white star in a translucent
+     box, centered in each pink side space. Banner art is 1072x300, so
+     at 90px tall it is 322px wide; pink space = (100% - 322px) / 2. */
+  #jan-home-tile .jan-side-star {
+    position: absolute; top: 50%; z-index: 2;
+    width: 64px; height: 64px; line-height: 64px;
+    transform: translate(-50%, -50%);
+    background: rgba(255,255,255,0.45);
+    border: 2px solid rgba(255,255,255,0.75);
+    border-radius: 10px; box-sizing: border-box;
+    color: #fff; font-size: 46px; text-align: center;
+    text-shadow: 0 0 3px rgba(151,75,102,0.9);
+    pointer-events: none;
+  }
+  #jan-home-tile .jan-side-star-l { left: calc((100% - 322px) / 4); }
+  #jan-home-tile .jan-side-star-r { left: calc(100% - (100% - 322px) / 4); }
+  body.pc-mode #jan-home-tile .jan-side-star {
+    width: 78px; height: 78px; line-height: 78px; font-size: 56px;
+  }
+  body.pc-mode #jan-home-tile .jan-side-star-l { left: calc((100% - 393px) / 4); }
+  body.pc-mode #jan-home-tile .jan-side-star-r { left: calc(100% - (100% - 393px) / 4); }
   #home-screen .jan-spot-host { clear: both; }
 </style>
 <style id="games-figma-style">
@@ -241,6 +254,13 @@
   #games-screen .tile { border:2px solid #ccc !important; border-radius:6px !important;
     background:#fff !important; box-shadow:none !important; padding:0 !important; overflow:hidden; }
   #games-screen .tile .g-logo-img { width:100%; height:100%; object-fit:contain; display:block; }
+  /* text-logo tiles (crossy, krillion): no art yet, dark text on white */
+  #games-screen .tile .g-text-logo { display:block; height:100%; box-sizing:border-box;
+    padding:14% 6% 6%; color:#111 !important; text-align:center; }
+  #games-screen .tile .g-text-logo .row-name { display:block; color:#111 !important;
+    font:700 26px/1.15 Georgia,'Times New Roman',serif; }
+  #games-screen .tile .g-text-logo .row-sub { display:block; color:#555 !important;
+    font-size:14px; font-style:italic; margin-top:6px; }
   #gamemenu-screen button, #gametitle-screen .setting-row button { width:auto; }
 </style>
 <style id="games-redo6-style">
@@ -439,7 +459,7 @@
   <button id="messages-btn">messages<span id="home-msg-badge" class="notif-badge hidden"></span></button>
   
   <button id="countdown-tile" class="hidden" style="width:98%;min-height:96px;"><span style="font-size:22px;letter-spacing:3px;">&#9734; watch this space &#9734;</span><br><span id="countdown-tile-line" style="font-size:30px;font-weight:bold;"></span></button>
-  <button id="jan-home-tile" class="hidden" onclick="enterJan()" style="overflow:hidden;" aria-label="January Event"><span class="jan-side-star jan-star-left" aria-hidden="true">&#9733;</span><img id="jan-home-img" alt="January Event"><span class="jan-side-star jan-star-right" aria-hidden="true">&#9733;</span></button>
+  <button id="jan-home-tile" class="hidden" onclick="enterJan()" style="overflow:hidden;" aria-label="January Event"><span class="jan-side-star jan-side-star-l" aria-hidden="true">&#9733;</span><img id="jan-home-img" alt="January Event" style="display:block;width:auto;height:100%;margin:0 auto;"><span class="jan-side-star jan-side-star-r" aria-hidden="true">&#9733;</span></button>
   <button id="games-btn" class="secondary">games</button>
   <button id="hood-btn" class="secondary">neighborhood</button>
   <button id="home-apps-btn" class="secondary">see all apps</button>
@@ -1934,8 +1954,8 @@
 <button id="g-tile-2048" class="tile"><img loading="lazy" class="g-logo-img" src="split/2048.png" alt="2048"></button>
 <button id="g-tile-outbreak" class="tile"><img loading="lazy" class="g-logo-img" src="split/outbreak.png" alt="outbreak"></button>
 <button id="g-tile-fishing" class="tile"><img loading="lazy" class="g-logo-img" src="split/img.png"></button>
-<!-- crossy-tile --><button id="g-tile-crossy" class="tile"><span class="row-name">crossy roads</span><span class="row-sub">hop, dodge, float</span></button>
-<!-- krillion-tile --><button id="g-tile-krillion" class="tile"><span class="row-name">one in a krillion</span><span class="row-sub">rarest answer wins</span></button>
+<!-- crossy-tile --><button id="g-tile-crossy" class="tile" aria-label="crossy roads"><span class="g-text-logo"><span class="row-name">crossy roads</span><span class="row-sub">hop, dodge, float</span></span></button>
+<!-- krillion-tile --><button id="g-tile-krillion" class="tile" aria-label="one in a krillion"><span class="g-text-logo"><span class="row-name">one in a krillion</span><span class="row-sub">rarest answer wins</span></span></button>
 <button id="g-tile-wyr" class="tile"><img loading="lazy" class="g-logo-img" src="split/would-you-rather.jpg" alt="would you rather"></button>
   <h2>open games</h2>
   <div id="open-games"><p>loading...</p></div>
@@ -2212,7 +2232,7 @@
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 2, 2027</h2>
-    <p><b>dashboard + apps cleanup</b> - the mod dashboard is tidier, fullscreen lives in settings only, readium+ apps double-check verified plus, settings has search, pet colors show as clearer shades on kindle, and docs warn before overwriting a collaborator. the critter catch tile spells critter right now. birthdays now show as month day, year.</p><!-- countdown155-changelog --><!-- countdown156-changelog --><!-- countdown157-changelog -->
+    <p><b>dashboard + apps cleanup</b> - the mod dashboard is tidier, fullscreen lives in settings only, readium+ apps double-check verified plus, settings has search, pet colors show as clearer shades on kindle, and docs warn before overwriting a collaborator. the critter catch tile spells critter right now. birthdays now show as month day, year. crossy roads and one in a krillion tiles show their names now. the january banner has big stars on each side, and hidden star spots say claim instead of dots.</p><!-- countdown161-changelog --><!-- countdown155-changelog --><!-- countdown160-changelog --><!-- countdown156-changelog --><!-- countdown157-changelog -->
 <h2>jan 1, 2027</h2>
     <p><b>The stolen stars</b> - The January event is live! Find today's lantern code hidden somewhere on Readium to unlock the event, sort into a team, solve the shadow puzzles, and return stars to light the village and rescue Li Na. Codes are personal, so sharing yours will not work for anyone else. Puzzle help now shows the full morse, number, and alphabet charts, and the event page tells you which screen today's code is on with a button that takes you straight there. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
     <p><b>Send more in chat</b> - Tap the + button in any room or DM to send an image, a small file, a doc, a story, a poem, or a poll you can vote on right in chat. Docs and files open in a viewer, images only appear when you tap show image, and chat images can be downloaded or sent to your Kindle email from settings.</p>
