@@ -1824,10 +1824,11 @@
   <div id="reply-bar" class="hidden"><span id="reply-text"></span><button id="reply-cancel" class="mini secondary">x</button></div>
   <div id="att-bar" class="hidden"></div>
   <div id="att-docs-picker" class="hidden"></div>
+  <div id="plus-menu" class="hidden"></div>
   <div id="msg-emoji-picker" class="emoji-picker hidden"></div>
   <div id="chat-bar">
     <button id="emoji-btn" class="secondary" title="add an emoji">:)</button>
-    <button id="att-btn" class="secondary" title="attach a file" aria-label="attach a file">+</button>
+    <button id="att-btn" class="secondary" title="add to chat" aria-label="add to chat">+</button>
     <input id="att-input" type="file" accept=".txt,.md,.pdf,.png,.jpg,.jpeg,.gif,.webp" style="display:none">
     <input id="msg-input" type="text" maxlength="500" placeholder="Type a message... (use @name to mention)" autocomplete="off">
     <button id="send-btn">Send</button>
@@ -2096,6 +2097,7 @@
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 1, 2027</h2>
+    <p><b>send more in chat</b> - tap the + button in any room or dm to send a file, a doc, a story, a poem, or a poll. polls can be voted on right in chat. sending a doc in a dm shares it with that person; in a room only a title and short preview show.</p>
     <p><b>attachment tidy</b> - file names no longer show in chat, images are shorter and only appear when you tap show image, and messages with attachments can't be pinned.</p>
     <p><b>small fixes</b> - critter battle wins now say the xp you really got (and when the daily cap is hit), way more emoji show as pictures on kindle instead of boxes, and the mod dashboard got a cleanup.</p>
     <p><b>file attachments</b> - tap the + button in any room or dm to send an image or a small file (png, jpg, gif, txt, md, pdf). big images shrink on your device first. you can also attach a file you uploaded in docs, and big images now shrink when you upload them to docs too.</p>
@@ -12092,7 +12094,7 @@ function lhWbInit() {
   function pinMessage(pushId, m) {
     if (!isMod || !currentConvoKey) { return; }
     /* attachments130: messages with attachments can't be pinned */
-    if (m && m.att) { flashNotice("messages with attachments can't be pinned."); return; }
+    if (m && (m.att || m.card)) { flashNotice("messages with attachments or cards can't be pinned."); return; }
     db.ref("pins/" + currentConvoKey).push({
       msgId: pushId,
       text: String(m.text || "").substring(0, 200),
@@ -12248,6 +12250,7 @@ function lhWbInit() {
     var bodyDiv = renderBody(censor(m.text || ""));
     wrap.appendChild(bodyDiv);
     if (m.att) { var _attEl = attRenderCard(pushId, m); if (_attEl) { wrap.appendChild(_attEl); } }
+    if (m.card) { var _cardEl = cardRender(pushId, m); if (_cardEl) { wrap.appendChild(_cardEl); } }
     (function () {
       if ((currentRefPath || "").indexOf("dms/") !== 0) { return; }
       var code = (m.kind === "doc" && m.docId) ? m.docId : "";
@@ -12363,7 +12366,7 @@ function lhWbInit() {
           });
         };
         actionsDiv.appendChild(del);
-        if (isMod && !m.att) {
+        if (isMod && !m.att && !m.card) {
           var pin = document.createElement("button");
           pin.className = "tiny secondary";
           pin.textContent = "^";
@@ -13022,7 +13025,326 @@ function lhWbInit() {
       });
     }, function () { list.textContent = "could not load your docs files."; });
   }
-  document.getElementById("att-btn").onclick = function () { attDocsPicker(); };
+  document.getElementById("att-btn").onclick = function () { plusMenu(); };
+
+  /* ---------- chat cards131: doc / story / poem / poll in chat ----------
+     Message carries card {type,...} snapshot meta (textContent only).
+     Doc in a room: title+snippet snapshot, no doc id, no access grant.
+     Doc in a DM: owner grants editor + existing kind:"doc" card.
+     Story/poem: published writings id, or local draft body snapshot.
+     Poll: reuses polls/pollVotes (chatOnly, hidden from polls screen),
+     voted on in chat with live results. */
+  function cardClean(t, n) {
+    return String(t || "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "").substring(0, n);
+  }
+  function cardValid(card) {
+    if (!card || typeof card !== "object") { return null; }
+    var type = card.type;
+    if (type === "doc") {
+      return { type: type, title: cardClean(card.title, 120) || "untitled doc",
+               snippet: cardClean(card.snippet, 240) };
+    }
+    if (type === "poem" || type === "story") {
+      var wid = (typeof card.wid === "string" && /^[-_A-Za-z0-9]{1,64}$/.test(card.wid)) ? card.wid : "";
+      var body = (typeof card.body === "string") ? card.body.substring(0, 4000) : "";
+      if (!wid && !body) { return null; }
+      return { type: type, title: cardClean(card.title, 80) || "untitled",
+               excerpt: cardClean(card.excerpt, 240), wid: wid, body: body,
+               by: cardClean(card.by, 40) };
+    }
+    if (type === "poll") {
+      if (typeof card.pid !== "string" || !/^[-_A-Za-z0-9]{1,64}$/.test(card.pid)) { return null; }
+      var opts = Array.isArray(card.options) ? card.options.slice(0, 4)
+        .map(function (o) { return cardClean(o, 60); }).filter(Boolean) : [];
+      if (opts.length < 2) { return null; }
+      return { type: type, pid: card.pid, question: cardClean(card.question, 120), options: opts };
+    }
+    return null;
+  }
+  function cardBox() {
+    var card = document.createElement("div");
+    card.className = "att-card";
+    card.style.maxWidth = "420px";
+    return card;
+  }
+  function cardTitle(card, text) {
+    var t = document.createElement("div");
+    t.style.cssText = "font-family:Georgia,serif;font-weight:bold;font-size:16px";
+    t.textContent = censor(text);
+    card.appendChild(t);
+    return t;
+  }
+  function cardSub(card, text) {
+    if (!text) { return; }
+    var d = document.createElement("div");
+    d.style.cssText = "font-size:13px;margin:4px 0 8px;white-space:pre-wrap;word-wrap:break-word";
+    d.textContent = censor(text);
+    card.appendChild(d);
+  }
+  function cardBtn(card, label, fn) {
+    var b = document.createElement("button");
+    b.className = "mini secondary"; b.textContent = label; b.onclick = fn;
+    card.appendChild(b);
+    return b;
+  }
+  function cardRender(pushId, m) {
+    var c = cardValid(m.card);
+    if (!c) { return null; }
+    var card = cardBox();
+    if (c.type === "doc") {
+      cardTitle(card, "doc: " + c.title);
+      cardSub(card, c.snippet ? "\u201c" + c.snippet + "\u201d" : "");
+      cardSub(card, "preview only - ask the sender to share it with you to open the full doc.");
+      return card;
+    }
+    if (c.type === "poem" || c.type === "story") {
+      cardTitle(card, c.type + ": " + c.title);
+      if (c.by) { cardSub(card, "by " + c.by); }
+      cardSub(card, c.excerpt ? "\u201c" + c.excerpt + "\u201d" : "");
+      cardBtn(card, "read " + c.type, function () {
+        if (c.wid) {
+          db.ref("writings/" + c.wid).once("value", function (snap) {
+            var p = snap.val();
+            if (!p) { flashNotice("that " + c.type + " is gone."); return; }
+            enterPoems(); poemRead(c.wid, p);
+          }, function () { flashNotice("could not open that " + c.type + "."); });
+        } else {
+          enterPoems();
+          poemRead(null, { title: c.title, body: c.body, kind: c.type,
+                           name: c.by || m.name || "Reader", ts: m.ts, tags: "" });
+        }
+      });
+      return card;
+    }
+    /* poll */
+    cardTitle(card, "poll: " + c.question);
+    var optsBox = document.createElement("div");
+    card.appendChild(optsBox);
+    var meta = document.createElement("div");
+    meta.style.cssText = "font-size:13px;margin-top:4px";
+    card.appendChild(meta);
+    var me = myUid(), myVote = null, votes = {};
+    var draw = function () {
+      optsBox.innerHTML = "";
+      var total = 0, i;
+      for (i = 0; i < c.options.length; i++) { total += (votes[i] || 0); }
+      c.options.forEach(function (opt, idx) {
+        var b = document.createElement("button");
+        b.className = "mini secondary";
+        b.style.cssText = "display:block;width:100%;text-align:left;margin:4px 0";
+        var vc = votes[idx] || 0;
+        var pct = total ? Math.round(vc / total * 100) : 0;
+        b.textContent = (myVote === idx ? "\u2713 " : "") + censor(opt) +
+          " - " + vc + " (" + pct + "%)";
+        if (myVote !== null && myVote !== undefined) { b.disabled = true; }
+        else {
+          b.onclick = function () {
+            if (!me) { flashNotice("sign in to vote."); return; }
+            db.ref("pollVotes/" + c.pid + "/" + me).set(idx, function (err) {
+              if (err) { flashNotice("could not vote - you may have already voted."); return; }
+              myVote = idx;
+              db.ref("polls/" + c.pid + "/votes/" + idx).transaction(function (cur) {
+                return (typeof cur === "number" ? cur : 0) + 1;
+              });
+            });
+          };
+        }
+        optsBox.appendChild(b);
+      });
+      meta.textContent = total + " vote" + (total === 1 ? "" : "s") +
+        ((myVote === null || myVote === undefined) ? " - tap an option to vote" : "");
+    };
+    draw();
+    var pref = db.ref("polls/" + c.pid + "/votes");
+    pref.on("value", function (snap) {
+      if (!document.body.contains(card)) { pref.off(); return; }
+      votes = snap.val() || {}; draw();
+    });
+    if (me) {
+      db.ref("pollVotes/" + c.pid + "/" + me).once("value", function (snap) {
+        myVote = snap.val(); draw();
+      });
+    }
+    return card;
+  }
+  function sendCardMessage(card, text, extra) {
+    if (!auth.currentUser || !messagesRef) { flashNotice("sign in first."); return; }
+    if (editingId) { flashNotice("finish editing first."); return; }
+    var me = myUid(), refPath = currentRefPath, ref = messagesRef;
+    db.ref("bans/" + me).once("value", function (snap) {
+      var b = snap.val();
+      if (b && !(b.until && b.until <= Date.now())) { flashNotice("you are banned from chatting."); return; }
+      if (!spamCheck()) { return; }
+      var msg = { name: displayName(), text: isMod ? text : censor(text),
+                  ts: Date.now(), uid: me };
+      if (card) { msg.card = card; }
+      if (extra) { for (var k in extra) { msg[k] = extra[k]; } }
+      ref.push(msg, function (err) {
+        if (err) { flashNotice("send failed - try again."); return; }
+        grantXp(1, "msg", 60000); streakOnChat();
+        if (refPath && refPath.indexOf("dms/") === 0) {
+          var other = dmOtherUid(refPath.split("/")[1]);
+          if (other) {
+            db.ref("userDms/" + me + "/" + other).update({ lastAt: msg.ts, lastFrom: me });
+            db.ref("userDms/" + other + "/" + me).update({ lastAt: msg.ts, lastFrom: me });
+          }
+        }
+        chatNearBottom = true;
+        var box = document.getElementById("messages");
+        if (box) { box.scrollTop = box.scrollHeight; }
+      });
+    }, function () { flashNotice("could not send - try again."); });
+  }
+  function plusClose() {
+    var box = document.getElementById("plus-menu");
+    if (box) { box.className = "hidden"; box.innerHTML = ""; }
+  }
+  function plusHead(box, text) {
+    var h = document.createElement("div");
+    h.textContent = text; box.appendChild(h);
+  }
+  function plusBtn(box, label, fn) {
+    var b = document.createElement("button");
+    b.className = "mini secondary"; b.textContent = label; b.onclick = fn;
+    box.appendChild(b); return b;
+  }
+  function plusMenu() {
+    var box = document.getElementById("plus-menu");
+    if (!box) { return; }
+    if (box.className !== "hidden") { plusClose(); return; }
+    if (!myUid()) { flashNotice("sign in to add to chat."); return; }
+    box.className = ""; box.innerHTML = "";
+    plusHead(box, "add to chat:");
+    plusBtn(box, "attach file", function () { plusClose(); attDocsPicker(); });
+    plusBtn(box, "doc", function () { plusDocPicker(box); });
+    plusBtn(box, "story", function () { plusWritingPicker(box, "story"); });
+    plusBtn(box, "poem", function () { plusWritingPicker(box, "poem"); });
+    plusBtn(box, "poll", function () { plusPollForm(box); });
+    plusBtn(box, "close", plusClose);
+  }
+  function plusDocPicker(box) {
+    var uid = myUid();
+    box.innerHTML = ""; plusHead(box, "send one of your docs:");
+    plusBtn(box, "back", function () { plusClose(); plusMenu(); });
+    var list = document.createElement("div");
+    list.textContent = "loading your docs..."; box.appendChild(list);
+    db.ref("userDocs/" + uid).once("value", function (snap) {
+      var ids = Object.keys(snap.val() || {});
+      if (!ids.length) { list.textContent = "no docs yet - make one in docs first."; return; }
+      list.innerHTML = "";
+      ids.forEach(function (did) {
+        db.ref("docs/" + did).once("value", function (ds) {
+          var d = ds.val(); if (!d) { return; }
+          var title = cardClean(d.title, 120) || "untitled doc";
+          plusBtn(list, title, function () { plusSendDoc(did, d); });
+        });
+      });
+    }, function () { list.textContent = "could not load your docs."; });
+  }
+  function plusSendDoc(did, d) {
+    var title = cardClean(d.title, 120) || "untitled doc";
+    var snippet = cardClean(d.body, 240);
+    var isDm = currentRefPath && currentRefPath.indexOf("dms/") === 0;
+    plusClose();
+    if (!isDm) {
+      sendCardMessage({ type: "doc", title: title, snippet: snippet },
+        "shared a doc: " + title);
+      return;
+    }
+    var other = dmOtherUid(currentRefPath.split("/")[1]);
+    if (d.owner === myUid() && other) {
+      /* sending in a dm shares the doc with that person */
+      db.ref("docs/" + did + "/editors/" + other).set(true, function (err) {
+        if (err) {
+          sendCardMessage({ type: "doc", title: title, snippet: snippet },
+            "shared a doc: " + title);
+          return;
+        }
+        sendCardMessage(null, displayName() + " sent you a doc! " + title,
+          { kind: "doc", docId: did, docTitle: isMod ? title : censor(title),
+            docPreview: isMod ? snippet.substring(0, 120) : censor(snippet.substring(0, 120)) });
+      });
+    } else {
+      sendCardMessage({ type: "doc", title: title, snippet: snippet },
+        "shared a doc: " + title);
+    }
+  }
+  function plusWritingPicker(box, kind) {
+    box.innerHTML = ""; plusHead(box, "send one of your " + kind + "s:");
+    plusBtn(box, "back", function () { plusClose(); plusMenu(); });
+    var list = document.createElement("div");
+    list.textContent = "loading..."; box.appendChild(list);
+    var shown = 0;
+    /* local saved drafts */
+    var drafts = [];
+    try { drafts = poemLoadAll() || []; } catch (e) {}
+    drafts.forEach(function (p) {
+      if ((p.kind === "story" ? "story" : "poem") !== kind) { return; }
+      shown++;
+      plusBtn(list, (cardClean(p.title, 80) || "untitled") + " (saved)", function () {
+        plusClose();
+        sendCardMessage({ type: kind, title: cardClean(p.title, 80) || "untitled",
+          excerpt: cardClean(p.body, 240), body: String(p.body || "").substring(0, 4000),
+          by: displayName() }, "shared a " + kind + ": " + (cardClean(p.title, 80) || "untitled"));
+      });
+    });
+    /* published writings */
+    db.ref("writings").orderByChild("ts").limitToLast(100).once("value", function (snap) {
+      var data = snap.val() || {};
+      Object.keys(data).sort(function (a, b) { return (data[b].ts || 0) - (data[a].ts || 0); })
+        .forEach(function (wid) {
+          var p = data[wid];
+          if (!p || p.uid !== myUid() || p.kind !== kind) { return; }
+          shown++;
+          plusBtn(list, (cardClean(p.title, 80) || "untitled") + " (published)", function () {
+            plusClose();
+            sendCardMessage({ type: kind, title: cardClean(p.title, 80) || "untitled",
+              excerpt: cardClean(p.body, 240), wid: wid, by: displayName() },
+              "shared a " + kind + ": " + (cardClean(p.title, 80) || "untitled"));
+          });
+        });
+      if (!shown) {
+        list.textContent = "no " + kind + "s yet - write one in poems + stories first.";
+      } else if (list.firstChild && list.firstChild.nodeType === 3) {
+        list.removeChild(list.firstChild);
+      }
+    }, function () {
+      if (!shown) { list.textContent = "could not load your " + kind + "s."; }
+    });
+  }
+  function plusPollForm(box) {
+    box.innerHTML = ""; plusHead(box, "new poll:");
+    var q = document.createElement("input");
+    q.type = "text"; q.maxLength = 120; q.placeholder = "question...";
+    box.appendChild(q);
+    var optEls = [];
+    for (var i = 1; i <= 4; i++) {
+      var o = document.createElement("input");
+      o.type = "text"; o.maxLength = 60;
+      o.placeholder = "option " + i + (i > 2 ? " (optional)..." : "...");
+      box.appendChild(o); optEls.push(o);
+    }
+    var msg = document.createElement("div");
+    plusBtn(box, "send poll", function () {
+      var question = cardClean(q.value, 120);
+      var opts = optEls.map(function (e) { return cardClean(e.value, 60); }).filter(Boolean);
+      if (!question || opts.length < 2) { msg.textContent = "need a question and at least 2 options."; return; }
+      if (!isMod && (filterHit(question) || opts.some(function (o) { return filterHit(o); }))) {
+        msg.textContent = "keep it clean!"; return;
+      }
+      var ref = db.ref("polls").push();
+      ref.set({ question: question, options: opts, votes: {}, createdBy: myUid(),
+                createdByName: displayName(), createdAt: Date.now(), chatOnly: true },
+        function (err) {
+          if (err) { msg.textContent = "could not make that poll."; return; }
+          plusClose();
+          sendCardMessage({ type: "poll", pid: ref.key, question: question, options: opts },
+            "poll: " + question);
+        });
+    });
+    plusBtn(box, "back", function () { plusClose(); plusMenu(); });
+    box.appendChild(msg);
+  }
   document.getElementById("att-input").onchange = function () {
     var f = this.files && this.files[0];
     attPickFile(f);
@@ -14477,6 +14799,7 @@ function poemCloseReader() {
 function poemLoadComments(k) {
   var box = document.getElementById("poem-comments-list");
   if (!box) { return; }
+  if (!k) { box.innerHTML = "<p>sent from chat - no comments on this one.</p>"; return; }
   box.innerHTML = "<p>loading comments...</p>";
   db.ref("writingComments/" + k).orderByChild("ts").limitToLast(100).once("value", function (snap) {
     if (poemReaderKey !== k) { return; }
@@ -21960,6 +22283,7 @@ function alcRenderRecipes() {
     var box = document.getElementById("poll-list");
     box.innerHTML = "";
     var keys = data ? Object.keys(data) : [];
+    keys = keys.filter(function (k) { return !(data[k] && data[k].chatOnly); });
     keys.sort(function (a, b) {
       var pa = data[a].pinned ? 1 : 0, pb = data[b].pinned ? 1 : 0;
       if (pa !== pb) return pb - pa;
