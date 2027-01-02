@@ -262,7 +262,7 @@
       <button id="top-board-btn" class="mini secondary hidden" title="leaderboard"><img class="emoji-img" src="split/art-5c6fefd902.png" alt="leaderboard" style="width:18px;height:18px"></button><span id="user-chip" class="hidden"><span id="chip-pfp"></span><span id="chip-name"></span></span><button id="top-logout" class="mini secondary hidden">log out</button><button id="top-signin" class="mini secondary hidden">sign in</button>
     </span>
   </div>
-  <img id="home-logo" src="christmas-logo.gif" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
+  <img id="home-logo" src="logo-goat.png" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
   <div class="logo-bar" style="display:none"></div>
   <p class="subtext" id="home-tagline">December event is LIVE!!! -chickn</p>
   <p id="home-streak" style="font-size:16px"></p>
@@ -24758,7 +24758,7 @@ function alcRenderRecipes() {
     var afterJan = now >= EVT_JAN_END;
     var img = document.getElementById("home-logo");
     if (img) {
-      var want = inJan ? "jan-logo.gif" : (now < EVT_JAN_START ? "christmas-logo.gif" : "logo-2027.png");
+      var want = "logo-goat.png"; /* mia new home logo 2027-01-01 */
       if ((img.getAttribute("src") || "") !== want) { img.src = want; }
     }
     var icons = [
