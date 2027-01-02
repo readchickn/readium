@@ -499,7 +499,7 @@
    this degrades to a friendly "not available yet" message. */
 var DOCFILE_MAX_BYTES = 204800, DOCFILE_MAX_COUNT = 10;
 var DOCFILE_FOUNDER_BYTES = 2097152, DOCFILE_FOUNDER_COUNT = 200;
-function docFileIsFounder() { try { return isFounderDisplayUid(myUid()); } catch (e) { return false; } }
+function docFileIsFounder() { try { return isFounderMaxUid(myUid()); } catch (e) { return false; } }
 function docFileMaxBytes() { return docFileIsFounder() ? DOCFILE_FOUNDER_BYTES : DOCFILE_MAX_BYTES; }
 function docFileMaxCount() { return docFileIsFounder() ? DOCFILE_FOUNDER_COUNT : DOCFILE_MAX_COUNT; }
 function docFileLimitText() { return docFileIsFounder() ? "2mb" : "200kb"; }
