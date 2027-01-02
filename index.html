@@ -45,7 +45,9 @@
   #att-docs-picker { border:2px solid #191a17; background:#f8f6ee; padding:8px 10px; margin:6px 0; font-size:15px; }
   #att-docs-picker button { margin:2px 4px 2px 0; }
   .att-card { border:2px solid #191a17; background:#f8f6ee; padding:8px 10px; margin:6px 0; max-width:420px; font-size:15px; }
-  .att-card img.att-img { max-width:100%; max-height:320px; display:block; margin:4px 0; border:1px solid #191a17; cursor:pointer; }
+  .att-card img.att-img { max-width:100%; width:auto; height:auto; max-height:240px; object-fit:contain; display:block; margin:4px 0; border:1px solid #191a17; cursor:pointer; }
+  body.pc-mode .att-card img.att-img { max-height:340px; }
+  /* attachments130: images stay hidden until tapped (no auto-show) */
   body.dark #att-bar, body.dark #att-docs-picker, body.dark .att-card { background:#1c1c1c; border-color:#888; color:#eee; }
   /* attachments129: little + attach button, square + composer-aligned */
   #chat-bar #att-btn { flex:0 0 40px; width:40px; min-width:40px; min-height:40px; padding:0; margin:0; font-size:22px; line-height:1; text-align:center; align-self:stretch; box-sizing:border-box; }
@@ -2094,6 +2096,7 @@
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 1, 2027</h2>
+    <p><b>attachment tidy</b> - file names no longer show in chat, images are shorter and only appear when you tap show image, and messages with attachments can't be pinned.</p>
     <p><b>small fixes</b> - critter battle wins now say the xp you really got (and when the daily cap is hit), way more emoji show as pictures on kindle instead of boxes, and the mod dashboard got a cleanup.</p>
     <p><b>file attachments</b> - tap the + button in any room or dm to send an image or a small file (png, jpg, gif, txt, md, pdf). big images shrink on your device first. you can also attach a file you uploaded in docs, and big images now shrink when you upload them to docs too.</p>
     <p><b>home tidy + puzzle check</b> - the sort button and rescue line left the home screen (both live in the january event now), and every january puzzle was checked so each one can be solved. puzzle answers also accept hyphens and a leading "the".</p>
@@ -12088,6 +12091,8 @@ function lhWbInit() {
   }
   function pinMessage(pushId, m) {
     if (!isMod || !currentConvoKey) { return; }
+    /* attachments130: messages with attachments can't be pinned */
+    if (m && m.att) { flashNotice("messages with attachments can't be pinned."); return; }
     db.ref("pins/" + currentConvoKey).push({
       msgId: pushId,
       text: String(m.text || "").substring(0, 200),
@@ -12358,7 +12363,7 @@ function lhWbInit() {
           });
         };
         actionsDiv.appendChild(del);
-        if (isMod) {
+        if (isMod && !m.att) {
           var pin = document.createElement("button");
           pin.className = "tiny secondary";
           pin.textContent = "^";
@@ -12784,14 +12789,15 @@ function lhWbInit() {
     var card = document.createElement("div");
     card.className = "att-card";
     var label = document.createElement("div");
-    label.textContent = (meta.kind === "image" ? "image: " : "file: ") +
-      meta.name + " (" + attKb(meta.size) + ")";
+    /* attachments130: no file name shown in chat; download keeps it */
+    label.textContent = (meta.kind === "image" ? "image" : "file") +
+      " (" + attExt(meta.name) + ", " + attKb(meta.size) + ")";
     card.appendChild(label);
     if (meta.kind === "image") {
       var showBtn = document.createElement("button");
       showBtn.className = "mini secondary"; showBtn.textContent = "show image";
       var img = document.createElement("img");
-      img.className = "att-img"; img.alt = meta.name; img.style.display = "none";
+      img.className = "att-img"; img.alt = "attached image"; img.style.display = "none";
       var loaded = false;
       var loadImg = function () {
         if (loaded) { return; }
@@ -12816,18 +12822,8 @@ function lhWbInit() {
       };
       card.appendChild(showBtn);
       card.appendChild(img);
-      /* auto-load when scrolled into view where the browser supports it;
-         kindle falls back to the tap-to-show button */
-      if (typeof IntersectionObserver !== "undefined") {
-        try {
-          var io = new IntersectionObserver(function (entries) {
-            for (var i = 0; i < entries.length; i++) {
-              if (entries[i].isIntersecting) { io.disconnect(); loadImg(); }
-            }
-          });
-          io.observe(card);
-        } catch (e) {}
-      }
+      /* attachments130: no auto-load - images only show after a tap,
+         so nothing graphic appears unasked (kindle + pc alike) */
     } else {
       var dl = document.createElement("button");
       dl.className = "mini secondary"; dl.textContent = "download";
@@ -12870,6 +12866,14 @@ function lhWbInit() {
     if (inp) { try { inp.value = ""; } catch (e) {} }
   }
   function attSetPending(name, mime, size, data) {
+    /* attachments130: block attachments whose file name trips the
+       same word filter as chat (not image-content filtering) */
+    try {
+      if (typeof filterHit === "function" && filterHit(attCleanName(name))) {
+        flashNotice("that file name isn't allowed here - rename it and try again.");
+        return false;
+      }
+    } catch (e) {}
     var ext = attExt(name);
     var meta = attValidMeta({ name: name, mime: mime, size: size, kind: attKindOf(ext) });
     if (!meta || !attValidData(data, meta)) {
