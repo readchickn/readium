@@ -534,6 +534,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   <button id="home-apps-btn" class="secondary">see all apps</button>
   <button id="dash-btn" class="secondary">mod dashboard</button>
   <p id="christmas-countdown" class="hidden" style="font-size:18px;font-weight:bold;margin:4px 0;text-align:center"></p><!-- christmas-countdown76 -->
+  <button id="home-pinned-doc" class="secondary hidden" style="width:98%;min-height:52px;margin:4px 1%"></button>
   <p class="eyebrow home-eyebrow" id="pinned-eyebrow">pinned</p>
   <div id="pinned-apps"></div>
 </div>
@@ -1245,6 +1246,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   <button id="suggest-post-btn">post</button>
   <div id="suggest-msg"></div>
   <div style="margin-bottom:8px"><label for="suggest-tab-sel" style="font-size:15px">show: </label><select id="suggest-tab-sel"><option value="open">open</option><option value="done">completed</option><option value="rejected">rejected</option></select> <label for="suggest-sort-sel" style="font-size:15px">sort: </label><select id="suggest-sort-sel"><option value="voted">most voted</option><option value="newest">newest</option><option value="oldest">oldest</option><option value="notvoted">haven't voted</option><option value="votedon">voted on</option></select></div>
+  <div style="margin-bottom:8px"><input id="suggest-search" type="text" maxlength="60" placeholder="find in suggestions..." autocomplete="off" style="width:90%"></div>
   <div id="suggest-list"><p>loading...</p></div>
   <button id="suggest-home-btn" class="secondary">home</button>
 </div>
@@ -2302,10 +2304,11 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
 <div id="log-screen" class="hidden">
   <h1>changelog</h1>
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
+  <div style="margin-bottom:8px"><input id="log-search" type="text" maxlength="60" placeholder="find in changelog..." autocomplete="off" style="width:90%"> <span id="log-search-msg" style="font-size:14px"></span></div>
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 2, 2027</h2>
-    <p>small daily stars are scattered around home, apps, games, chat, profile, and store, and claimed stars stay hidden until tomorrow. home got a faster january banner with a black border, white sides and gold stars, equal gaps, a smaller leaderboard trophy, one clean messages box, and a red logo with only the goat and exclamation dot gold. docs autosave, dm deleting, create room at the top of rooms, copy and paste only in messages, rooms, and dms, remember me, black-and-white app icons, settings search, clearer pet shades, birthday format, tile names, find-user info, dashboard and readium+ checks, a simpler changelog, and 143 inactive rooms removed are also in. the gold stars beside the january banner are a little bigger with rounded edges now. attaching a drawing to a neighborhood post works again, with a preview, and you can post a drawing by itself, and the team icons except the tiger have a white outline so the animals show up better, and the online dot beside names is smaller and centered now, and your login streak shows up right away when the page loads, and the january banner box is stretched a little taller around its stars, and the loading logo is the color one now, and the gold dot on the home logo is plain gold again, and the january event box is now the same height as the other home boxes, and the message count is now a white number in a white circle instead of a white box, and the leaderboard trophy box at the top is smaller now, and pictionary drag drawing works on kindle now, so you can draw lines instead of tapping boxes, and if you quit a live game you can't rejoin it, and live games remove themselves after 5 minutes of inactivity or when the game ends, you can't join a game that's already started, and waiting for players pings everyone online and pops up in games, and you can return up to 10 stars a day now, and copy and paste works in docs, and the rooms box says join/create a room. find user in the mod dashboard has a search button now, and tapping a result opens their info once, and chickn Crossy Road and krillion have their new art and names.</p><!-- countdown208-changelog --><!-- countdown207-changelog --><!-- countdown206-changelog --><!-- countdown205-changelog --><!-- countdown204-changelog --><!-- countdown203-changelog --><!-- countdown202-changelog --><!-- countdown201-changelog --><!-- countdown200-changelog --><!-- countdown199-changelog --><!-- countdown198-changelog --><!-- countdown197-changelog --><!-- countdown196-changelog --><!-- countdown195-changelog --><!-- countdown194-changelog --><!-- countdown193-changelog --><!-- countdown192-changelog --><!-- countdown191-changelog --><!-- countdown190-changelog --><!-- countdown189-changelog --><!-- countdown188-changelog --><!-- countdown187-changelog --><!-- countdown186-changelog --><!-- countdown185-changelog --><!-- countdown184-changelog -->
+    <p>small daily stars are scattered around home, apps, games, chat, profile, and store, and claimed stars stay hidden until tomorrow. home got a faster january banner with a black border, white sides and gold stars, equal gaps, a smaller leaderboard trophy, one clean messages box, and a red logo with only the goat and exclamation dot gold. docs autosave, dm deleting, create room at the top of rooms, copy and paste only in messages, rooms, and dms, remember me, black-and-white app icons, settings search, clearer pet shades, birthday format, tile names, find-user info, dashboard and readium+ checks, a simpler changelog, and 143 inactive rooms removed are also in. the gold stars beside the january banner are a little bigger with rounded edges now. attaching a drawing to a neighborhood post works again, with a preview, and you can post a drawing by itself, and the team icons except the tiger have a white outline so the animals show up better, and the online dot beside names is smaller and centered now, and your login streak shows up right away when the page loads, and the january banner box is stretched a little taller around its stars, and the loading logo is the color one now, and the gold dot on the home logo is plain gold again, and the january event box is now the same height as the other home boxes, and the message count is now a white number in a white circle instead of a white box, and the leaderboard trophy box at the top is smaller now, and pictionary drag drawing works on kindle now, so you can draw lines instead of tapping boxes, and if you quit a live game you can't rejoin it, and live games remove themselves after 5 minutes of inactivity or when the game ends, you can't join a game that's already started, and waiting for players pings everyone online and pops up in games, and you can return up to 10 stars a day now, and copy and paste works in docs, and the rooms box says join/create a room. find user in the mod dashboard has a search button now, and tapping a result opens their info once, and chickn Crossy Road and krillion have their new art and names, and docs have version history, undo and redo, public and private options, text style choices, and a three-dot menu by the doc name for editing the title, sharing, deleting, and starring, and you can find things in suggestions, the changelog, and docs, pin a doc to home, format doc text with bold, italics, strike, underline, bullets, hyphens, checkboxes, and highlight, comment on docs, add emojis and preloaded graphics, and share a doc with multiple people with a note.</p><!-- countdown210-changelog --><!-- countdown209-changelog --><!-- countdown208-changelog --><!-- countdown207-changelog --><!-- countdown206-changelog --><!-- countdown205-changelog --><!-- countdown204-changelog --><!-- countdown203-changelog --><!-- countdown202-changelog --><!-- countdown201-changelog --><!-- countdown200-changelog --><!-- countdown199-changelog --><!-- countdown198-changelog --><!-- countdown197-changelog --><!-- countdown196-changelog --><!-- countdown195-changelog --><!-- countdown194-changelog --><!-- countdown193-changelog --><!-- countdown192-changelog --><!-- countdown191-changelog --><!-- countdown190-changelog --><!-- countdown189-changelog --><!-- countdown188-changelog --><!-- countdown187-changelog --><!-- countdown186-changelog --><!-- countdown185-changelog --><!-- countdown184-changelog -->
 <h2>jan 1, 2027</h2>
     <p>the january event is live: find today's personal lantern code, sort into a team, solve the shadow puzzles, and return stars to light the village and rescue Li Na. chat can now send images, files, docs, stories, poems, and polls with viewers and image downloads, and pictionary fits 8 players with smooth drawing and hosting pings. journal, one in a krillion, bio backgrounds, copy and paste, december badges, event badges in find user, founder checkmarks for mango and lunavibe, an online-status switch, an xp reset with a safer ledger, the goat logo, a loading screen, and many fixes also arrived. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
 </div>
@@ -4109,7 +4112,57 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
     if (days > 30) { return "last online more than thirty days ago"; }
     return "last online " + days + " day" + (days === 1 ? "" : "s") + " ago";
   }
+  /* countdown210: pinned doc on home. docPins/<uid> syncs it;
+     localStorage keeps it working on this device before the rules
+     draft publishes. Tap opens the doc. */
+  var pinnedDocHomeId = null;
+  function loadPinnedDocHome() {
+    var btn = document.getElementById("home-pinned-doc");
+    var uid = myUid();
+    if (!btn) { return; }
+    if (!uid) { btn.className = "secondary hidden"; pinnedDocHomeId = null; return; }
+    var local = null;
+    try { local = localStorage.getItem("readium_pinned_doc_" + uid); } catch (e) {}
+    function show(id) {
+      if (uid !== myUid()) { return; }
+      pinnedDocHomeId = id || null;
+      if (!id) { btn.className = "secondary hidden"; return; }
+      db.ref("docs/" + id + "/title").once("value", function (snap) {
+        if (uid !== myUid() || pinnedDocHomeId !== id) { return; }
+        if (!snap.exists() && snap.val() === null) {
+          /* title may be empty string; check the doc itself */
+          db.ref("docs/" + id + "/owner").once("value", function (os) {
+            if (uid !== myUid() || pinnedDocHomeId !== id) { return; }
+            if (!os.exists()) { btn.className = "secondary hidden"; return; }
+            btn.textContent = "pinned doc: untitled";
+            btn.className = "secondary";
+          }, function () { btn.className = "secondary hidden"; });
+          return;
+        }
+        btn.textContent = "pinned doc: " + (snap.val() || "untitled");
+        btn.className = "secondary";
+      }, function () { btn.className = "secondary hidden"; });
+    }
+    show(local);
+    db.ref("docPins/" + uid).once("value", function (snap) {
+      var synced = snap.val();
+      if (typeof synced === "string" && synced && synced !== local) {
+        try { localStorage.setItem("readium_pinned_doc_" + uid, synced); } catch (e2) {}
+        show(synced);
+      }
+    }, function () {});
+  }
+  document.getElementById("home-pinned-doc").onclick = function () {
+    if (!pinnedDocHomeId) { return; }
+    var id = pinnedDocHomeId;
+    if (!__splitLoaded["docs.js"]) {
+      loadSplit("docs.js", function () { showScreen("docs-screen"); docOpen(id); });
+      return;
+    }
+    showScreen("docs-screen"); docOpen(id);
+  };
   function refreshHome() {
+    loadPinnedDocHome();
     var u = auth.currentUser;
     var chip = document.getElementById("user-chip");
     var logout = document.getElementById("top-logout");
@@ -5122,7 +5175,8 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
               "janStars","janTeams","decTeams","eventTeams","feastTeams","store",
               "userBadges","blocks","followers","follows","userDms","dmRequests",
               "dmRequestsOut","mentionNotifs","blockNotifs","docFiles","docFileData",
-              "linkedAccounts","janDaily","janMyCodes","mhAppsByUser","xpTips","userGroups"];
+              "linkedAccounts","janDaily","janMyCodes","mhAppsByUser","xpTips","userGroups",
+               "docStars","docPins"];
             var paths = nodes.map(function (n) { return n + "/" + uid; });
             if (nm) { paths.push("usernames/" + nm); }
             var failed = [];
@@ -5576,7 +5630,10 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
         else if (n.kind === "muse-suggest") { b.textContent = "muse: new suggestion — " + (n.text || ""); }
         else if (n.kind === "muse-update") { b.textContent = "muse: " + (n.text || ""); }
         else if (n.kind === "muse-reply") { b.textContent = "muse replied in talk to muse"; }
-        else if (n.kind === "doc") { b.textContent = mfrom + " sent you a doc! " + (n.title || "untitled"); }
+        else if (n.kind === "doc") {
+          b.textContent = mfrom + " sent you a doc! " + (n.title || "untitled") +
+            (n.note ? " - \u201c" + String(n.note).substring(0, 80) + "\u201d" : "");
+        }
         else { b.textContent = mfrom + " mentioned you in " + (n.title || "chat"); }
         b.onclick = function () {
           db.ref("mentionNotifs/" + myUid() + "/" + k).remove();
@@ -24895,6 +24952,7 @@ function alcRenderRecipes() {
     return t;
   }
   var suggestSort = "voted";
+  var suggestSearch = ""; /* countdown210: find in suggestions */
   function renderSuggest() {
     var box = document.getElementById("suggest-list");
     if (!box) { return; }
@@ -24911,6 +24969,13 @@ function alcRenderRecipes() {
     done.sort(function (a, b) { return (b.doneAt || 0) - (a.doneAt || 0); });
     rejected.sort(function (a, b) { return (b.doneAt || 0) - (a.doneAt || 0); });
     var list = suggestTab === "open" ? open : (suggestTab === "rejected" ? rejected : done);
+    if (suggestSearch) {
+      var q210 = suggestSearch.toLowerCase();
+      list = list.filter(function (x) {
+        return ((x.text || "") + " " + (x.name || "") + " " + (x.type || ""))
+          .toLowerCase().indexOf(q210) !== -1;
+      });
+    }
     // sort control (2026-12-16)
     if (typeof suggestSort !== "undefined" && suggestSort && suggestSort !== "voted") {
       var meSort = myUid();
@@ -24919,7 +24984,11 @@ function alcRenderRecipes() {
       else if (suggestSort === "notvoted") { list = list.filter(function (x) { return !(x.votes && x.votes[meSort]); }); }
       else if (suggestSort === "votedon") { list = list.filter(function (x) { return !!(x.votes && x.votes[meSort]); }); }
     }
-    if (!list.length) { box.innerHTML = "<p class=\"empty-note\">nothing here yet</p>"; return; }
+    if (!list.length) {
+      box.innerHTML = "<p class=\"empty-note\">" +
+        (suggestSearch ? "no matches for that search in this tab" : "nothing here yet") + "</p>";
+      return;
+    }
     var shownS = list.slice(0, suggestShowCount);
     for (var j = 0; j < shownS.length; j++) { renderSuggestItem(shownS[j], box); }
     if (list.length > shownS.length) {
@@ -26605,6 +26674,39 @@ function alcRenderRecipes() {
   document.getElementById("suggest-type-sel").onchange = function () { suggestType = this.value; };
   document.getElementById("suggest-tab-sel").onchange = function () { suggestTab = this.value; renderSuggest(); };
   document.getElementById("suggest-sort-sel").onchange = function () { suggestSort = this.value; renderSuggest(); };
+  document.getElementById("suggest-search").oninput = function () {
+    suggestSearch = this.value.replace(/^\s+|\s+$/g, "");
+    renderSuggest();
+  };
+  /* countdown210: find in the changelog -- hide dated entries that
+     do not match, count the ones that do */
+  document.getElementById("log-search").oninput = function () {
+    var q = this.value.replace(/^\s+|\s+$/g, "").toLowerCase();
+    var box = document.getElementById("log-entries");
+    var heads = box.getElementsByTagName("h2");
+    var matches = 0;
+    for (var i = 0; i < heads.length; i++) {
+      var h = heads[i], nodes = [h], text = h.textContent || "";
+      if (h.parentNode && h.parentNode.id === "log-jan-entry") {
+        nodes = [h.parentNode];
+        text = h.parentNode.textContent || "";
+      } else {
+        var n = h.nextElementSibling;
+        while (n && n.tagName !== "H2") {
+          nodes.push(n);
+          text += " " + (n.textContent || "");
+          n = n.nextElementSibling;
+        }
+      }
+      var show = !q || text.toLowerCase().indexOf(q) !== -1;
+      if (show && q) { matches++; }
+      for (var j = 0; j < nodes.length; j++) {
+        nodes[j].style.display = show ? "" : "none";
+      }
+    }
+    document.getElementById("log-search-msg").textContent = q ?
+      matches + (matches === 1 ? " entry matches" : " entries match") : "";
+  };
 
 /* ---------- auth state ---------- */
   function checkXpGrants() {
