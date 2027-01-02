@@ -66,7 +66,13 @@
   }
   /* january event + sort buttons same size as the other home buttons:
      paired 48% across, 60px tall (2027-01-01, Mia) */
-  #home-screen > #jan-home-tile, #home-screen > #home-sort-btn {
+  #home-screen > #jan-home-tile {
+    float: none; display: block; clear: both;
+    width: 98%; margin: 1%; box-sizing: border-box;
+    min-height: 60px; height: 60px; padding: 0;
+    font-size: 19px; overflow: hidden;
+  }
+  #home-screen > #home-sort-btn {
     float: left; display: block; clear: none;
     width: 48%; margin: 1%; box-sizing: border-box;
     min-height: 60px; height: 60px; padding: 4px;
@@ -249,7 +255,7 @@
   <button id="messages-btn">messages<span id="home-msg-badge" class="notif-badge hidden"></span></button>
   
   <button id="countdown-tile" class="hidden" style="width:98%;min-height:96px;"><span style="font-size:22px;letter-spacing:3px;">&#9734; watch this space &#9734;</span><br><span id="countdown-tile-line" style="font-size:30px;font-weight:bold;"></span></button>
-  <button id="jan-home-tile" class="hidden" onclick="enterJan()" style="overflow:hidden;" aria-label="January Event"><img id="jan-home-img" alt="January Event" style="display:block;width:100%;height:auto;"></button>
+  <button id="jan-home-tile" class="hidden" onclick="enterJan()" style="overflow:hidden;" aria-label="January Event"><img id="jan-home-img" alt="January Event" style="display:block;width:100%;height:100%;"></button>
   <button id="home-sort-btn" class="hidden">&#9733; sort me into a team &#9733;</button>
   <p id="home-rescue-line" class="hidden"></p>
   <button id="games-btn" class="secondary">games</button>
