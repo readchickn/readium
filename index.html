@@ -2181,7 +2181,7 @@
     <p><b>XP reset + safer XP</b> - Everyone's XP starts fresh at 0, and XP changes are recorded in a ledger so balances, store buys, and tips can't be faked. Store items you own stay yours. XP logs are no longer in bios - your own log moved to settings.</p>
     <p><b>Founders + online status</b> - lunavibe is now a founder with the founder checkmark, and mango gets the founder checkmark too. Settings also has a "show me as online" switch if you don't want other people to see you online - founders can always see the full list, and you'll still get game invites.</p>
     <p><b>bio backgrounds</b> - upload a picture in settings to be the background of your bio.</p>
-    <p><b>copy + paste</b> - every text box has a small c button to copy, and every typing area has a small p button to paste. Copying inside Readium always works, even when the Kindle browser blocks the outside clipboard.</p><!-- copy-paste147-changelog --><p><b>december badges</b> - team snowman got the winner badge, and themagnifi got top elf.</p><!-- dec-badges148-changelog --><p><b>event badges in find user</b> - in the dashboard find user, tap a username to see their bio, and use event badges to give or remove top player and top team event badges.</p><!-- badge-picker149-changelog -->
+    <p><b>copy + paste</b> - every text box has a small c button to copy, every typing area has a small p button to paste, and every chat message has a copy button. Copying inside Readium always works, even when the Kindle browser blocks the outside clipboard.</p><!-- copy-paste150-changelog --><p><b>december badges</b> - team snowman got the winner badge, and themagnifi got top elf.</p><!-- dec-badges148-changelog --><p><b>event badges in find user</b> - in the dashboard find user, tap a username to see their bio, and use event badges to give or remove top player and top team event badges.</p><!-- badge-picker149-changelog -->
     <p><b>Home + fixes</b> - Home has the new goat logo and a loading screen, founders tap the pencil by the tagline to edit it, and PC mode and Kindle layout got tidied. Plus a round of suggestion fixes: names and profiles, sign-in button, dark mode, emoji pictures, critter XP labels, and a dashboard cleanup.</p>
 </div>
 <div id="log-countdown-entry" class="hidden">
@@ -12600,6 +12600,13 @@ function lhWbInit() {
     bodyDiv.className = "msg-body";
     bodyDiv.textContent = m.text || "";
     wrap.appendChild(bodyDiv);
+    var cpBtn = document.createElement("button");
+    cpBtn.className = "tiny secondary copy-msg-btn";
+    cpBtn.textContent = "copy";
+    cpBtn.onclick = function () {
+      if (window.__cp150) { window.__cp150.copyText(m.text || "", "message copied!"); }
+    };
+    wrap.appendChild(cpBtn);
     box.appendChild(wrap);
     msgEls[pushId] = { reactionsDiv: document.createElement("div"), bodyDiv: bodyDiv, tsSpan: null, wrap: wrap, msg: m };
     if (chatNearBottom) { box.scrollTop = box.scrollHeight; }
@@ -12766,11 +12773,15 @@ function lhWbInit() {
 
     var rest = document.createElement("div");
     rest.innerHTML = '<div class="reactions" style="display:none"></div>' +
-      '<div class="msg-actions"><button class="tiny secondary react-toggle">react</button><button class="tiny secondary reply-to-btn">reply</button></div>' +
+      '<div class="msg-actions"><button class="tiny secondary react-toggle">react</button><button class="tiny secondary reply-to-btn">reply</button><button class="tiny secondary copy-msg-btn">copy</button></div>' +
       '<div class="emoji-picker hidden"></div>';
     while (rest.firstChild) { wrap.appendChild(rest.firstChild); }
 
     var actionsDiv = wrap.getElementsByClassName("msg-actions")[0];
+    wrap.getElementsByClassName("copy-msg-btn")[0].onclick = function () {
+      var t = (msgEls[pushId] && msgEls[pushId].msg && msgEls[pushId].msg.text) || m.text || "";
+      if (window.__cp150) { window.__cp150.copyText(censor(t), "message copied!"); }
+    };
     var repBtn = document.createElement("button");
     repBtn.className = "tiny secondary";
     repBtn.textContent = "!";
@@ -26863,20 +26874,21 @@ function alcRenderRecipes() {
   if (window.__readiumReady) { window.__readiumReady(); }
 </script>
 
-<!-- copy-paste147: small C/P buttons on every text box / typing area -->
+<!-- copy-paste150: small C/P buttons + message copy, fixed -->
 <style>
-.cp147-btn{position:absolute;z-index:9999;width:24px;height:24px;min-width:24px;min-height:24px;margin:0;padding:2px;border:1px solid #999;border-radius:6px;background:rgba(255,255,255,.92);line-height:0;cursor:pointer}
-.cp147-btn img{width:auto;height:18px;max-width:18px;display:block;margin:0 auto;pointer-events:none}
-.cp147-btn:active{background:#ddd}
-body.dark .cp147-btn,html[data-theme="dark"] .cp147-btn{background:rgba(20,20,20,.92);border-color:#777}
-body.dark .cp147-btn img,html[data-theme="dark"] .cp147-btn img{filter:invert(1)}
+.cp150-btn{position:fixed;z-index:9999;width:26px;height:26px;min-width:26px;min-height:26px;margin:0;padding:2px;border:1px solid #999;border-radius:6px;background:rgba(255,255,255,.95);line-height:0;cursor:pointer}
+.cp150-btn img{width:auto;height:18px;max-width:18px;display:block;margin:0 auto;pointer-events:none}
+.cp150-btn:active{background:#ddd}
+body.dark .cp150-btn,html[data-theme="dark"] .cp150-btn{background:rgba(20,20,20,.95);border-color:#777}
+body.dark .cp150-btn img,html[data-theme="dark"] .cp150-btn img{filter:invert(1)}
+#cp150-toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:10001;background:#111;color:#fff;border:2px solid #111;border-radius:8px;padding:8px 14px;font-size:15px;display:none;max-width:90%;text-align:center}
 </style>
 <script>
 (function(){
 "use strict";
-var KEY="readium_clipboard";
+var KEY="readium_clipboard", KEY_AT="readium_clipboard_at";
 var ART_C="data:image/png;base64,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", ART_P="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAABICAYAAAC0hqYWAAAECElEQVR42u2bS2gTURRAz0umSv0WFZWCFSqKuhQRuxLFz9KNKxEX4kZQEAQVwa0oguBCF6KI7lzoShHRraAudFEUBX+I/2rxU2vbZCYu5t76HGcykyYxLzgXHkknSeeedz/vvvsSA/QBa4EKYGiuDAPfgU/AG+CtDFsKMnzRKbMclg/86xEAg8AD4DywA+iN6FasBWQ/UAZG5bHZwxeIOLgR4AawFZgs+hmxUKockH9SbpFVfKAUc/+HwPas1inQWtHZ9kTRioD5wHLgAnATWCrXvHpB/Aa5lLpVkBDIRoCK8p4ysB64A2yRvz0XXUshg5T36PNdovNfMF4Ga4wC18WPTa0pMXKvGcBsYC4wP+L3vniIiclcCnpaEsJ5ue5nsYh++GMT1pepwDIJ5kvAN+u+fpXEoBbsi0sAaSADwCz5kGf58ERGUkwuBI4DYylurpDPgGlRC2YBmWkFYzOylcoq4EkKTEkej0at0gqQOLAOeT4X6K/iZrr2DIslDVBo9TqiojPtSUxuBr5Yr0WhA6AT2C2vOwOiUhbLPBdPKYjSSevfNkkcZddAFKYAnAMeW+k3ChJICl/jQomS5GZaxp+Va3FW0Rje5CqIrfhVASrGxIqm3tWAcR3kqQyTEPQAi4DZroJglSCPEtxLQbqAHpdBVNGXKfFUBLpdBlF5lwKC666lMpIBpLMdQDJJO4Bk6aSU2gFkXoaEMNgOIAtSPKoCfHAZRLexyxLCQAN9CHhVcDh2K0C3tILi9kIK8gp47zKIAdYBU8Q6JqFovO9qGY+1G9yZEugGuOVq+vXEAutkrxHEpGAtTX4Q9oqdA9F9SCdwqkoPzbfK/A9AseCYJdTvL0qQBwmTrfFywoWV3W4JGdnidgFXCPu8fsKqXpbrV4B7Wu57NcyWR30t02jGCaz2DqL8EWBxFQjdBv8A9tn6eBkzyOcmWKQDWAJsJDzYWWn5fzGly7JH9inj/d8sIFOAQ1JO12ORScB0YA7QIzPfa/l7kFIklgTiJGET2xOwcWnlsYI25vwqr+uJVkVaRApror6ftdfU6EDX4aXc15O4OAYctHpalYmAeP8wm6kVNMG8B/YSHj8ULEs5t7GyG9O+ZaUScAZYIRBFko/sMs+030Cloy4W9fcB4DLh6VR/pDVUt8sUm2iRAHgB3AWuEZ7iDlj3DbJMZBaQEnC7AQEfyCZoiPArHK8Ju+5P5HEsMnGVWjzBS3EDQ3hOsaEJmSvJ6sFEXDmLRYwsZF8bUKKYSDxE14u6Ks5aaqNG1Vr/ZV8rB8lBcpAcJAfJQXKQHCQHyUFykBwkB8lBcpAcpPXi8eePT2zRBp3fLiCT+f0l/Djpovm/hmsIyE1+nxjFKTwM/LSs5KT8ApfM9MWW1PvCAAAAAElFTkSuQmCC";
-var pairs=[], nextId=1, scanTimer=null, posTimer=null;
+var pairs=[], scanTimer=null, posTimer=null, memClip="", memAt=0, toastTimer=null;
 function typeOf(el){return (el.type||"text").toLowerCase();}
 function isTextBox(el){
   if(!el||el.nodeType!==1||el.disabled)return false;
@@ -26887,9 +26899,26 @@ function isTextBox(el){
 }
 function canCopy(el){return isTextBox(el)&&typeOf(el)!=="password";}
 function canPaste(el){return isTextBox(el)&&!el.readOnly;}
-function notice(m){try{if(typeof flashNotice==="function")flashNotice(m);}catch(e){}}
-function store(t){try{localStorage.setItem(KEY,t);}catch(e){}}
-function stored(){try{return localStorage.getItem(KEY)||"";}catch(e){return "";}}
+/* own toast: flashNotice is not global, so the old notice() showed nothing */
+function notice(m){
+  var t=document.getElementById("cp150-toast");
+  if(!t){t=document.createElement("div");t.id="cp150-toast";document.body.appendChild(t);}
+  t.textContent=m;t.style.display="block";
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){t.style.display="none";},2600);
+}
+function store(t){
+  memClip=t;memAt=Date.now();
+  try{localStorage.setItem(KEY,t);localStorage.setItem(KEY_AT,String(memAt));}catch(e){}
+}
+function stored(){
+  if(memClip)return memClip;
+  try{return localStorage.getItem(KEY)||"";}catch(e){return "";}
+}
+function storedAt(){
+  if(memAt)return memAt;
+  try{return parseInt(localStorage.getItem(KEY_AT)||"0",10)||0;}catch(e){return 0;}
+}
 function fieldText(el){return el.isContentEditable?(el.innerText||el.textContent||""):(el.value||"");}
 function selectedText(el){
   try{
@@ -26903,15 +26932,6 @@ function selectedText(el){
   }catch(e){}
   return "";
 }
-function selectAll(el){
-  try{
-    if(el.isContentEditable){
-      var r=document.createRange();r.selectNodeContents(el);
-      var sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);
-    }else if(el.setSelectionRange){el.setSelectionRange(0,String(el.value||"").length);}
-    else if(el.select){el.select();}
-  }catch(e){}
-}
 function fire(el){
   ["input","change"].forEach(function(n){
     try{var ev=document.createEvent("Event");ev.initEvent(n,true,false);el.dispatchEvent(ev);}catch(e){}
@@ -26920,78 +26940,96 @@ function fire(el){
 function insertText(el,text){
   if(!canPaste(el))return false;
   text=String(text==null?"":text);if(!text)return false;
-  el.focus();
+  var wasFocused=document.activeElement===el;
+  try{el.focus();}catch(e){}
   if(el.isContentEditable){
     var done=false;
     try{done=document.execCommand&&document.execCommand("insertText",false,text);}catch(e){}
     if(!done){
       try{
         var sel=window.getSelection();
-        if(sel&&sel.rangeCount){var r=sel.getRangeAt(0);r.deleteContents();
+        if(sel&&sel.rangeCount&&el.contains(sel.anchorNode)){var r=sel.getRangeAt(0);r.deleteContents();
           var node=document.createTextNode(text);r.insertNode(node);
           r.setStartAfter(node);r.collapse(true);sel.removeAllRanges();sel.addRange(r);done=true;}
+        else{el.appendChild(document.createTextNode(text));done=true;}
       }catch(e2){}
     }
     if(done)fire(el);
     return done;
   }
-  var v=String(el.value||""),a=(typeof el.selectionStart==="number")?el.selectionStart:v.length,
-      b=(typeof el.selectionEnd==="number")?el.selectionEnd:a;
+  var v=String(el.value||"");
+  var a=(typeof el.selectionStart==="number")?el.selectionStart:v.length;
+  var b=(typeof el.selectionEnd==="number")?el.selectionEnd:a;
+  if(!wasFocused&&a===0&&b===0&&v.length){a=b=v.length;} /* never-focused box: paste at end, not front */
   el.value=v.substring(0,a)+text+v.substring(b);
   var pos=a+text.length;
   try{if(el.setSelectionRange)el.setSelectionRange(pos,pos);}catch(e){}
   fire(el);return true;
 }
-function copyField(el){
-  if(!canCopy(el)){notice("passwords can't be copied");return;}
-  var t=selectedText(el)||fieldText(el);
+function copyText(t,okMsg){
+  t=String(t==null?"":t);
   if(!t){notice("nothing to copy yet");return;}
-  store(t); /* in-app clipboard: always works inside Readium */
+  store(t); /* in-app clipboard first: paste inside Readium always works */
   var done=false;
-  function ok(){if(!done){done=true;notice("copied!");}}
+  function ok(){if(!done){done=true;notice(okMsg||"copied!");}}
   function fallback(){
     if(done)return;
     try{
-      if(!selectedText(el)){el.focus();selectAll(el);}
-      if(document.execCommand&&document.execCommand("copy")){ok();return;}
+      var ta=document.createElement("textarea");
+      ta.value=t;ta.style.cssText="position:fixed;left:-9999px;top:0";
+      document.body.appendChild(ta);ta.focus();ta.select();
+      var good=document.execCommand&&document.execCommand("copy");
+      document.body.removeChild(ta);
+      if(good){ok();return;}
     }catch(e){}
-    notice("copied in readium - paste works here (kindle may block outside copy)");
+    if(!done){done=true;notice("copied in readium - tap p to paste it here");}
   }
   try{
     if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(t).then(ok,fallback);return;
+      navigator.clipboard.writeText(t).then(ok,fallback);
+      setTimeout(fallback,900); /* never leave the user with no feedback */
+      return;
     }
   }catch(e){}
   fallback();
 }
+function copyField(el){
+  if(!canCopy(el)){notice("passwords can't be copied");return;}
+  copyText(selectedText(el)||fieldText(el),"copied!");
+}
 function pasteField(el){
   if(!canPaste(el)){notice("this box is read-only");return;}
+  var inApp=stored(), recent=inApp&&(Date.now()-storedAt()<10*60*1000);
   function use(t,fromOs){
     if(t){if(insertText(el,t))notice(fromOs?"pasted!":"pasted from readium clipboard");
       else notice("paste didn't work here");}
     else notice("nothing copied yet - copy something first");
   }
+  if(recent){use(inApp,false);return;} /* copied in Readium: paste instantly, no OS read */
+  var settled=false;
+  function settle(t,fromOs){if(!settled){settled=true;use(t,fromOs);}}
   try{
     if(navigator.clipboard&&navigator.clipboard.readText){
-      navigator.clipboard.readText().then(function(t){use(t||stored(),!!t);},
-        function(){use(stored(),false);});
+      navigator.clipboard.readText().then(
+        function(t){if(t)settle(t,true);else settle(inApp,false);},
+        function(){settle(inApp,false);});
+      setTimeout(function(){settle(inApp,false);},900); /* OS read blocked/hung */
       return;
     }
   }catch(e){}
-  use(stored(),false);
+  settle(inApp,false);
 }
 function makeBtn(kind,el){
   var b=document.createElement("button");
-  b.type="button";b.className="cp147-btn cp147-"+kind;
+  b.type="button";b.className="cp150-btn cp150-"+kind;
   b.title=kind==="c"?"copy":"paste";
   b.setAttribute("aria-label",kind==="c"?"copy":"paste");
   var img=document.createElement("img");
   img.src=kind==="c"?ART_C:ART_P;img.alt=kind.toUpperCase();
   b.appendChild(img);
-  var act=kind==="c"?copyField:pasteField,lastTouch=0;
+  var act=kind==="c"?copyField:pasteField;
   b.addEventListener("mousedown",function(e){e.preventDefault();},false);
-  b.addEventListener("touchstart",function(e){e.preventDefault();e.stopPropagation();lastTouch=Date.now();act(el);},false);
-  b.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();if(Date.now()-lastTouch<700)return;act(el);},false);
+  b.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();act(el);},false);
   document.body.appendChild(b);
   return b;
 }
@@ -27007,28 +27045,29 @@ function visible(el){
   try{
     var r=el.getBoundingClientRect();
     if(r.width<40||r.height<18)return null;
+    if(r.bottom<0||r.top>(window.innerHeight||9999))return null;
     var cs=window.getComputedStyle?getComputedStyle(el):null;
     if(cs&&(cs.display==="none"||cs.visibility==="hidden"))return null;
     return r;
   }catch(e){return null;}
 }
+function setStyle(b,prop,val){if(b.style[prop]!==val)b.style[prop]=val;}
 function place(p){
   var el=p.el,r=visible(el);
   var show=!!r&&document.body.contains(el);
-  /* leave room so buttons don't cover typed text */
-  var need=(p.c&&p.p)?56:30;
+  var need=(p.c&&p.p)?60:32;
   if(show){
     try{
       var pr=parseInt((window.getComputedStyle?getComputedStyle(el).paddingRight:"0"),10)||0;
       if(pr<need)el.style.paddingRight=need+"px";
     }catch(e){}
   }
-  var sx=window.pageXOffset||0,sy=window.pageYOffset||0,top,bx;
-  if(show){top=r.top+sy+Math.max(2,(Math.min(r.height,44)-24)/2);bx=r.right+sx-27;}
-  if(p.c){p.c.style.display=show?"block":"none";
-    if(show){p.c.style.left=bx+"px";p.c.style.top=top+"px";bx-=27;}}
-  if(p.p){p.p.style.display=show?"block":"none";
-    if(show){p.p.style.left=bx+"px";p.p.style.top=top+"px";}}
+  var top,bx;
+  if(show){top=r.top+Math.max(2,(Math.min(r.height,46)-26)/2);bx=r.right-29;}
+  if(p.c){setStyle(p.c,"display",show?"block":"none");
+    if(show){setStyle(p.c,"left",bx+"px");setStyle(p.c,"top",top+"px");bx-=29;}}
+  if(p.p){setStyle(p.p,"display",show?"block":"none");
+    if(show){setStyle(p.p,"left",bx+"px");setStyle(p.p,"top",top+"px");}}
 }
 function scan(){
   var els=document.querySelectorAll("input,textarea,[contenteditable]");
@@ -27043,25 +27082,26 @@ function scan(){
   position();
 }
 function position(){for(var i=0;i<pairs.length;i++)place(pairs[i]);}
-function queueScan(){clearTimeout(scanTimer);scanTimer=setTimeout(scan,80);}
+function queueScan(){clearTimeout(scanTimer);scanTimer=setTimeout(scan,120);}
 function queuePos(){if(posTimer)return;posTimer=setTimeout(function(){posTimer=null;position();},40);}
 if(window.MutationObserver){
+  /* childList only: watching style made place() retrigger scan() forever */
   new MutationObserver(function(muts){
     for(var i=0;i<muts.length;i++){
       var t=muts[i].target;
-      if(t&&t.className&&String(t.className).indexOf("cp147-btn")>=0)continue;
+      if(t&&(t.id==="cp150-toast"||(t.className&&String(t.className).indexOf("cp150-btn")>=0)))continue;
       queueScan();return;
     }
-  }).observe(document.body,{childList:true,subtree:true,attributes:true,
-    attributeFilter:["class","style","hidden","disabled","readonly","contenteditable"]});
+  }).observe(document.body,{childList:true,subtree:true});
 }
 document.addEventListener("scroll",queuePos,true);
 window.addEventListener("resize",queuePos,false);
 document.addEventListener("focusin",function(){queueScan();},true);
-setInterval(position,1000); /* screen switches / layout shifts */
+setInterval(position,1000);
 scan();
-window.__cp147={isTextBox:isTextBox,canCopy:canCopy,canPaste:canPaste,
-  insertText:insertText,selectedText:selectedText,store:store,stored:stored,scan:scan};
+window.__cp150={isTextBox:isTextBox,canCopy:canCopy,canPaste:canPaste,
+  insertText:insertText,selectedText:selectedText,store:store,stored:stored,
+  copyText:copyText,copyField:copyField,pasteField:pasteField,scan:scan,notice:notice};
 })();
 </script>
 </body>
