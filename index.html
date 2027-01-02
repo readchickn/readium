@@ -47,6 +47,8 @@
   .att-card { border:2px solid #191a17; background:#f8f6ee; padding:8px 10px; margin:6px 0; max-width:420px; font-size:15px; }
   .att-card img.att-img { max-width:100%; width:auto; height:auto; max-height:240px; object-fit:contain; display:block; margin:4px 0; border:1px solid #191a17; cursor:pointer; }
   body.pc-mode .att-card img.att-img { max-height:340px; }
+  /* download137: card buttons (open / show image / download image) */
+  .att-card button { margin:2px 6px 2px 0; }
   /* attachments130: images stay hidden until tapped (no auto-show) */
   body.dark #att-bar, body.dark #att-docs-picker, body.dark .att-card { background:#1c1c1c; border-color:#888; color:#eee; }
   /* docviewer133: read-only doc/file viewer overlay, e-ink flat */
@@ -2126,6 +2128,7 @@
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 1, 2027</h2>
+    <p><b>download chat images</b> - images sent in rooms and dms now have a download image button on the card and in the viewer, so you can keep a copy with its original file name. on kindle, where downloads can be blocked, it opens the full image instead and says so.</p><!-- download137-changelog -->
     <p><b>doc viewer</b> - docs sent in chat now open in a read-only viewer, so anyone can read the doc as it was sent without being able to edit it. attached files get an open button too, with a preview for images and text files. uploaded files from docs can be picked from the doc menu.</p>
     <p><b>pictionary drawing</b> - drag to draw smooth lines with no gaps, with a pen, eraser, small or big brush, and undo. the january event banner on home is back to its normal undistorted picture.</p>
     <p><b>send more in chat</b> - tap the + button in any room or dm to send a file, a doc, a story, a poem, or a poll. polls can be voted on right in chat. sending a doc in a dm shares it with that person; in a room only a title and short preview show.</p>
@@ -2180,6 +2183,7 @@
     <p><b>yahtzee + island maker</b> - two new games! yahtzee dice with a full scorecard, and an island maker you can build and share with a code.<!-- batch3-changelog --></p>
     <p><b>weather + news</b> - two new apps! weather shows your city's forecast (search once, it saves on your device), and news has headlines by category from the bbc and npr.<!-- weather-news-changelog --></p>
     <p><b>dino runner + crossy roads</b> - two new games! jump cacti and duck birds as the dino, then hop across roads and rivers. big buttons, works with arrow keys too.<!-- dino-crossy-changelog --></p>
+    <p><b>founder files</b> - the founder can upload up to 200 files in docs (2mb each) and attach bigger files in chat.</p>
     <p><b>docs file upload</b> - upload small files (txt, md, pdf, png, jpg, gif - up to 200kb, 10 max) into docs, then download them onto your kindle or any device. uploaded files have their own tab, with a refresh button if a file does not show up right away.<!-- docs-upload-changelog --></p>
     <p><b>sign-in fix</b> - fixed getting logged out when opening other apps or docs. sign in once more and it should stay signed in.</p>
     <p><b>stay signed in fix</b> - opening other apps or docs no longer bounces you back home.</p>
@@ -5622,7 +5626,7 @@
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = (typeof evtPhase === "function" && evtPhase() === "jan") ? "2027-01-01-a" : "2026-12-28-b";
+  var CHANGELOG_VERSION = (typeof evtPhase === "function" && evtPhase() === "jan") ? "2027-01-01-b" : "2026-12-28-b";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -5631,7 +5635,7 @@
       if (seen === CHANGELOG_VERSION) { return; }
       try { localStorage.setItem("readium_changelog_seen", CHANGELOG_VERSION); } catch (e2) {}
       backupSetting("readium_changelog_seen", CHANGELOG_VERSION);
-      notify("changelog updated!", "home and apps got a new look. tap to read it.", function () { showScreen("log-screen"); });
+      notify("changelog updated!", "tap to read what's new.", function () { showScreen("log-screen"); });
     } catch (e) {}
   }
   function checkWhatYouMissed() {
@@ -11254,13 +11258,14 @@ function lhWbInit() {
       reader.onload = function () {
         var img = new Image();
         img.onload = function () {
-          var max = 800, w = img.width, h = img.height;
+          var jrFounder = false; try { jrFounder = isFounderDisplayUid(myUid()); } catch (e) {}
+          var max = jrFounder ? 1600 : 800, w = img.width, h = img.height;
           if (w > max || h > max) { var r = max / Math.max(w, h); w = Math.round(w * r); h = Math.round(h * r); }
           var c = document.createElement("canvas"); c.width = w; c.height = h;
           c.getContext("2d").drawImage(img, 0, 0, w, h);
           var uri = c.toDataURL("image/jpeg", 0.72);
-          if (uri.length > 200000) { uri = c.toDataURL("image/jpeg", 0.5); }
-          if (uri.length > 200000) { jrEl("journal-msg").textContent = "that photo is too big even shrunk - try a smaller one."; return; }
+          if (uri.length > (jrFounder ? 1400000 : 200000)) { uri = c.toDataURL("image/jpeg", 0.5); }
+          if (uri.length > (jrFounder ? 1400000 : 200000)) { jrEl("journal-msg").textContent = "that photo is too big even shrunk - try a smaller one."; return; }
           e.photo = uri; e.updated = Date.now(); jrSave(); jrOpen(e.id);
         };
         img.src = reader.result;
@@ -12846,6 +12851,9 @@ function lhWbInit() {
      render only from a validated data uri; other files are download
      cards only, never inline. */
   var ATT_IMG_MAX = 307200, ATT_FILE_MAX = 204800;
+  var ATT_FOUNDER_MAX = 2097152; /* founder136: chickn/chicknofficial max files */
+  function attIsFounder() { try { return isFounderDisplayUid(myUid()); } catch (e) { return false; } }
+  function attMaxFor(kind) { return attIsFounder() ? ATT_FOUNDER_MAX : (kind === "image" ? ATT_IMG_MAX : ATT_FILE_MAX); }
   var ATT_MIME = { txt: "text/plain", md: "text/markdown", pdf: "application/pdf",
                    png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif" };
   var pendingAtt = null; /* {name,mime,size,kind,data} */
@@ -12879,12 +12887,12 @@ function lhWbInit() {
     if (att.kind !== kind) { return null; }
     var size = att.size;
     if (typeof size !== "number" || size < 1) { return null; }
-    if (size > (kind === "image" ? ATT_IMG_MAX : ATT_FILE_MAX)) { return null; }
+    if (size > ATT_FOUNDER_MAX) { return null; } /* render cap: founder files show for all; sender cap enforced at pick + rules */
     return { name: name, mime: att.mime, size: size, kind: kind };
   }
   function attValidData(data, meta) {
     if (typeof data !== "string" || !data) { return false; }
-    if (data.length > 409600) { return false; }
+    if (data.length > 2796204) { return false; }
     if (!/^[A-Za-z0-9+\/=]+$/.test(data)) { return false; }
     /* decoded size must roughly match the claimed size */
     var approx = Math.floor(data.length * 3 / 4);
@@ -12909,20 +12917,66 @@ function lhWbInit() {
       cb(v.data);
     }, function () { cb(null); });
   }
-  function attDownload(meta, data) {
+  /* download137: save an attachment under its original name (the name
+     stays hidden in chat, attachments130). Blob download first, then a
+     data-uri download. Kindle browsers ignore the download attribute
+     and can block file saves, so there (and whenever both downloads
+     fail) the full image/file is opened instead and the note says so
+     plainly - never claim a save that did not happen. */
+  function attIsKindle() {
     try {
-      var bin = atob(data), bytes = new Uint8Array(bin.length), i;
-      for (i = 0; i < bin.length; i++) { bytes[i] = bin.charCodeAt(i); }
-      var blob = new Blob([bytes], { type: meta.mime });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url; a.download = meta.name;
-      document.body.appendChild(a); a.click();
-      document.body.removeChild(a);
-      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 4000);
-    } catch (e2) {
-      window.open("data:" + meta.mime + ";base64," + data, "_blank");
+      return /Kindle|Silk|KF[A-Z]{2}|AmazonWebAppPlatform/i
+        .test((typeof navigator !== "undefined" && navigator.userAgent) || "");
+    } catch (e) { return false; }
+  }
+  function attNotice(t) { try { flashNotice(t); } catch (e) {} }
+  function attOpenFull(meta, data) {
+    try {
+      var w = window.open("data:" + meta.mime + ";base64," + data, "_blank");
+      return !!w;
+    } catch (e) { return false; }
+  }
+  function attDownload(meta, data) {
+    var what = (meta.kind === "image" ? "image" : "file");
+    if (!attIsKindle()) {
+      try {
+        if (typeof Blob === "undefined" || typeof URL === "undefined" ||
+            !URL.createObjectURL) { throw new Error("no blob"); }
+        var bin = atob(data), bytes = new Uint8Array(bin.length), i;
+        for (i = 0; i < bin.length; i++) { bytes[i] = bin.charCodeAt(i); }
+        var blob = new Blob([bytes], { type: meta.mime });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        if (typeof a.download === "undefined") { throw new Error("no download attr"); }
+        a.href = url; a.download = meta.name;
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 4000);
+        attNotice("download started - check your downloads for the " + what + ".");
+        return "blob";
+      } catch (e2) { /* fall through to the data-uri download */ }
+      try {
+        var a2 = document.createElement("a");
+        if (typeof a2.download === "undefined") { throw new Error("no download attr"); }
+        a2.href = "data:" + meta.mime + ";base64," + data;
+        a2.download = meta.name;
+        document.body.appendChild(a2); a2.click();
+        document.body.removeChild(a2);
+        attNotice("download started - check your downloads for the " + what + ".");
+        return "data";
+      } catch (e3) { /* fall through to opening it full size */ }
     }
+    if (attOpenFull(meta, data)) {
+      attNotice("this browser can't save downloads directly, so the full " +
+        what + " was opened instead. save it from there, or open readium " +
+        "on a phone or computer to download it.");
+      return "opened";
+    }
+    attNotice("download was blocked on this browser. " + (what === "image" ?
+      "tap the image to open it full size, or open readium on a phone or " +
+      "computer to save it." :
+      "open readium on a phone or computer to save it."));
+    return "blocked";
   }
   /* docviewer133: read-only viewer for docs + attached files.
      Snapshot text only (textContent), no edit/share controls. */
@@ -12987,13 +13041,33 @@ function lhWbInit() {
     v.body.textContent = "loading...";
     attFetch(refPath, pushId, meta, function (data) {
       if (!data) { v.body.textContent = "that file is unavailable."; return; }
-      viewerBtn(v, "download", function () { attDownload(meta, data); });
+      /* download137: images get a download button in the viewer too,
+         plus open full image as the kindle-friendly way to keep one */
+      if (meta.kind === "image") {
+        viewerBtn(v, "open full image", function () {
+          if (!attOpenFull(meta, data)) {
+            attNotice("opening the full image was blocked on this browser. " +
+              "open readium on a phone or computer to save it.");
+          }
+        });
+      }
+      viewerBtn(v, meta.kind === "image" ? "download image" : "download",
+        function () { attDownload(meta, data); });
       if (meta.kind === "image") {
         v.body.textContent = "";
         var img = document.createElement("img");
         img.alt = "attached image";
         img.src = "data:" + meta.mime + ";base64," + data;
+        img.onclick = function () { attOpenFull(meta, data); };
         v.body.appendChild(img);
+        if (attIsKindle()) {
+          var knote = document.createElement("div");
+          knote.style.cssText = "font-size:13px;margin-top:8px";
+          knote.textContent = "note: kindle browsers can block downloads, " +
+            "so download image opens the full image here instead of saving " +
+            "a file. open readium on a phone or computer to save it.";
+          v.body.appendChild(knote);
+        }
       } else if (ext === "txt" || ext === "md") {
         var text = "";
         try { text = decodeURIComponent(escape(atob(data))); }
@@ -13006,6 +13080,30 @@ function lhWbInit() {
           ") can't be previewed here - tap download to open it on your device.";
       }
     });
+  }
+  /* download137: download button for a card (rooms + dms share this
+     render path). Fetching for a download never shows the image -
+     tap-to-view (attachments130) is unchanged. */
+  function attDownloadBtn(pushId, meta, refPath) {
+    var label = (meta.kind === "image" ? "download image" : "download");
+    var dl = document.createElement("button");
+    dl.className = "mini secondary"; dl.textContent = label;
+    var busy = false;
+    dl.onclick = function () {
+      if (busy) { return; }
+      busy = true;
+      dl.textContent = "loading...";
+      attFetch(refPath, pushId, meta, function (data) {
+        busy = false;
+        dl.textContent = label;
+        if (data) { attDownload(meta, data); }
+        else {
+          attNotice(meta.kind === "image" ?
+            "that image is unavailable." : "that file is unavailable.");
+        }
+      });
+    };
+    return dl;
   }
   function attRenderCard(pushId, m) {
     var meta = attValidMeta(m.att);
@@ -13044,27 +13142,19 @@ function lhWbInit() {
         });
       };
       showBtn.onclick = loadImg;
+      var dlImg = attDownloadBtn(pushId, meta, refPath);
       img.onclick = function () {
         attFetch(refPath, pushId, meta, function (data) {
           if (data) { window.open("data:" + meta.mime + ";base64," + data, "_blank"); }
         });
       };
       card.appendChild(showBtn);
+      card.appendChild(dlImg);
       card.appendChild(img);
       /* attachments130: no auto-load - images only show after a tap,
          so nothing graphic appears unasked (kindle + pc alike) */
     } else {
-      var dl = document.createElement("button");
-      dl.className = "mini secondary"; dl.textContent = "download";
-      dl.onclick = function () {
-        dl.textContent = "loading...";
-        attFetch(refPath, pushId, meta, function (data) {
-          dl.textContent = "download";
-          if (data) { attDownload(meta, data); }
-          else { flashNotice("that file is unavailable."); }
-        });
-      };
-      card.appendChild(dl);
+      card.appendChild(attDownloadBtn(pushId, meta, refPath));
     }
     return card;
   }
@@ -13104,6 +13194,7 @@ function lhWbInit() {
       }
     } catch (e) {}
     var ext = attExt(name);
+    if (size > attMaxFor(attKindOf(ext))) { flashNotice("that file is too big to attach - the limit is " + (attIsFounder() ? "2mb" : "300kb") + "."); return false; }
     var meta = attValidMeta({ name: name, mime: mime, size: size, kind: attKindOf(ext) });
     if (!meta || !attValidData(data, meta)) {
       flashNotice("that file could not be attached.");
@@ -13134,7 +13225,7 @@ function lhWbInit() {
             var durl = cv.toDataURL("image/jpeg", q);
             var b64 = durl.substring(durl.indexOf(",") + 1);
             var size = Math.floor(b64.length * 3 / 4);
-            if (size <= ATT_IMG_MAX) {
+            if (size <= attMaxFor("image")) {
               if (url) { try { URL.revokeObjectURL(url); } catch (e2) {} }
               cb(name.replace(/\.[A-Za-z0-9]+$/, "") + ".jpg", "image/jpeg", size, b64);
               return;
@@ -13166,13 +13257,13 @@ function lhWbInit() {
     }
     if (!file.size) { flashNotice("that file is empty."); return; }
     var kind = attKindOf(ext);
-    if (kind === "file" && file.size > ATT_FILE_MAX) {
-      flashNotice("that file is " + attKb(file.size) + " - the limit is 200kb.");
+    if (kind === "file" && file.size > attMaxFor("file")) {
+      flashNotice("that file is " + attKb(file.size) + " - the limit is " + (attIsFounder() ? "2mb" : "200kb") + ".");
       return;
     }
-    if (kind === "image" && (file.size > ATT_IMG_MAX || attExt(name) === "webp")) {
+    if (kind === "image" && (file.size > attMaxFor("image") || attExt(name) === "webp")) {
       if (ext === "gif") {
-        flashNotice("that gif is " + attKb(file.size) + " - the limit is 300kb.");
+        flashNotice("that gif is " + attKb(file.size) + " - the limit is " + (attIsFounder() ? "2mb" : "300kb") + ".");
         return;
       }
       flashNotice("shrinking image...");
