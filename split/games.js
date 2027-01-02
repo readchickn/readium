@@ -25,6 +25,7 @@
     lref.once("value", function (snap) {
       var L = snap.val();
       if (!L) { return; }
+      if (L.game === "pictionary") { picLeaveTransaction(lref, u); return; }
       if (L.status === "waiting" && L.host && L.host.uid === u.uid) { lref.remove(); }
       else if (L.status === "playing") {
         var other = (L.host && L.host.uid === u.uid) ? L.guest : L.host;
@@ -40,6 +41,41 @@
     lobbyRef.off(); lobbyRef = null;
     lobbyId = null;
     if (u) { lobbyLeaveCleanup(lref, u); }
+  }
+  /* hosting a live game pings everyone online (countdown140):
+     "@name is hosting a (game) game!" via mentionNotifs, tap joins.
+     Anti-spam: once per lobby, one ping per host per 5 minutes
+     (localStorage), max 50 recipients, blocked users skipped both
+     ways. Presence = heartbeat within 5 minutes. mentionNotifs
+     rules already allow this shape (from/at/fromUid), no rules
+     change needed for the ping itself. */
+  var HOST_PING_COOLDOWN_MS = 5 * 60000;
+  var hostPingSent = {};
+  function pingHostedGame(game, id) {
+    var u = auth.currentUser;
+    if (!u || !id || hostPingSent[id]) { return; }
+    hostPingSent[id] = 1;
+    var now = Date.now();
+    var last = 0;
+    try { last = parseInt((typeof lsGet === "function" ? lsGet("readium_hostping_at") : "0") || "0", 10) || 0; } catch (e) {}
+    if (now - last < HOST_PING_COOLDOWN_MS) { return; }
+    try { if (typeof lsSet === "function") { lsSet("readium_hostping_at", String(now)); } } catch (e2) {}
+    var gname = game === "connect4" ? "connect four" : game === "tictactoe" ? "tic tac toe" : game;
+    db.ref("presence").orderByChild("at").startAt(now - 5 * 60000).once("value", function (snap) {
+      var v = snap.val() || {};
+      var targets = Object.keys(v).filter(function (uid) {
+        return uid !== u.uid && !(typeof myBlocks !== "undefined" && myBlocks[uid]);
+      }).slice(0, 50);
+      targets.forEach(function (uid) {
+        db.ref("blocks/" + uid + "/" + u.uid).once("value", function (bsnap) {
+          if (bsnap.exists()) { return; }
+          db.ref("mentionNotifs/" + uid).push({
+            kind: "gamehost", game: game, lobbyId: id, title: gname,
+            from: displayName(), fromUid: u.uid, at: now
+          });
+        });
+      });
+    });
   }
   function enterGames() {
     leaveActiveLobby();
@@ -68,11 +104,29 @@
     for (var i = 0; i < ids.length; i++) {
       (function (id) {
         var L = data[id];
-        if (!L || L.status !== "waiting") { return; }
-        if (L.host && L.host.uid === me) { return; }
+        if (!L) { return; }
         if (L.createdAt && now - L.createdAt > 3 * 3600 * 1000) { return; }
+        if (L.game === "pictionary") {
+          /* multiplayer lobby: joinable while waiting or playing (up to 8),
+             rejoinable if you are already a player who left/disconnected */
+          if (L.status !== "waiting" && L.status !== "playing") { return; }
+          var act = picActivePlayers(L);
+          var mine = picIsPlayer(L, me);
+          if (!mine && act.length >= PIC_MAX) { return; }
+          shown++;
+          var pb = document.createElement("button");
+          pb.className = "room-btn secondary";
+          pb.textContent = (mine ? "rejoin " : "join ") + ((L.host && L.host.name) || "someone") +
+            "'s pictionary game (" + act.length + "/" + PIC_MAX + " players" +
+            (L.status === "playing" ? ", in progress" : "") + ")";
+          pb.onclick = function () { joinLobby(id); };
+          box.appendChild(pb);
+          return;
+        }
+        if (L.status !== "waiting") { return; }
+        if (L.host && L.host.uid === me) { return; }
         shown++;
-        var gname = (L.game === "connect4") ? "connect 4" : (L.game === "chess") ? "chess" : (L.game === "pictionary") ? "pictionary" : "tic tac toe";
+        var gname = (L.game === "connect4") ? "connect 4" : (L.game === "chess") ? "chess" : "tic tac toe";
         var b = document.createElement("button");
         b.className = "room-btn secondary";
         b.textContent = "join " + ((L.host && L.host.name) || "someone") + "'s " + gname + " game";
@@ -80,7 +134,7 @@
         box.appendChild(b);
       })(ids[i]);
     }
-    if (!shown) { box.innerHTML = "<p>No open games right now — host one!</p>"; }
+    if (!shown) { box.innerHTML = "<p>No open games right now \u2014 host one!</p>"; }
   }
 
   function drawBoard(board, clickable, onCell) {
@@ -1000,7 +1054,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
       settings: [{ id: "mode", label: "mode", opts: ["vs bot", "online"] }, { id: "diff", label: "bot difficulty", opts: ["easy", "hard"] }] },
     chess: { title: "chess", desc: "The classic game of strategy. Play against the bot or challenge someone online.",
       settings: [{ id: "mode", label: "mode", opts: ["vs bot", "online"] }, { id: "diff", label: "bot difficulty", opts: ["easy", "hard"] }] },
-    pic: { title: "pictionary", desc: "Draw the word and have your partner guess it! Online multiplayer only.",
+    pic: { title: "pictionary", desc: "Up to 8 players! One person draws, everyone else guesses - first correct guess scores. The drawer rotates every round.",
       settings: [] },
     life: { title: "life sim", desc: "Live a whole life! Go to school, get a job, find love, have kids, and see how it all turns out.",
       settings: [] },
@@ -2124,6 +2178,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
       createdAt: now,
       updatedAt: now
     });
+    pingHostedGame("tictactoe", lobbyId);
     enterNetGame();
   }
 
@@ -2131,26 +2186,30 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
   function joinLobby(id) {
     var u = auth.currentUser;
     if (!u) { return; }
-    db.ref("gameLobbies/" + id).transaction(function (cur) {
-      if (cur && cur.status === "waiting" && !cur.guest && cur.host && cur.host.uid !== u.uid) {
-        cur.guest = { uid: u.uid, name: displayName() };
-        cur.status = "playing";
-        cur.turnUid = cur.host.uid;
-        cur.updatedAt = Date.now();
-        return cur;
-      }
-      return;
-    }, function (err, committed) {
-      if (!err && committed) {
-        lobbyId = id;
-        db.ref("gameLobbies/" + id).once("value", function (snap) {
-          var L = snap.val();
-          if (L && L.game === "connect4") { enterC4Net(); } else if (L && L.game === "chess") { enterChessNet(); } else if (L && L.game === "pictionary") { enterPicNet(); } else { enterNetGame(); }
-        });
-      } else {
-        flashNotice("that game is full or gone - pick another!");
-        db.ref("gameLobbies").once("value", function (snap) { renderOpenGames(snap.val()); });
-      }
+    db.ref("gameLobbies/" + id).once("value", function (snap) {
+      var L0 = snap.val();
+      if (L0 && L0.game === "pictionary") { joinPicLobby(id); return; }
+      db.ref("gameLobbies/" + id).transaction(function (cur) {
+        if (cur && cur.status === "waiting" && !cur.guest && cur.host && cur.host.uid !== u.uid) {
+          cur.guest = { uid: u.uid, name: displayName() };
+          cur.status = "playing";
+          cur.turnUid = cur.host.uid;
+          cur.updatedAt = Date.now();
+          return cur;
+        }
+        return;
+      }, function (err, committed) {
+        if (!err && committed) {
+          lobbyId = id;
+          db.ref("gameLobbies/" + id).once("value", function (snap2) {
+            var L = snap2.val();
+            if (L && L.game === "connect4") { enterC4Net(); } else if (L && L.game === "chess") { enterChessNet(); } else { enterNetGame(); }
+          });
+        } else {
+          flashNotice("that game is full or gone - pick another!");
+          db.ref("gameLobbies").once("value", function (snap2) { renderOpenGames(snap2.val()); });
+        }
+      });
     });
   }
 
@@ -2400,6 +2459,7 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
       createdAt: now,
       updatedAt: now
     });
+    pingHostedGame("connect4", lobbyId);
     enterC4Net();
   }
 
@@ -2531,14 +2591,26 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
   document.getElementById("pic-brush-btn").onclick = function () { picCycleBrush(); };
   document.getElementById("pic-undo-btn").onclick = function () { picUndo(); };
   document.getElementById("pic-leave-btn").onclick = function () { picCleanup(); enterGames(); };
+  var __picStartBtn = document.getElementById("pic-start-btn");
+  if (__picStartBtn) { __picStartBtn.onclick = function () { picStartGame(); }; }
   document.getElementById("pic-rematch-btn").onclick = function () {
     if (!lobbyRef) { return; }
     gameXpGiven = false;
     picResetCells();
-    lobbyRef.once("value", function (snap) {
-      var L = snap.val();
-      if (!L || !L.host) { return; }
-      lobbyRef.update({ state: { phase: "lobby", round: 0, drawer: "h", word: "", choices: [], cells: "", scores: { h: 0, g: 0 }, endsAt: 0 }, status: "playing", winner: null, winnerName: null, updatedAt: Date.now() });
+    var me = myUid();
+    lobbyRef.transaction(function (cur) {
+      if (!cur || cur.game !== "pictionary" || cur.status !== "done") { return; }
+      picEnsure(cur);
+      if (!cur.host || cur.host.uid !== me) { return; } /* host runs the rematch */
+      var act = picActivePlayers(cur);
+      cur.status = "waiting";
+      cur.winner = null; cur.winnerName = null; cur.leftUid = null;
+      cur.state = { phase: "lobby", round: 0, drawer: "h", drawerUid: cur.host.uid,
+        order: act.map(function (p) { return p.uid; }),
+        word: "", choices: [], cells: "", scores: {}, endsAt: 0, pickEndsAt: 0 };
+      picEnsure(cur);
+      cur.updatedAt = Date.now();
+      return cur;
     });
   };
   document.getElementById("pic-home-btn").onclick = function () { picCleanup(); goHome(); };
@@ -3117,6 +3189,7 @@ function hostChessGame() {
     createdAt: now,
     updatedAt: now
   });
+  pingHostedGame("chess", lobbyId);
   enterChessNet();
 }
 function enterChessNet() {
@@ -3197,19 +3270,200 @@ function chessLeave(silent) {
   gameMode = null;
 }
 
-/* ---------- pictionary ---------- */
+/* ---------- pictionary (multiplayer, countdown140) ----------
+   Up to 8 players in one lobby. Data model (back-compatible):
+   players: {uid: {name, order, joinedAt, left}} is the roster;
+   host/guest are mirrors (guest = first non-host player, or a
+   {uid:"lobby"} placeholder so old 2-player clients cannot hijack
+   the lobby by joining as guest and auto-starting). state.scores
+   is keyed by uid with h/g mirrors for old clients. state.drawerUid
+   is the drawer (state.drawer keeps "h"/"g" when host/guest draws).
+   8 rounds, drawer rotates through state.order. First correct
+   guess wins the round (transaction, so races award once). */
 var picWords = ("apple banana cat dog house car tree sun moon star fish bird boat plane train bike pizza cake rainbow mountain river beach snowman robot dragon castle pirate guitar piano drum soccer phone computer book chair table door window key hat shoe shirt ball kite balloon cloud rain snow flower leaf spider ant bee frog turtle shark whale crab elephant lion tiger bear monkey zebra owl snake mushroom cactus volcano island forest desert ghost witch zombie alien knight princess king queen clown doctor teacher farmer chef camera watch lamp mirror bridge tower tent flag crown sword shield anchor wheel rocket submarine taxi bus truck helmet boots coat glasses umbrella wallet coin dice cards chess checkers dominoes puzzle surfboard skateboard").split(" ");
+var PIC_MAX = 8;
+var PIC_ROUNDS = 8;
 var picTimerInt = null;
 var picRoundAdvancing = false;
 var picAdvanceTimer = null;
 var picPickTimer = null;
-function picRole(L) {
-  var me = myUid();
-  return (L.host && L.host.uid === me) ? "h" : "g";
+var picReconcileKey = "";
+var picLobbyStartKey = "";
+function picPlayers(L) {
+  var list = [], seen = {};
+  var map = (L && L.players) || {};
+  Object.keys(map).forEach(function (uid) {
+    var p = map[uid] || {};
+    seen[uid] = 1;
+    list.push({ uid: uid, name: p.name || "player", order: (typeof p.order === "number" ? p.order : 99),
+                joinedAt: p.joinedAt || 0, left: !!p.left });
+  });
+  if (L && L.host && L.host.uid && !seen[L.host.uid]) {
+    list.push({ uid: L.host.uid, name: L.host.name || "host", order: 0, joinedAt: 0, left: false });
+  }
+  if (L && L.guest && L.guest.uid && L.guest.uid !== "lobby" &&
+      !(L.host && L.guest.uid === L.host.uid) && !seen[L.guest.uid]) {
+    list.push({ uid: L.guest.uid, name: L.guest.name || "guest", order: 1, joinedAt: 0, left: false });
+  }
+  list.sort(function (a, b) {
+    return (a.order - b.order) || (a.joinedAt - b.joinedAt) || (a.uid < b.uid ? -1 : 1);
+  });
+  return list;
 }
-function picName(L, r) {
-  if (r === "h") { return (L.host && L.host.name) || "host"; }
-  return (L.guest && L.guest.name) || "guest";
+function picActivePlayers(L) {
+  return picPlayers(L).filter(function (p) { return !p.left; });
+}
+function picIsPlayer(L, uid) {
+  if (!uid) { return false; }
+  return picPlayers(L).some(function (p) { return p.uid === uid; });
+}
+function picPlayerName(L, uid) {
+  var list = picPlayers(L);
+  for (var i = 0; i < list.length; i++) { if (list[i].uid === uid) { return list[i].name; } }
+  return "someone";
+}
+function picDrawerUid(L) {
+  var st = (L && L.state) || {};
+  if (st.drawerUid) { return st.drawerUid; }
+  if (st.drawer === "h") { return L.host && L.host.uid; }
+  if (st.drawer === "g") { return L.guest && L.guest.uid; }
+  return st.drawer || null;
+}
+function picScoreOf(L, uid) {
+  var sc = (L && L.state && L.state.scores) || {};
+  if (typeof sc[uid] === "number") { return sc[uid]; }
+  if (L.host && L.host.uid === uid && typeof sc.h === "number") { return sc.h; }
+  if (L.guest && L.guest.uid === uid && typeof sc.g === "number") { return sc.g; }
+  return 0;
+}
+/* normalize a lobby object in place (inside transactions): roster,
+   host promotion, guest/score mirrors. Returns the object. */
+function picEnsure(L) {
+  if (!L.players) { L.players = {}; }
+  picPlayers(L).forEach(function (p) {
+    if (!L.players[p.uid]) {
+      L.players[p.uid] = { name: p.name, order: p.order, joinedAt: p.joinedAt || Date.now(), left: !!p.left };
+    }
+  });
+  if (!L.state) { L.state = { phase: "lobby", round: 0, scores: {} }; }
+  if (!L.state.scores) { L.state.scores = {}; }
+  var act = picActivePlayers(L);
+  if (act.length && (!L.host || !act.some(function (p) { return p.uid === L.host.uid; }))) {
+    L.host = { uid: act[0].uid, name: act[0].name }; /* host left: promote next player */
+  }
+  var guest = null;
+  for (var i = 0; i < act.length; i++) {
+    if (!L.host || act[i].uid !== L.host.uid) { guest = act[i]; break; }
+  }
+  L.guest = guest ? { uid: guest.uid, name: guest.name } : { uid: "lobby", name: "" };
+  picPlayers(L).forEach(function (p) {
+    if (typeof L.state.scores[p.uid] !== "number") { L.state.scores[p.uid] = picScoreOf(L, p.uid); }
+  });
+  L.state.scores.h = L.host ? picScoreOf(L, L.host.uid) : 0;
+  L.state.scores.g = guest ? picScoreOf(L, guest.uid) : 0;
+  if (L.state.drawerUid) {
+    L.state.drawer = (L.host && L.state.drawerUid === L.host.uid) ? "h" :
+      (guest && L.state.drawerUid === guest.uid) ? "g" : L.state.drawerUid;
+  }
+  return L;
+}
+function picNextDrawerUid(L) {
+  var act = picActivePlayers(L);
+  if (!act.length) { return null; }
+  var order = ((L.state && L.state.order) || []).slice();
+  act.forEach(function (p) { if (order.indexOf(p.uid) < 0) { order.push(p.uid); } });
+  var round = (L.state && L.state.round) || 0;
+  var prev = picDrawerUid(L);
+  if (round <= 1 || !prev) {
+    for (var i = 0; i < order.length; i++) {
+      if (act.some(function (p) { return p.uid === order[i]; })) { return order[i]; }
+    }
+    return act[0].uid;
+  }
+  var idx = order.indexOf(prev);
+  for (var k2 = 1; k2 <= order.length; k2++) {
+    var cand = order[(idx + k2) % order.length];
+    if (act.some(function (p) { return p.uid === cand; })) { return cand; }
+  }
+  return act[0].uid;
+}
+function picFinish(L) {
+  var act = picActivePlayers(L);
+  var pool = act.length ? act : picPlayers(L);
+  var best = -1, winners = [];
+  pool.forEach(function (p) {
+    var sc = picScoreOf(L, p.uid);
+    if (sc > best) { best = sc; winners = [p]; }
+    else if (sc === best) { winners.push(p); }
+  });
+  L.status = "done";
+  if (winners.length === 1) { L.winner = winners[0].uid; L.winnerName = winners[0].name; }
+  else { L.winner = "draw"; L.winnerName = "draw"; }
+  return L;
+}
+/* apply one player leaving; returns lobby, or null to delete it */
+function picLeaveApply(L, uid) {
+  picEnsure(L);
+  if (!L.players[uid]) { return L; }
+  L.players[uid].left = true;
+  L.players[uid].leftAt = Date.now();
+  L.leftUid = uid;
+  var act = picActivePlayers(L);
+  if (!act.length) { return null; }
+  picEnsure(L); /* promotes a new host if the host left */
+  if (L.status === "playing") {
+    if (act.length < 2) { picFinish(L); }
+    else if (picDrawerUid(L) === uid && L.state &&
+             (L.state.phase === "pick" || L.state.phase === "draw")) {
+      L.state.phase = "roundover";
+      L.state.endedBy = "drawerleft";
+      L.state.endsAt = 0;
+    }
+  }
+  L.updatedAt = Date.now();
+  return L;
+}
+function picLeaveTransaction(lref, u) {
+  if (!lref || !u) { return; }
+  lref.transaction(function (cur) {
+    if (!cur || cur.game !== "pictionary") { return; }
+    if (!picIsPlayer(cur, u.uid)) { return; }
+    return picLeaveApply(cur, u.uid);
+  });
+}
+/* a disconnect only marks players/<uid>/left (onDisconnect); the
+   remaining clients reconcile host/drawer/game-over from that */
+function picReconcile(L) {
+  var me = myUid();
+  if (!L || L.status === "done" || !lobbyRef || !me) { return; }
+  var act = picActivePlayers(L);
+  if (!act.some(function (p) { return p.uid === me; })) { return; }
+  var st = L.state || {};
+  var hostGone = !L.host || !act.some(function (p) { return p.uid === L.host.uid; });
+  var drawerGone = L.status === "playing" && (st.phase === "pick" || st.phase === "draw") &&
+    !act.some(function (p) { return p.uid === picDrawerUid(L); });
+  var tooFew = L.status === "playing" && act.length < 2;
+  if (!hostGone && !drawerGone && !tooFew) { return; }
+  var key = lobbyId + "|" + L.status + "|" + (st.phase || "") + "|" + (st.round || 0) +
+            "|" + (L.host && L.host.uid) + "|" + picDrawerUid(L) + "|" + act.length;
+  if (key === picReconcileKey) { return; }
+  picReconcileKey = key;
+  lobbyRef.transaction(function (cur) {
+    if (!cur || cur.game !== "pictionary" || cur.status === "done") { return; }
+    picEnsure(cur);
+    var a2 = picActivePlayers(cur);
+    var changed = false;
+    if (cur.status === "playing" && a2.length < 2) { picFinish(cur); changed = true; }
+    else if (cur.status === "playing" && cur.state &&
+             (cur.state.phase === "pick" || cur.state.phase === "draw") &&
+             !a2.some(function (p) { return p.uid === picDrawerUid(cur); })) {
+      cur.state.phase = "roundover"; cur.state.endedBy = "drawerleft"; cur.state.endsAt = 0;
+      changed = true;
+    }
+    if (!changed && !hostGone) { return; }
+    cur.updatedAt = Date.now();
+    return cur;
+  });
 }
 function hostPicGame() {
   var u = auth.currentUser;
@@ -3217,20 +3471,77 @@ function hostPicGame() {
   var now = Date.now();
   var ref = db.ref("gameLobbies").push();
   lobbyId = ref.key;
-  try { ref.onDisconnect().remove(); } catch (e) {}
+  var players = {};
+  players[u.uid] = { name: displayName(), order: 0, joinedAt: now, left: false };
+  var scores = { h: 0, g: 0 };
+  scores[u.uid] = 0;
   ref.set({
     game: "pictionary",
     status: "waiting",
     host: { uid: u.uid, name: displayName() },
-    guest: null,
-    state: { phase: "lobby", round: 0, drawer: "h", word: "", choices: [], cells: "", scores: { h: 0, g: 0 }, endsAt: 0 },
+    guest: { uid: "lobby", name: "" },
+    players: players,
+    state: { phase: "lobby", round: 0, drawer: "h", drawerUid: u.uid, order: [u.uid],
+             word: "", choices: [], cells: "", scores: scores, endsAt: 0, pickEndsAt: 0 },
     turnUid: u.uid,
     winner: null,
     winnerName: null,
     createdAt: now,
     updatedAt: now
   });
+  pingHostedGame("pictionary", lobbyId);
   enterPicNet();
+}
+function joinPicLobby(id) {
+  var u = auth.currentUser;
+  if (!u) { return; }
+  db.ref("gameLobbies/" + id).transaction(function (cur) {
+    if (!cur || cur.game !== "pictionary") { return; }
+    if (cur.status !== "waiting" && cur.status !== "playing") { return; }
+    picEnsure(cur);
+    if (cur.players[u.uid]) {
+      cur.players[u.uid].left = false;
+      cur.players[u.uid].name = displayName();
+    } else {
+      if (picActivePlayers(cur).length >= PIC_MAX) { return; }
+      var maxOrder = -1;
+      picPlayers(cur).forEach(function (p) { if (p.order > maxOrder) { maxOrder = p.order; } });
+      cur.players[u.uid] = { name: displayName(), order: maxOrder + 1, joinedAt: Date.now(), left: false };
+      if (typeof cur.state.scores[u.uid] !== "number") { cur.state.scores[u.uid] = 0; }
+    }
+    picEnsure(cur);
+    cur.updatedAt = Date.now();
+    return cur;
+  }, function (err, committed) {
+    if (!err && committed) {
+      lobbyId = id;
+      enterPicNet();
+    } else {
+      flashNotice("that pictionary game is full or gone - pick another!");
+      db.ref("gameLobbies").once("value", function (snap) { renderOpenGames(snap.val()); });
+    }
+  });
+}
+function picStartGame() {
+  if (!lobbyRef) { return; }
+  var me = myUid();
+  lobbyRef.transaction(function (cur) {
+    if (!cur || cur.game !== "pictionary" || cur.status !== "waiting") { return; }
+    picEnsure(cur);
+    if (!cur.host || cur.host.uid !== me) { return; } /* host starts */
+    var act = picActivePlayers(cur);
+    if (act.length < 2) { return; }
+    cur.status = "playing";
+    cur.winner = null; cur.winnerName = null; cur.leftUid = null;
+    cur.state = { phase: "lobby", round: 0, drawer: "h", drawerUid: cur.host.uid,
+      order: act.map(function (p) { return p.uid; }),
+      word: "", choices: [], cells: "", scores: {}, endsAt: 0, pickEndsAt: 0 };
+    picEnsure(cur);
+    cur.updatedAt = Date.now();
+    return cur;
+  }, function (err, committed) {
+    if (!committed) { flashNotice("need at least 2 players to start!"); }
+  });
 }
 function enterPicNet() {
   gameXpGiven = false;
@@ -3239,6 +3550,23 @@ function enterPicNet() {
   document.getElementById("pic-title").textContent = "pictionary online";
   if (lobbyRef) { lobbyRef.off(); }
   lobbyRef = db.ref("gameLobbies/" + lobbyId);
+  var me = myUid();
+  if (me) {
+    /* disconnect marks me left; remaining players reconcile.
+       (the old host onDisconnect().remove() would delete the whole
+       multiplayer lobby when the host's connection dropped) */
+    try { lobbyRef.child("players/" + me).onDisconnect().update({ left: true }); } catch (e) {}
+    lobbyRef.transaction(function (cur) {
+      if (!cur || cur.game !== "pictionary") { return; }
+      picEnsure(cur);
+      if (!cur.players[me]) { return; }
+      cur.players[me].left = false;
+      cur.players[me].name = displayName();
+      picEnsure(cur);
+      cur.updatedAt = Date.now();
+      return cur;
+    });
+  }
   lobbyRef.on("value", function (snap) { renderPicNet(snap.val()); });
   showScreen("pic-screen");
   picSetupGrid();
@@ -3512,7 +3840,9 @@ function picSetupGrid() {
   }
 }
 function picCanDraw() {
-  return picCur && picCur.phase === "draw" && picCur.drawer === picRole(picCurLobby);
+  return !!(picCur && picCur.phase === "draw" && picCurLobby &&
+            picDrawerUid(picCurLobby) === myUid() &&
+            picActivePlayers(picCurLobby).some(function (p) { return p.uid === myUid(); }));
 }
 var picCur = null;
 var picCurLobby = null;
@@ -3533,149 +3863,237 @@ function picPickWords() {
   }
   return out;
 }
+/* build the next round inside a transaction object; returns false
+   when the match should finish instead */
+function picNextRoundApply(cur, me) {
+  var round = ((cur.state && cur.state.round) || 0) + 1;
+  if (round > PIC_ROUNDS) { return false; }
+  var scores = (cur.state && cur.state.scores) || {};
+  var order = (cur.state && cur.state.order) || picActivePlayers(cur).map(function (p) { return p.uid; });
+  cur.state = { phase: "pick", round: round, drawer: "", drawerUid: null, order: order,
+    word: "", choices: [], cells: "", scores: scores, endsAt: 0,
+    pickEndsAt: Date.now() + 30000, lastGuess: null, guessedBy: null, endedBy: null };
+  cur.state.drawerUid = picNextDrawerUid({ host: cur.host, guest: cur.guest, players: cur.players,
+    state: { round: round, order: order, drawerUid: picDrawerUid({ state: { drawerUid: cur.__prevDrawer } }) } });
+  cur.state.choices = (cur.state.drawerUid === me) ? picPickWords() : [];
+  picEnsure(cur);
+  cur.updatedAt = Date.now();
+  return true;
+}
 function picStartRound() {
   if (!lobbyRef) { return; }
-  lobbyRef.once("value", function (snap) {
-    var L = snap.val();
-    if (!L || L.status !== "playing") { return; }
-    // only advance out of roundover (or the lobby/rematch start); a late second
-    // caller that reads after the first advance sees phase "pick" and stops here,
-    // so two players advancing at once cannot skip a round
-    var ph = L.state && L.state.phase;
+  var me = myUid();
+  lobbyRef.transaction(function (cur) {
+    if (!cur || cur.game !== "pictionary" || cur.status !== "playing") { return; }
+    var ph = cur.state && cur.state.phase;
     if (ph && ph !== "roundover" && ph !== "lobby") { return; }
-    var me = myUid();
-    var isHost = L.host && L.host.uid === me;
-    var round = (L.state && L.state.round ? L.state.round : 0) + 1;
-    if (round > 8) { return; }
-    var drawer = (round % 2 === 1) ? "h" : "g";
-    var drawerUid = drawer === "h" ? (L.host && L.host.uid) : (L.guest && L.guest.uid);
-    // any player may start the next round; the drawer self-heals empty choices (the old host-only gate stalled every match after round 2)
-    var choices = (drawerUid === me) ? picPickWords() : [];
-    lobbyRef.update({
-      state: { phase: "pick", round: round, drawer: drawer, word: "", choices: choices, cells: "", scores: (L.state && L.state.scores) || { h: 0, g: 0 }, endsAt: 0 },
-      updatedAt: Date.now()
-    });
+    picEnsure(cur);
+    if (picActivePlayers(cur).length < 2) { picFinish(cur); cur.updatedAt = Date.now(); return cur; }
+    cur.__prevDrawer = picDrawerUid(cur);
+    if (!picNextRoundApply(cur, me)) { picFinish(cur); }
+    delete cur.__prevDrawer;
+    return cur;
   });
 }
 function picChooseWord(w) {
   if (!lobbyRef) { return; }
-  lobbyRef.once("value", function (snap) {
-    var L = snap.val();
-    if (!L || !L.state || L.state.phase !== "pick") { return; }
-    var me = myUid();
-    var drawerUid = L.state.drawer === "h" ? (L.host && L.host.uid) : (L.guest && L.guest.uid);
-    if (drawerUid !== me) { return; }
-    var st = L.state;
-    st.phase = "draw";
-    st.word = w;
-    st.choices = [];
-    st.cells = "";
-    st.endsAt = Date.now() + 60000;
-    lobbyRef.update({ state: st, updatedAt: Date.now() });
+  var me = myUid();
+  lobbyRef.transaction(function (cur) {
+    if (!cur || !cur.state || cur.state.phase !== "pick") { return; }
+    if (picDrawerUid(cur) !== me) { return; }
+    cur.state.phase = "draw";
+    cur.state.word = w;
+    cur.state.choices = [];
+    cur.state.cells = "";
+    cur.state.endsAt = Date.now() + 60000;
+    cur.updatedAt = Date.now();
+    return cur;
   });
 }
 function picGuess() {
   var inp = document.getElementById("pic-guess-input");
   var g = inp.value.replace(/^\s+|\s+$/g, "").toLowerCase();
   if (!g || !lobbyRef) { return; }
+  var me = myUid();
   lobbyRef.once("value", function (snap) {
     var L = snap.val();
     if (!L || !L.state || L.state.phase !== "draw") { return; }
-    var me = myUid();
-    var drawerUid = L.state.drawer === "h" ? (L.host && L.host.uid) : (L.guest && L.guest.uid);
-    if (drawerUid === me) { return; }
+    if (picDrawerUid(L) === me) { return; }
+    if (!picActivePlayers(L).some(function (p) { return p.uid === me; })) { return; }
     if (L.state.endsAt && Date.now() > L.state.endsAt) { return; }
-    if (g === String(L.state.word).toLowerCase()) {
-      inp.value = "";
-      var st = L.state;
-      var dr = st.drawer;
-      var sc = st.scores || { h: 0, g: 0 };
-      var guesser = dr === "h" ? "g" : "h";
-      var frac = 1;
-      if (st.endsAt) { frac = Math.max(0, Math.min(1, (st.endsAt - Date.now()) / 60000)); }
-      sc[guesser] = (sc[guesser] || 0) + 50 + Math.round(50 * frac);
-      sc[dr] = (sc[dr] || 0) + 25 + Math.round(25 * frac);
-      st.scores = sc;
-      st.phase = "roundover";
-      st.endedBy = "guessed";
-      lobbyRef.update({ state: st, updatedAt: Date.now() });
-    } else {
+    if (g !== String(L.state.word).toLowerCase()) {
       var ps = document.getElementById("pic-status");
       if (ps) { ps.textContent = "not quite... try again!"; }
+      if (lobbyRef) {
+        lobbyRef.child("state/lastGuess").set({ uid: me, name: displayName(), text: g.slice(0, 30), at: Date.now() });
+      }
+      return;
     }
+    /* correct: transaction so only the first correct guess scores */
+    lobbyRef.transaction(function (cur) {
+      if (!cur || !cur.state || cur.state.phase !== "draw") { return; }
+      if (picDrawerUid(cur) === me) { return; }
+      if (cur.state.endsAt && Date.now() > cur.state.endsAt) { return; }
+      if (g !== String(cur.state.word).toLowerCase()) { return; }
+      picEnsure(cur);
+      var drawer = picDrawerUid(cur);
+      var frac = 1;
+      if (cur.state.endsAt) { frac = Math.max(0, Math.min(1, (cur.state.endsAt - Date.now()) / 60000)); }
+      cur.state.scores[me] = picScoreOf(cur, me) + 50 + Math.round(50 * frac);
+      if (drawer && drawer !== me) {
+        cur.state.scores[drawer] = picScoreOf(cur, drawer) + 25 + Math.round(25 * frac);
+      }
+      cur.state.phase = "roundover";
+      cur.state.endedBy = "guessed";
+      cur.state.guessedBy = me;
+      picEnsure(cur);
+      cur.updatedAt = Date.now();
+      return cur;
+    }, function (err, committed) {
+      if (committed) { inp.value = ""; }
+      else {
+        var ps2 = document.getElementById("pic-status");
+        if (ps2) { ps2.textContent = "someone got it first!"; }
+      }
+    });
   });
 }
 function picAdvance() {
   if (picRoundAdvancing || !lobbyRef) { return; }
   picRoundAdvancing = true;
+  var me = myUid();
   picAdvanceTimer = setTimeout(function () {
     picRoundAdvancing = false;
     if (!lobbyRef) { return; }
-    lobbyRef.once("value", function (snap) {
-      var L = snap.val();
-      if (!L || !L.state || L.state.phase !== "roundover") { return; }
-      // either player may advance the match: the old drawer-only gate stalled
-      // the game in roundover whenever the drawer was gone or idle, and the
-      // phase guard in picStartRound keeps a double advance to the same round
-      var round = L.state.round || 0;
-      if (round >= 8) {
-        var sc = L.state.scores || { h: 0, g: 0 };
-        var wRole = (sc.h > sc.g) ? "h" : ((sc.g > sc.h) ? "g" : "t");
-        var wUid = wRole === "h" ? (L.host && L.host.uid) : (L.guest && L.guest.uid);
-        var wName = picName(L, wRole);
-        if (wRole === "t") { lobbyRef.update({ status: "done", winner: "draw", winnerName: "draw", updatedAt: Date.now() }); }
-        else { lobbyRef.update({ status: "done", winner: wUid, winnerName: wName, updatedAt: Date.now() }); }
-      } else {
-        picStartRound();
+    lobbyRef.transaction(function (cur) {
+      if (!cur || cur.game !== "pictionary" || cur.status !== "playing") { return; }
+      if (!cur.state || cur.state.phase !== "roundover") { return; }
+      picEnsure(cur);
+      if (picActivePlayers(cur).length < 2 || (cur.state.round || 0) >= PIC_ROUNDS) {
+        picFinish(cur);
+        cur.updatedAt = Date.now();
+        return cur;
       }
+      cur.__prevDrawer = picDrawerUid(cur);
+      if (!picNextRoundApply(cur, me)) { picFinish(cur); }
+      delete cur.__prevDrawer;
+      return cur;
     });
   }, 4000);
+}
+function picTimeoutApply(kind) {
+  if (!lobbyRef) { return; }
+  lobbyRef.transaction(function (cur) {
+    if (!cur || cur.game !== "pictionary" || cur.status !== "playing" || !cur.state) { return; }
+    if (kind === "pick") {
+      if (cur.state.phase !== "pick") { return; }
+      var ch = (cur.state.choices && cur.state.choices.length) ? cur.state.choices : picPickWords();
+      cur.state.phase = "draw";
+      cur.state.word = ch[Math.floor(Math.random() * ch.length)];
+      cur.state.choices = [];
+      cur.state.cells = "";
+      cur.state.endsAt = Date.now() + 60000;
+    } else {
+      if (cur.state.phase !== "draw") { return; }
+      if (cur.state.endsAt && Date.now() < cur.state.endsAt) { return; }
+      cur.state.phase = "roundover";
+      cur.state.endedBy = "timeout";
+    }
+    cur.updatedAt = Date.now();
+    return cur;
+  });
+}
+function picRenderPlayers(L) {
+  var box = document.getElementById("pic-players");
+  var scores = document.getElementById("pic-scores");
+  var act = picActivePlayers(L);
+  var st = L.state || {};
+  var drawer = picDrawerUid(L);
+  var lines = picPlayers(L).map(function (p) {
+    var tags = [];
+    if (L.host && p.uid === L.host.uid) { tags.push("host"); }
+    if (L.status === "playing" && p.uid === drawer && st.phase !== "lobby") { tags.push("drawing"); }
+    if (p.left) { tags.push("left"); }
+    return p.name + " - " + picScoreOf(L, p.uid) + (tags.length ? " (" + tags.join(", ") + ")" : "");
+  });
+  if (box) {
+    box.textContent = "players (" + act.length + "/" + PIC_MAX + "): " + lines.join(" \u00b7 ");
+  }
+  if (scores) { scores.textContent = box ? "" : ("scores: " + lines.join(" \u00b7 ")); }
 }
 function renderPicNet(L) {
   picCurLobby = L;
   if (!L) { picCleanup(); enterGames(); return; }
   var me = myUid();
-  if (L.status === "playing" && L.host && L.host.uid === me) { try { lobbyRef.onDisconnect().cancel(); } catch (e) {} }
-  var role = picRole(L);
   var st = L.state || {};
   picCur = st;
   var status = document.getElementById("pic-status");
   var wordRow = document.getElementById("pic-word-row");
   var drawRow = document.getElementById("pic-draw-row");
   var guessRow = document.getElementById("pic-guess-row");
-  var scores = document.getElementById("pic-scores");
+  var startBtn = document.getElementById("pic-start-btn");
+  var lastGuess = document.getElementById("pic-last-guess");
   wordRow.className = "hidden";
   drawRow.className = "hidden";
   guessRow.className = "hidden";
+  if (startBtn) { startBtn.className = "hidden"; }
   if (picTimerInt) { clearInterval(picTimerInt); picTimerInt = null; }
   if (picPickTimer) { clearTimeout(picPickTimer); picPickTimer = null; }
   document.getElementById("pic-timer").textContent = "";
   document.getElementById("pic-rematch-btn").className = "hidden";
-  var sc = st.scores || { h: 0, g: 0 };
-  scores.textContent = "scores: " + picName(L, "h") + " " + (sc.h || 0) + " - " + (sc.g || 0) + " " + picName(L, "g");
+  picRenderPlayers(L);
+  if (lastGuess) {
+    lastGuess.textContent = (st.lastGuess && st.phase === "draw")
+      ? ("last guess: " + st.lastGuess.name + " guessed \u201c" + st.lastGuess.text + "\u201d") : "";
+  }
+  picReconcile(L);
+  var act = picActivePlayers(L);
+  var iAmActive = act.some(function (p) { return p.uid === me; });
   if (L.status === "waiting") {
-    status.textContent = "waiting for someone to join...";
     picResetCells();
+    if (L.host && L.host.uid === me) {
+      status.textContent = act.length < 2
+        ? "waiting for players to join... (" + act.length + "/" + PIC_MAX + ")"
+        : act.length + " players ready - tap start when everyone is in!";
+      if (startBtn) {
+        startBtn.className = "";
+        startBtn.disabled = act.length < 2;
+        startBtn.textContent = act.length < 2 ? "start game (need 2+ players)" : "start game";
+      }
+    } else {
+      status.textContent = "waiting for " + ((L.host && L.host.name) || "the host") +
+        " to start... (" + act.length + "/" + PIC_MAX + " players)";
+    }
     return;
   }
   if (L.status === "playing" && (!st.phase || st.phase === "lobby")) {
     status.textContent = "starting...";
-    if (L.host && L.host.uid === me) { picStartRound(); }
+    var startKey = lobbyId + "|" + (st.round || 0) + "|" + L.status;
+    if (iAmActive && startKey !== picLobbyStartKey) {
+      picLobbyStartKey = startKey;
+      picStartRound();
+    }
     return;
   }
   if (L.status === "done") {
     if (L.winner === "draw") { status.textContent = "it's a draw!"; }
     else { status.textContent = (L.winner === me) ? "you win! +10 xp" : ((L.winnerName || "someone") + " wins!"); }
     if (L.winner === me) { xpWinOnce("pic"); }
-    document.getElementById("pic-rematch-btn").className = "";
+    if (L.host && L.host.uid === me) {
+      document.getElementById("pic-rematch-btn").className = "";
+    } else {
+      status.textContent += " waiting for the host to rematch...";
+    }
     picRenderCells(st.cells || "");
     return;
   }
-  var drawerName = picName(L, st.drawer);
-  var iDraw = (st.drawer === role);
+  var drawerUid = picDrawerUid(L);
+  var drawerName = picPlayerName(L, drawerUid);
+  var iDraw = (drawerUid === me);
+  var roundLabel = "round " + (st.round || 1) + " of " + PIC_ROUNDS + " - ";
   if (st.phase === "pick") {
     if (iDraw) {
-      status.textContent = "round " + st.round + " of 8 - pick a word to draw:";
+      status.textContent = roundLabel + "pick a word to draw:";
       wordRow.className = "";
       var box = document.getElementById("pic-word-choices");
       box.innerHTML = "";
@@ -3694,75 +4112,49 @@ function renderPicNet(L) {
         })(ch[i]);
       }
     } else {
-      status.textContent = drawerName + " is picking a word...";
+      status.textContent = roundLabel + drawerName + " is picking a word...";
     }
     picResetCells();
-    // either player runs the auto-pick: a host-only timer left the guesser
-    // stuck on "picking..." whenever the host's client was gone; a double
-    // auto-pick only rewrites the same draw phase with a word from choices
-    if (lobbyRef) {
+    /* any active player runs the auto-pick so an idle/gone drawer
+       cannot stall the lobby; the transaction commits once */
+    if (lobbyRef && iAmActive) {
+      var pickWait = st.pickEndsAt ? Math.max(1000, st.pickEndsAt - Date.now()) : 30000;
       picPickTimer = setTimeout(function () {
         picPickTimer = null;
-        if (!lobbyRef) { return; }
-        lobbyRef.once("value", function (snap) {
-          var L2 = snap.val();
-          if (!L2 || !L2.state || L2.state.phase !== "pick") { return; }
-          var ch2 = (L2.state.choices && L2.state.choices.length) ? L2.state.choices : picPickWords();
-          var w2 = ch2[Math.floor(Math.random() * ch2.length)];
-          var st2 = L2.state;
-          st2.phase = "draw"; st2.word = w2; st2.choices = []; st2.cells = ""; st2.endsAt = Date.now() + 60000;
-          lobbyRef.update({ state: st2, updatedAt: Date.now() });
-        });
-      }, 30000);
+        picTimeoutApply("pick");
+      }, pickWait);
     }
   } else if (st.phase === "draw") {
     picRenderCells(st.cells || "");
     if (iDraw) {
-      status.textContent = "draw: " + st.word;
+      status.textContent = roundLabel + "draw: " + st.word;
       drawRow.className = "";
-      var self = me;
-      picTimerInt = setInterval(function () {
-        var left = Math.max(0, Math.round(((st.endsAt || 0) - Date.now()) / 1000));
-        document.getElementById("pic-timer").textContent = left + "s left";
-        if (left <= 0 && lobbyRef) {
-          clearInterval(picTimerInt); picTimerInt = null;
-          lobbyRef.once("value", function (snap) {
-            var L2 = snap.val();
-            if (!L2 || !L2.state || L2.state.phase !== "draw") { return; }
-            var dUid = L2.state.drawer === "h" ? (L2.host && L2.host.uid) : (L2.guest && L2.guest.uid);
-            if (dUid !== self) { return; }
-            var s2 = L2.state;
-            s2.phase = "roundover";
-            s2.endedBy = "timeout";
-            lobbyRef.update({ state: s2, updatedAt: Date.now() });
-          });
-        }
-      }, 1000);
     } else {
       var blanks = "";
       for (var b2 = 0; b2 < String(st.word).length; b2++) { blanks += "_ "; }
-      status.textContent = drawerName + " is drawing: " + blanks;
-      guessRow.className = "";
+      status.textContent = roundLabel + drawerName + " is drawing: " + blanks;
+      if (iAmActive) { guessRow.className = ""; }
+    }
+    if (iAmActive) {
       picTimerInt = setInterval(function () {
         var left = Math.max(0, Math.round(((st.endsAt || 0) - Date.now()) / 1000));
         document.getElementById("pic-timer").textContent = left + "s left";
-        if (left <= 0 && lobbyRef) {
+        if (left <= 0) {
           clearInterval(picTimerInt); picTimerInt = null;
-          lobbyRef.once("value", function (snap) {
-            var L2 = snap.val();
-            if (!L2 || !L2.state || L2.state.phase !== "draw") { return; }
-            var s2 = L2.state;
-            s2.phase = "roundover";
-            s2.endedBy = "timeout";
-            lobbyRef.update({ state: s2, updatedAt: Date.now() });
-          });
+          picTimeoutApply("draw");
         }
       }, 1000);
     }
   } else if (st.phase === "roundover") {
     picRenderCells(st.cells || "");
-    status.textContent = "the word was: " + st.word + (st.endedBy === "timeout" ? " (time up!)" : " (guessed!)");
-    picAdvance();
+    if (st.endedBy === "drawerleft") {
+      status.textContent = roundLabel + drawerName + " left - next round...";
+    } else {
+      status.textContent = roundLabel + "the word was: " + st.word +
+        (st.endedBy === "timeout" ? " (time up!)"
+          : " (" + picPlayerName(L, st.guessedBy) + " guessed it!)");
+    }
+    if (iAmActive) { picAdvance(); }
   }
 }
 function picCleanup() {
@@ -3775,19 +4167,9 @@ function picCleanup() {
   if (lobbyRef) {
     var lref = lobbyRef;
     var u = auth.currentUser;
+    if (u) { try { lref.child("players/" + u.uid).onDisconnect().cancel(); } catch (e) {} }
     lobbyRef.off(); lobbyRef = null;
-    if (u) {
-      lref.once("value", function (snap) {
-        var L = snap.val();
-        if (!L) { return; }
-        if (L.status === "waiting" && L.host && L.host.uid === u.uid) { lref.remove(); }
-        else if (L.status === "playing") {
-          var other = (L.host && L.host.uid === u.uid) ? L.guest : L.host;
-          if (other) { lref.update({ status: "done", winner: other.uid, winnerName: other.name, leftUid: u.uid, updatedAt: Date.now() }); }
-          else { lref.remove(); }
-        }
-      });
-    }
+    if (u) { picLeaveTransaction(lref, u); }
   }
   lobbyId = null;
   gameMode = null;
