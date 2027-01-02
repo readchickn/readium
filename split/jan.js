@@ -486,9 +486,9 @@
 
   var JAN_HOWTO = {
     "riddle": "think it through \u2014 one word answer",
-    "caesar cipher": "each letter was shifted forward \u2014 shift it back to read the word",
-    "morse code": "dots and dashes are letters, spaces split them (.- = A, -... = B, -.-. = C ...)",
-    "number code": "A=1, B=2, C=3 ... Z=26 \u2014 turn each number into its letter",
+    "caesar cipher": "each letter was shifted forward \u2014 shift it back to read the word.\nalphabet: ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    "morse code": "dots and dashes are letters, spaces split them. morse chart:\nA .-   B -...  C -.-.  D -..   E .     F ..-.  G --.\nH .... I ..    J .---  K -.-   L .-..  M --    N -.\nO ---  P .--.  Q --.-  R .-.   S ...   T -     U ..-\nV ...- W .--   X -..-  Y -.--  Z --..",
+    "number code": "A=1, B=2, C=3 ... Z=26 \u2014 turn each number into its letter:\n1A 2B 3C 4D 5E 6F 7G 8H 9I 10J 11K 12L 13M\n14N 15O 16P 17Q 18R 19S 20T 21U 22V 23W 24X 25Y 26Z",
     "anagram": "the letters are all there, just mixed up \u2014 rearrange them into one word",
     "reverse word": "read it from the last letter to the first",
     "logic puzzle": "work it out step by step \u2014 spell numbers out in one word"
@@ -1574,7 +1574,7 @@
       var __rl = document.getElementById("jan-riddle-label");
       if (__rl) { __rl.textContent = __entry[0] + " \u00b7 " + janTier; }
       var __hw = document.getElementById("jan-puzzle-howto");
-      if (__hw) { __hw.textContent = JAN_HOWTO[__entry[0]] || ""; }
+      if (__hw) { __hw.style.whiteSpace = "pre-wrap"; __hw.style.fontFamily = "'Courier New',monospace"; __hw.textContent = JAN_HOWTO[__entry[0]] || ""; }
       janMsg("");
     };
   });
