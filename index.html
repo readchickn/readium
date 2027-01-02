@@ -80,9 +80,10 @@
   }
   #home-screen > #home-sort-btn.hidden { display: none !important; }
   #home-screen > #jan-home-tile { padding: 0; }
+  #home-screen > #jan-home-tile { background: #f8ccd8; }
   #jan-home-img {
-    /* stretch banner art to fill the whole button, no black bars */
-    display: block; width: 100%; height: 100%; margin: 0;
+    /* banner art undistorted: full height, natural width, centered */
+    display: block; width: auto; height: 100%; margin: 0 auto;
   }
   #home-rescue-line {
     clear: both; text-align: center; font-size: 14px; margin: 4px 1% 8px 1%;
@@ -225,6 +226,21 @@
     border-radius:999px;overflow:hidden;background:#eee}
   #critter-pvp-screen #pvp-main>div{width:auto !important}
 </style>
+<style id="sugg-fixes-121">
+  .emoji-img { max-width: 1.25em; height: auto; }
+  .msg, .msg-body { overflow: visible; line-height: 1.45; }
+  body.dark #missed-card, body.dark #poem-reader, body.dark #board-popup-card,
+  body.dark .popup-card, body.dark #profile-card { background:#161616 !important; color:#eeeeee !important; }
+  body.dark #games-screen,body.dark #gametitle-screen,body.dark #gamemenu-screen,body.dark #2048-screen,body.dark #wyr-screen,body.dark #alc-screen,body.dark #cookie-screen,body.dark #snake-screen,body.dark #starfall-screen,body.dark #gamble-screen,body.dark #critter-screen,body.dark #critter-pvp-screen,body.dark #sol-screen,body.dark #gol-screen,body.dark #life-screen,body.dark #trail-screen,body.dark #fishing-screen,body.dark #outbreak-screen,body.dark #ttt-screen,body.dark #c4-screen,body.dark #chess-screen,body.dark #pic-screen { background:#111111 !important; color:#eeeeee !important; }
+  body.dark #games-screen h1,body.dark #games-screen h2,body.dark #games-screen p,body.dark #sol-screen h1,body.dark #sol-screen p,body.dark #gamble-screen h1,body.dark #gamble-screen p,body.dark #critter-screen h1,body.dark #critter-screen p { color:#eeeeee !important; }
+  body.dark button.secondary { background:#222222; color:#eeeeee; }
+  body.dark #lookup-card, body.dark #pvp-chal-popup > div { background:#161616 !important; color:#eeeeee !important; }
+  body.dark #ai-screen,body.dark #maps-screen,body.dark #news-screen,body.dark #reddit-screen,body.dark #weather-screen,body.dark #wiki-screen,body.dark #docs-screen,body.dark #pinterest-screen { background:#111111 !important; color:#eeeeee !important; }
+  body.dark #jan-screen, body.dark #countdown-screen { background:#111111 !important; color:#eeeeee !important; }
+  body.dark #jan-screen .janfx-panel,body.dark #jan-screen .janfx-item,body.dark #jan-screen .janfx-team,body.dark #jan-screen .janfx-choice,body.dark #jan-screen .janfx-level,body.dark #jan-screen .janfx-board,body.dark #jan-screen .jan-story-card,body.dark #jan-screen .janfx-hero-copy { background:#1a1a1a !important; color:#eeeeee !important; border-color:#555555 !important; }
+  body.dark #jan-screen .janfx-btn2,body.dark #jan-screen .janfx-input { background:#222222 !important; color:#eeeeee !important; border-color:#555555 !important; }
+  body.dark #jan-screen .janfx-body-text,body.dark #jan-screen .janfx-intro-text,body.dark #jan-screen .janfx-story-text { color:#bbbbbb !important; }
+</style>
 </head>
 <body>
 <div id="notif-wrap"></div>
@@ -243,7 +259,7 @@
   <div id="topbar">
     <span id="clock">--:--</span>
     <span id="top-right">
-      <button id="top-board-btn" class="mini secondary hidden" title="leaderboard">&#127942;</button><span id="user-chip" class="hidden"><span id="chip-pfp"></span><span id="chip-name"></span></span><button id="top-logout" class="mini secondary hidden">log out</button>
+      <button id="top-board-btn" class="mini secondary hidden" title="leaderboard"><img class="emoji-img" src="split/art-5c6fefd902.png" alt="leaderboard" style="width:18px;height:18px"></button><span id="user-chip" class="hidden"><span id="chip-pfp"></span><span id="chip-name"></span></span><button id="top-logout" class="mini secondary hidden">log out</button><button id="top-signin" class="mini secondary hidden">sign in</button>
     </span>
   </div>
   <img id="home-logo" src="christmas-logo.gif" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
@@ -255,7 +271,7 @@
   <button id="messages-btn">messages<span id="home-msg-badge" class="notif-badge hidden"></span></button>
   
   <button id="countdown-tile" class="hidden" style="width:98%;min-height:96px;"><span style="font-size:22px;letter-spacing:3px;">&#9734; watch this space &#9734;</span><br><span id="countdown-tile-line" style="font-size:30px;font-weight:bold;"></span></button>
-  <button id="jan-home-tile" class="hidden" onclick="enterJan()" style="overflow:hidden;" aria-label="January Event"><img id="jan-home-img" alt="January Event" style="display:block;width:100%;height:100%;"></button>
+  <button id="jan-home-tile" class="hidden" onclick="enterJan()" style="overflow:hidden;" aria-label="January Event"><img id="jan-home-img" alt="January Event" style="display:block;width:auto;height:100%;margin:0 auto;"></button>
   <button id="home-sort-btn" class="hidden">&#9733; sort me into a team &#9733;</button>
   <p id="home-rescue-line" class="hidden"></p>
   <button id="games-btn" class="secondary">games</button>
@@ -450,7 +466,7 @@
       <button id="pet-walk-btn">walk (5 xp)</button>
       <button id="pet-fetch-btn">fetch (2 xp)</button>
     </p>
-    <p id="pet-shinies" style="font-size:15px">shinies: 0</p>
+    <p id="pet-shinies" style="font-size:15px;display:none">shinies: 0</p>
     <div id="pet-fetch-row" class="hidden">
       <p style="font-size:15px">where did your pet hide the ball?</p>
       <p>
@@ -1967,6 +1983,7 @@
     <p><b>the stolen stars</b> - the january event is live! the village went dark and its stars were scattered. find today's main code hidden somewhere on readium to unlock the event, solve the shadow puzzles, hunt for hidden codes, and return stars with your team to light the village again. codes are personal - a hiding spot shows your own code, so sharing yours will not work for anyone else. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
     <p><b>xp reset + safer xp</b> - everyone's xp starts fresh at 0, and xp changes are now recorded in a ledger so balances, store buys and tips can't be faked. store items you own stay yours.</p>
     <p><b>kindle layout fix</b> - pc mode no longer turns on on kindles, so home keeps the normal kindle layout with the right-size logo and buttons.</p>
+    <p><b>suggestion bug fixes</b> - new accounts keep their chosen name, account review and find user show names and profiles, a sign in button stays on home when logged out, kindle sites has one close button, the shinies line is gone, mod badges show on your own profile, challenge notifications stop repeating, dm counts in what you missed are right, dark mode and emoji clipping are fixed, and solitaire only says no moves when it is really stuck.</p>
     <p><b>smaller event button</b> - the january event button on home is now the same size as the other buttons.</p>
     <p><b>january event fixes</b> - stars claim even before you sort into a team, and the game now tells you exactly when you hit the daily star limits. the sort button and event banner sit properly on the home screen, hidden stars are smaller and disappear once claimed, and the january event now shows how close your team is to rescuing li na plus a weekly quest.</p>
     <p><b>sort into a team</b> - there is now a sort me into a team button on the home screen and in the january event. one tap and the stars choose your team! the old november and december event buttons are gone.</p>
@@ -3714,7 +3731,7 @@
   function myUid() { return auth.currentUser ? auth.currentUser.uid : null; }
   function displayName() {
     var u = auth.currentUser;
-    return u ? (u.displayName || "Reader") : "Reader";
+    if (!u) { return "Reader"; } if (u.displayName) { return u.displayName; } var __m = /^([a-z0-9_-]{3,20})@readium\.chat$/.exec(u.email || ""); return __m ? __m[1] : "Reader";
   }
   var __lastShowAt = 0; /* apps-logout-fix: tap-through guard */
   try {
@@ -3904,9 +3921,10 @@
     var u = auth.currentUser;
     var chip = document.getElementById("user-chip");
     var logout = document.getElementById("top-logout");
+    var signinBtn = document.getElementById("top-signin");
     if (u) {
       chip.className = "";
-      logout.className = "mini secondary";
+      logout.className = "mini secondary"; if (signinBtn) { signinBtn.className = "mini secondary hidden"; }
       document.getElementById("chip-name").textContent = flairName(displayName(), { flair: currentFlair }) + " · " + myXp + " xp" + ((myBoostUntil && Date.now() < myBoostUntil) ? " · 2x" : "");
       if (isFounderName(displayName(), myUid())) { document.getElementById("chip-name").appendChild(founderCheckEl()); }
       if (isVerifiedName(displayName(), myUid())) { document.getElementById("chip-name").appendChild(verifiedStarEl()); }
@@ -3932,7 +3950,7 @@
       }
     } else {
       chip.className = "hidden";
-      logout.className = "mini secondary hidden";
+      logout.className = "mini secondary hidden"; if (signinBtn) { signinBtn.className = "mini secondary"; }
     }
     var tbb = document.getElementById("top-board-btn");
     if (tbb) { tbb.className = u ? "mini secondary" : "mini secondary hidden"; }
@@ -4064,6 +4082,7 @@
   function closeSignin() {
     document.getElementById("signin-popup").className = "hidden";
   }
+  document.getElementById("top-signin").onclick = openSignin;
   document.getElementById("signin-close-btn").onclick = closeSignin;
 
   /* ---------- auth ---------- */
@@ -4098,7 +4117,7 @@
         if (!v.joinedAt) { uref.update({ joinedAt: v.at || Date.now() }); }
         // fix "Reader" glitch: sync real name from auth if stored name is bad
         var authName = "";
-        try { authName = (auth.currentUser.displayName || "").trim(); } catch (e) {}
+        try { authName = displayName().trim(); } catch (e) {}
         if (authName && authName !== "Reader" && (!v.name || v.name === "Reader") && v.name !== authName) {
           var _upd2 = {}; _upd2["users/" + u.uid + "/name"] = authName; _upd2["usernames/" + authName] = u.uid; db.ref().update(_upd2);
           if (presenceRef) { try { presenceRef.update({ name: authName }); } catch (e) {} }
@@ -4527,7 +4546,7 @@
     if (hasBannedWord(username)) { showError("Pick a cleaner username."); return; }
     if (password.length < 6) { showError("Password must be at least 6 characters."); return; }
     authReady.then(function () { return auth.createUserWithEmailAndPassword(loginEmail(username), password); })
-      .then(function () { try { localStorage.setItem("readium_last_user", username); } catch (e) {} })
+      .then(function (cred) { try { localStorage.setItem("readium_last_user", username); } catch (e) {} return cred; })
       .then(function (cred) { return cred.user.updateProfile({ displayName: username }); })
       .then(function () { ensureUserRecord(); recordLoginHistory(); afterAuth(); })
       .catch(function (err) { showError(friendlyAuthError(err)); });
@@ -5458,12 +5477,12 @@
         var convos = [];
         s.forEach(function (ch) {
           var c = ch.val() || {};
-          if (c.dmId) { convos.push({ dmId: c.dmId, name: c.name || "someone" }); }
+          if (c.dmId && !convos.some(function (x) { return x.dmId === c.dmId; })) { convos.push({ dmId: c.dmId, name: c.name || "someone", floor: Math.max(last, c.readAt || 0, c.clearedAt || 0, c.hiddenAt || 0) }); }
         });
         if (!convos.length) { finish(); return; }
         var left = convos.length;
         convos.forEach(function (d) {
-          db.ref("dms/" + d.dmId + "/messages").orderByChild("ts").startAt(last + 1).limitToLast(5).once("value", function (ms) {
+          db.ref("dms/" + d.dmId + "/messages").orderByChild("ts").startAt(d.floor + 1).limitToLast(20).once("value", function (ms) {
             var count = 0, from = d.name, mat = last;
             ms.forEach(function (mch) {
               var m = mch.val() || {};
@@ -7028,7 +7047,7 @@
             b.style.textAlign = "left";
             b.textContent = (rec.name || "?") + " \u2014 " + xpAmt + " xp";
             b.onclick = function () {
-              document.getElementById("dash-xp-user").value = rec.name || "";
+              document.getElementById("dash-xp-user").value = rec.name || ""; openProfileByUid(u, rec.name);
               if (b.textContent.indexOf("selected") === -1) { b.textContent += " \u2014 selected"; }
               flashNotice("selected " + (rec.name || "?") + " (filled in on give xp)");
             };
@@ -7813,7 +7832,7 @@
       var mp = document.getElementById("my-pfp");
       mp.innerHTML = "";
       mp.appendChild(pfpImg(currentPfp, 4));
-      document.getElementById("my-name").textContent = rec.name || displayName();
+      var __mn = document.getElementById("my-name"); __mn.textContent = rec.name || displayName(); appendNameBadges(__mn, u.uid, rec.name);
       document.getElementById("my-joined").textContent = fmtDate(rec.joinedAt);
       document.getElementById("bio-input").value = rec.bio || "";
       document.getElementById("birthday-input").value = rec.birthday || "";
@@ -13550,7 +13569,7 @@ function claimQuest(q) {
       return cur;
     }, function (err, committed, snap) {
       if (snap && snap.val()) { dailyQuestsState = snap.val(); }
-      if (err || !committed) { renderDailyBox(); return; }
+      if (err || !committed) { flashNotice(err ? "couldn't claim - try again." : "quest not finished yet (or already claimed)."); dailyClaimUid = null; dailyQuestsUid = null; dailyLoad(); return; }
       changeXp(me, q.xp, "daily quest: " + q.label);
       flashNotice("quest done: +" + q.xp + " xp!");
       renderDailyBox();
@@ -14764,6 +14783,7 @@ function openBoardPopup(title) {
   document.getElementById("board-popup-list").innerHTML = "";
   document.getElementById("board-popup").className = "";
   document.getElementById("board-popup").classList.remove("board-full");
+  document.getElementById("board-popup-close-bottom").style.display = "";
 }
 function closeBoardPopup() {
   boardPopupKind = "";
@@ -15187,7 +15207,7 @@ function petDeductXp(amount, cb) {
   xpLedgerWrite(me, -amount, "buy", "pet", null, function (ok) {
     if (!ok) { if (cb) { cb(false); } return; }
     xpBuckets(me, -amount);
-    logXp(me, -amount, "played fetch with your pet");
+    logXp(me, -amount, "played fetch");
     if (cb) { cb(true); }
   });
 }
@@ -15350,7 +15370,7 @@ function petPickFetch(spot) {
     myPetStats = petCurrentStats(snap.val() || {});
     var msg;
     if (won) {
-      changeXp(me, 5, "played fetch with your pet");
+      changeXp(me, 5, "played fetch");
       msg = "you found it! your " + (petNames[pet] || pet) + " is so happy! (+5 xp back)";
     } else {
       msg = "not there! your " + (petNames[pet] || pet) + " brings the ball back anyway.";
@@ -20413,7 +20433,7 @@ function alcRenderRecipes() {
   var pvpRef = null;
   var pvpChalRef = null;
   var pvpRewarded = {};
-  var pvpChalSeen = {};
+  var pvpChalSeen = {}; try { pvpChalSeen = JSON.parse(localStorage.getItem("readium_pvp_seen") || "{}") || {}; } catch (e) {} function pvpSeenSave() { try { localStorage.setItem("readium_pvp_seen", JSON.stringify(pvpChalSeen)); } catch (e) {} }
   var pvpChalFirst = true;
   function pvpSnapTeam(team) {
     return (team || []).map(function (c) {
@@ -20579,7 +20599,7 @@ function alcRenderRecipes() {
             }
             // incoming challenge for me
             if (c.to === uid && c.status === "pending" && !pvpChalSeen[key]) {
-              pvpChalSeen[key] = 1;
+              pvpChalSeen[key] = 1; pvpSeenSave();
               if (pvpChalFirst) {
                 // first snapshot after sign-in: a challenge that arrived
                 // while you were away must still reach you — the old code
@@ -20592,7 +20612,7 @@ function alcRenderRecipes() {
             }
             // my challenge got accepted -> battle started
             if (c.from === uid && c.status === "accepted" && c.battleId && !pvpChalSeen[key + ":a"]) {
-              pvpChalSeen[key + ":a"] = 1;
+              pvpChalSeen[key + ":a"] = 1; pvpSeenSave();
               if (pvpChalFirst) {
                 if (!firstAccepted) { firstAccepted = { key: key, c: c }; }
               } else {
@@ -20602,7 +20622,7 @@ function alcRenderRecipes() {
             }
             // my challenge got declined
             if (c.from === uid && (c.status === "declined" || c.status === "expired" || c.status === "cancelled") && !pvpChalSeen[key + ":d"]) {
-              pvpChalSeen[key + ":d"] = 1;
+              pvpChalSeen[key + ":d"] = 1; pvpSeenSave();
               if (!pvpChalFirst) {
                 notify("challenge " + c.status, (c.toName || "someone") + " didn't accept.", null);
               }
@@ -22375,7 +22395,7 @@ function alcRenderRecipes() {
     renderReviewCard();
   }
   function reviewCardHtml(uid, rec) {
-    var name = (rec && rec.name) || "user";
+    var name = (rec && rec.name && rec.name !== "Reader") ? rec.name : "no name yet (" + String(uid).slice(0, 6) + "...)";
     var bio = (rec && rec.bio) || "no bio yet";
     var joined = (rec && (rec.joinedAt || rec.at)) || 0;
     var banned = !!reviewData.bans[uid];
@@ -25169,13 +25189,13 @@ function alcRenderRecipes() {
     moved.node.style.display = moved.display;
     moved = null;
   }
-  function openCondense(title, node) {
+  function openCondense(title, node, short) {
     if (!node || !node.parentNode) { return; }
     restoreMoved();
     var ph = document.createComment("condense");
     node.parentNode.insertBefore(ph, node);
     var disp = node.style.display;
-    openBoardPopup(title);
+    openBoardPopup(title); document.getElementById("board-popup-close-bottom").style.display = short ? "none" : "";
     document.getElementById("board-popup-list").appendChild(node);
     if (disp === "none") { node.style.display = "block"; }
     moved = { node: node, ph: ph, display: disp };
@@ -25186,14 +25206,14 @@ function alcRenderRecipes() {
   if (closeBtnB) {
     closeBtnB.onclick = function () { restoreMoved(); closeBoardPopup(); };
   }
-  function wire(id, title, wrapId) {
+  function wire(id, title, wrapId, short) {
     var b = document.getElementById(id);
-    if (b) { b.onclick = function () { openCondense(title, document.getElementById(wrapId)); }; }
+    if (b) { b.onclick = function () { openCondense(title, document.getElementById(wrapId), short); }; }
   }
   wire("fish-board-btn", "leaderboard \u2014 top anglers", "fish-board-wrap");
   wire("snake-board-btn", "snake leaderboard", "snake-board-wrap");
   wire("gamble-board-btn", "biggest winners + losers", "gamble-boards-wrap");
-  wire("kindle-sites-btn", "kindle sites", "kindle-sites-wrap");
+  wire("kindle-sites-btn", "kindle sites", "kindle-sites-wrap", true);
   wire("profile-decor-btn", "decorations (free!)", "profile-decor-wrap");
   wire("following-btn", "following", "following-wrap");
   wire("followers-btn", "followers", "followers-wrap");
