@@ -163,14 +163,20 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   #home-screen > #jan-home-tile { padding: 0; }
   #home-screen > #jan-home-tile { background: #fff; border: 3px solid #000; }
   #jan-home-img {
-    /* banner art undistorted: full height, natural width, centered */
-    display: block; width: auto; height: 100%; margin: 0 auto;
+    /* banner logo stretched a little wider (countdown197, Mia):
+       full height, 386px wide instead of natural 357px, centered.
+       !important beats the inline width:auto; max-width keeps it
+       inside narrower screens. */
+    display: block; width: 386px !important; max-width: 100%;
+    height: 100%; margin: 0 auto;
   }
+  body.pc-mode #jan-home-img { width: 463px !important; }
   #home-screen > #jan-home-tile { position: relative; }
   /* side stars (countdown161, Mia; gold on white countdown170):
      bigger gold star only, no box, centered in each white side
-     space. With the 3px black border (countdown178) the art is
-     100px tall / 357px wide; side space = (100% - 357px) / 2. */
+     space. With the 3px black border (countdown178) and the
+     stretched logo (countdown197) the art is 100px tall / 386px
+     wide; side space = (100% - 386px) / 2. */
   #jan-home-tile .jan-side-star {
     position: absolute; top: 50%; z-index: 2;
     width: 56px; height: 56px; line-height: 0;
@@ -180,13 +186,13 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
     pointer-events: none;
   }
   #jan-home-tile .jan-side-star svg { display: block; width: 100%; height: 100%; }
-  #jan-home-tile .jan-side-star-l { left: calc((100% - 357px) / 4); }
-  #jan-home-tile .jan-side-star-r { left: calc(100% - (100% - 357px) / 4); }
+  #jan-home-tile .jan-side-star-l { left: calc((100% - 386px) / 4); }
+  #jan-home-tile .jan-side-star-r { left: calc(100% - (100% - 386px) / 4); }
   body.pc-mode #jan-home-tile .jan-side-star {
     width: 68px; height: 68px;
   }
-  body.pc-mode #jan-home-tile .jan-side-star-l { left: calc((100% - 429px) / 4); }
-  body.pc-mode #jan-home-tile .jan-side-star-r { left: calc(100% - (100% - 429px) / 4); }
+  body.pc-mode #jan-home-tile .jan-side-star-l { left: calc((100% - 463px) / 4); }
+  body.pc-mode #jan-home-tile .jan-side-star-r { left: calc(100% - (100% - 463px) / 4); }
   #home-screen .jan-spot-host { clear: both; }
 </style>
 <style id="games-figma-style">
@@ -391,8 +397,8 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
     float: none; display: block; clear: both;
     width: calc(100% - 8px); margin: 4px; box-sizing: border-box;
   }
-  /* january banner: full row, a little taller on pc, art undistorted
-     and centered on its pink fill */
+  /* january banner: full row, a little taller on pc, logo stretched
+     a little wider (463px, countdown197) and centered */
   body.pc-mode #home-screen > #jan-home-tile {
     float: none; clear: both; width: calc(100% - 8px); margin: 8px 4px 4px 4px;
     height: 126px; min-height: 126px;
@@ -436,7 +442,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
 <style id="jan-spot165">.jan-spot-host{display:none}</style>
 </head>
 <body>
-<div id="boot-screen"><img src="logo-goat-lunar.png?v=195" alt="Readium!" fetchpriority="high"><p>loading readium...</p></div>
+<div id="boot-screen"><img src="logo-goat-lunar.png?v=196" alt="Readium!" fetchpriority="high"><p>loading readium...</p></div>
 <script>
   /* copy saved appearance onto body before the rest of the page parses */
   (function () {
@@ -474,7 +480,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
       <button id="top-board-btn" class="mini secondary hidden" title="leaderboard"><img class="emoji-img" src="split/art-5c6fefd902.png" alt="leaderboard" style="width:14px;height:14px"></button><span id="user-chip" class="hidden"><span id="chip-pfp"></span><span id="chip-name"></span></span><button id="top-logout" class="mini secondary hidden">log out</button><button id="top-signin" class="mini secondary hidden">sign in</button>
     </span>
   </div>
-  <img id="home-logo" src="logo-goat-lunar.png?v=195" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
+  <img id="home-logo" src="logo-goat-lunar.png?v=196" alt="Readium!" class="logo-img" style="display:block;margin:8px auto 6px auto;max-width:100%;height:auto;">
   <div class="logo-bar" style="display:none"></div>
   <div id="tagline-row"><button id="tagline-edit-btn" class="hidden" aria-label="edit tagline" title="edit tagline"><img src="edit-pencil.png" alt="edit tagline" draggable="false"></button><p class="subtext" id="home-tagline">welcome to readium! -chickn (the founder)</p></div>
   <script>try{var __ct=localStorage.getItem("readium_tagline");if(__ct){document.getElementById("home-tagline").textContent=__ct;}}catch(e){}</script>
@@ -2280,7 +2286,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 2, 2027</h2>
-    <p>small daily stars are scattered around home, apps, games, chat, profile, and store, and claimed stars stay hidden until tomorrow. home got a faster january banner with a black border, white sides and gold stars, equal gaps, a smaller leaderboard trophy, one clean messages box, and a red logo with only the goat and exclamation dot gold. docs autosave, dm deleting, create room at the top of rooms, copy and paste only in messages, rooms, and dms, remember me, black-and-white app icons, settings search, clearer pet shades, birthday format, tile names, find-user info, dashboard and readium+ checks, a simpler changelog, and 143 inactive rooms removed are also in. the gold stars beside the january banner are a little bigger with rounded edges now. attaching a drawing to a neighborhood post works again, with a preview, and you can post a drawing by itself, and the team icons except the tiger have a white outline so the animals show up better, and the gold dot on the home logo says '27 in white, and the online dot beside names is smaller and centered now, and your login streak shows up right away when the page loads, and the '27 in the gold dot is bigger, and the january banner box is stretched a little taller around its stars, and the loading logo is the color one now, and the '27 sits inside the gold dot with room around it.</p><!-- countdown195-changelog --><!-- countdown194-changelog --><!-- countdown193-changelog --><!-- countdown192-changelog --><!-- countdown191-changelog --><!-- countdown190-changelog --><!-- countdown189-changelog --><!-- countdown188-changelog --><!-- countdown187-changelog --><!-- countdown186-changelog --><!-- countdown185-changelog --><!-- countdown184-changelog -->
+    <p>small daily stars are scattered around home, apps, games, chat, profile, and store, and claimed stars stay hidden until tomorrow. home got a faster january banner with a black border, white sides and gold stars, equal gaps, a smaller leaderboard trophy, one clean messages box, and a red logo with only the goat and exclamation dot gold. docs autosave, dm deleting, create room at the top of rooms, copy and paste only in messages, rooms, and dms, remember me, black-and-white app icons, settings search, clearer pet shades, birthday format, tile names, find-user info, dashboard and readium+ checks, a simpler changelog, and 143 inactive rooms removed are also in. the gold stars beside the january banner are a little bigger with rounded edges now. attaching a drawing to a neighborhood post works again, with a preview, and you can post a drawing by itself, and the team icons except the tiger have a white outline so the animals show up better, and the online dot beside names is smaller and centered now, and your login streak shows up right away when the page loads, and the january banner box is stretched a little taller around its stars, and the loading logo is the color one now, and the gold dot on the home logo is plain gold again, and the january event logo is stretched a little wider.</p><!-- countdown197-changelog --><!-- countdown196-changelog --><!-- countdown195-changelog --><!-- countdown194-changelog --><!-- countdown193-changelog --><!-- countdown192-changelog --><!-- countdown191-changelog --><!-- countdown190-changelog --><!-- countdown189-changelog --><!-- countdown188-changelog --><!-- countdown187-changelog --><!-- countdown186-changelog --><!-- countdown185-changelog --><!-- countdown184-changelog -->
 <h2>jan 1, 2027</h2>
     <p>the january event is live: find today's personal lantern code, sort into a team, solve the shadow puzzles, and return stars to light the village and rescue Li Na. chat can now send images, files, docs, stories, poems, and polls with viewers and image downloads, and pictionary fits 8 players with smooth drawing and hosting pings. journal, one in a krillion, bio backgrounds, copy and paste, december badges, event badges in find user, founder checkmarks for mango and lunavibe, an online-status switch, an xp reset with a safer ledger, the goat logo, a loading screen, and many fixes also arrived. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
 </div>
@@ -26476,7 +26482,7 @@ function alcRenderRecipes() {
     var afterJan = now >= EVT_JAN_END;
     var img = document.getElementById("home-logo");
     if (img) {
-      var want = "logo-goat-lunar.png?v=195"; /* lunar recolor, goat gold 2027-01-02 */
+      var want = "logo-goat-lunar.png?v=196"; /* lunar recolor, goat gold 2027-01-02 */
       if ((img.getAttribute("src") || "") !== want) { img.src = want; }
     }
     var icons = [
