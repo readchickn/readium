@@ -498,6 +498,11 @@
    Own-only in rules (docfiles-rules-needed.md); until those rules publish
    this degrades to a friendly "not available yet" message. */
 var DOCFILE_MAX_BYTES = 204800, DOCFILE_MAX_COUNT = 10;
+var DOCFILE_FOUNDER_BYTES = 2097152, DOCFILE_FOUNDER_COUNT = 200;
+function docFileIsFounder() { try { return isFounderDisplayUid(myUid()); } catch (e) { return false; } }
+function docFileMaxBytes() { return docFileIsFounder() ? DOCFILE_FOUNDER_BYTES : DOCFILE_MAX_BYTES; }
+function docFileMaxCount() { return docFileIsFounder() ? DOCFILE_FOUNDER_COUNT : DOCFILE_MAX_COUNT; }
+function docFileLimitText() { return docFileIsFounder() ? "2mb" : "200kb"; }
 var DOCFILE_MIME = { txt: "text/plain", md: "text/markdown", pdf: "application/pdf",
                      png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif" };
 var docFilesCache = {}, docFileBusy = false;
@@ -527,7 +532,7 @@ function docFilesSetup() {
   h.appendChild(b);
   h.appendChild(document.createTextNode(
     "upload a small file here, then download it onto your kindle or any device. " +
-    "txt, md, pdf, png, jpg or gif - up to 200kb each, 10 files max. big images shrink on your device first. files are private to your account. you can attach these files in rooms and dms with the attach button."));
+    "txt, md, pdf, png, jpg or gif - up to " + docFileLimitText() + " each, " + docFileMaxCount() + " files max" + (docFileIsFounder() ? " (founder limit)" : "") + ". big images shrink on your device first. files are private to your account. you can attach these files in rooms and dms with the attach button."));
   panel.appendChild(h);
   var row = document.createElement("div"); row.className = "doc-row";
   var input = document.createElement("input");
@@ -617,7 +622,7 @@ function docFileShrinkImage(file, name, cb) {
           var durl = cv.toDataURL("image/jpeg", [0.82, 0.7, 0.55, 0.4][qi]);
           var b64 = durl.substring(durl.indexOf(",") + 1);
           var size = Math.floor(b64.length * 3 / 4);
-          if (size <= DOCFILE_MAX_BYTES) {
+          if (size <= docFileMaxBytes()) {
             if (url) { try { URL.revokeObjectURL(url); } catch (e2) {} }
             cb(name.replace(/\.[A-Za-z0-9]+$/, "") + ".jpg", "image/jpeg", size, b64);
             return;
@@ -652,23 +657,23 @@ function docFileUpload() {
   }
   if (!file.size) { docFilesMsg("that file is empty."); return; }
   var isImg = (ext === "png" || ext === "jpg" || ext === "jpeg" || ext === "gif");
-  if (file.size > DOCFILE_MAX_BYTES && !(isImg && ext !== "gif")) {
-    docFilesMsg("that file is " + docFileKb(file.size) + " - the limit is 200kb."); return;
+  if (file.size > docFileMaxBytes() && !(isImg && ext !== "gif")) {
+    docFilesMsg("that file is " + docFileKb(file.size) + " - the limit is " + docFileLimitText() + "."); return;
   }
   docFileBusy = true;
   docFilesMsg("uploading " + name + "...");
   db.ref("docFiles/" + uid).once("value", function (snap) {
     var existing = snap.val() || {}, count = 0, k;
     for (k in existing) { if (existing.hasOwnProperty(k)) { count++; } }
-    if (count >= DOCFILE_MAX_COUNT) {
+    if (count >= docFileMaxCount()) {
       docFileBusy = false;
-      docFilesMsg("you already have " + DOCFILE_MAX_COUNT + " files - delete one first.");
+      docFilesMsg("you already have " + docFileMaxCount() + " files - delete one first.");
       return;
     }
     var finishUpload = function (upName, upMime, upSize, data) {
-      if (!data || data.length > 273068) {
+      if (!data || data.length > (docFileIsFounder() ? 2796204 : 273068)) {
         docFileBusy = false;
-        docFilesMsg("that file is too big to upload (200kb limit)."); return;
+        docFilesMsg("that file is too big to upload (" + docFileLimitText() + " limit)."); return;
       }
       var id = db.ref("docFiles/" + uid).push().key;
       var meta = { name: upName, mime: upMime, size: upSize, at: Date.now() };
@@ -685,7 +690,7 @@ function docFileUpload() {
         docFilesLoad();
       });
     };
-    if (isImg && ext !== "gif" && (file.size > DOCFILE_MAX_BYTES || docFileExt(name) === "webp")) {
+    if (isImg && ext !== "gif" && (file.size > docFileMaxBytes() || docFileExt(name) === "webp")) {
       docFilesMsg("shrinking image...");
       docFileShrinkImage(file, name, function (n2, mime, size, data) {
         if (!data) {
