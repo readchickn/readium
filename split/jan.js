@@ -57,7 +57,6 @@
       else { host.appendChild(p); }
     }
     if (typeof janSpotFill === "function") { janSpotFill(); }
-    if (typeof janHomeSortCheck === "function") { janHomeSortCheck(); }
   }
   /* ---------- JANUARY EVENT: The Stolen Stars ---------- */
     var JAN_TEAMS = [
@@ -164,7 +163,7 @@
       ],
       [
         "riddle",
-        "Eat me long and uncut for a long life, twirled up in a warm bowl. What am I?"
+        "I am one long strand. Eat me uncut for a long life, twirled up in a warm bowl. What am I?"
       ],
       [
         "caesar cipher",
@@ -270,7 +269,7 @@
       ],
       [
         "anagram",
-        "Unscramble these letters: OTN"
+        "Unscramble these letters: OTN (hint: it weighs a lot)"
       ],
       [
         "reverse word",
@@ -444,7 +443,7 @@
       ],
       [
         "anagram",
-        "Unscramble these letters: NTWVENNETSYRDEDEUH"
+        "Unscramble these letters: NTWVENNETSYRDEDEUH (hint: the hundreds come first)"
       ],
       [
         "reverse word",
@@ -738,7 +737,6 @@
       janSortButton(r[2].val(), unlocked);
       janRenderRescue(janRescueBox(), (r[5].val() && r[5].val().total) || 0,
                       r[6].val() || {}, r[2].val(), r[7] ? r[7].val() : null);
-      janHomeRescueLine((r[5].val() && r[5].val().total) || 0, r[6].val() || {}, r[2].val());
       if (!unlocked) {
         var __lk = document.getElementById("jan-locked");
         if (__lk) {
@@ -935,61 +933,6 @@
       sb.textContent = "\u2605 sort me into a team \u2605";
       sb.onclick = janSortNow;
     }
-    var hb = document.getElementById("home-sort-btn");
-    if (hb) {
-      hb.className = team ? "hidden" : "";
-      hb.disabled = false;
-      hb.textContent = "\u2605 sort me into a team \u2605";
-      hb.onclick = janSortNowHome;
-    }
-  }
-  function janSortNowHome() {
-    var clickedAt = Date.now();
-    enterJan();
-    var scr = document.getElementById("jan-screen");
-    if (scr && scr.className.indexOf("jan-story-on") !== -1) { janStoryEnd(); }
-    var tries = 0;
-    var iv = setInterval(function () {
-      tries++;
-      if (window.__janTeam) { clearInterval(iv); janTab("join"); return; }
-      var ready = window.__janRefreshedAt && window.__janRefreshedAt >= clickedAt;
-      if (ready || tries > 20) { clearInterval(iv); janSortNow(); }
-    }, 300);
-  }
-  function janHomeRescueLine(village, teamStars, team) {
-    var el = document.getElementById("home-rescue-line");
-    if (!el) { return; }
-    var left = Math.max(0, JAN_RESCUE_GOAL - village);
-    var txt = "rescue li na: village " + village + " of " + JAN_RESCUE_GOAL + " stars";
-    if (team) {
-      var total = (teamStars[team] && teamStars[team].total) || 0;
-      var nm = team;
-      JAN_TEAMS.forEach(function (t) { if (t.id === team) { nm = t.name; } });
-      txt += " \u00B7 " + nm + " " + total + " of " + JAN_TEAM_GOAL;
-    }
-    txt += left > 0 ? " \u00B7 " + left + " to go" : " \u00B7 li na is rescued!";
-    el.textContent = txt;
-    el.className = "";
-  }
-  function janHomeSortCheck() {
-    var uid = (typeof myUid === "function") ? myUid() : null;
-    var hb = document.getElementById("home-sort-btn");
-    if (!hb) { return; }
-    if (!uid) {
-      hb.className = "hidden";
-      var rl = document.getElementById("home-rescue-line");
-      if (rl) { rl.className = "hidden"; }
-      return;
-    }
-    Promise.all([
-      db.ref("janTeams/" + uid).once("value"),
-      db.ref("janVillage").once("value"),
-      db.ref("janTeamStars").once("value")
-    ]).then(function (r) {
-      window.__janTeam = r[0].val();
-      janSortButton(r[0].val(), window.__janUnlocked);
-      janHomeRescueLine((r[1].val() && r[1].val().total) || 0, r[2].val() || {}, r[0].val());
-    }).catch(function () {});
   }
   function janJoinTeam() {
     if (janJoining) { return; }
@@ -1584,7 +1527,17 @@
   };
   document.getElementById("jan-answer-btn").onclick = function () {
     var hv = janTier === "easy" ? 1 : (janTier === "medium" ? 3 : 5);
-    janClaim(janNorm(document.getElementById("jan-answer-input").value), 0, null, hv);
+    var ans = janNorm(document.getElementById("jan-answer-input").value)
+      .replace(/-/g, "");
+    var stripped = ans.replace(/^(the|an|a)(?=[a-z])/, "");
+    if (stripped === ans) { janClaim(ans, 0, null, hv); }
+    else {
+      /* try as typed first (some answers start with those letters),
+         then without the article */
+      janClaim(ans, 0, function (msg, ok) {
+        if (!ok) { janClaim(stripped, 0, null, hv); }
+      }, hv);
+    }
   };
   Array.prototype.forEach.call(document.querySelectorAll(".jan-tier"), function (b) {
     b.onclick = function () {
