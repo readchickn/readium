@@ -1293,14 +1293,14 @@
   </div>
   <div id="dash-sec-musechat" class="dash-sec hidden">
   <h2>talk to muse</h2>
-  <p style="font-size:15px">Message Muse here — it works from your Kindle with your computer off, and replies show up live. Only you and mango can see this.</p>
+  <p style="font-size:15px">Message Muse here — it works from your Kindle with your computer off, and replies show up live. Only founders can see this.</p>
   <div id="musechat-msgs" style="max-height:320px;overflow-y:auto;border:2px solid #111111;padding:8px;margin-bottom:8px"></div>
   <div id="musechat-typing" class="muse-typing"><i></i><i></i><i></i></div>
   <div style="display:flex;gap:6px"><input id="musechat-input" type="text" maxlength="1000" placeholder="message muse..." autocomplete="off" style="flex:1;min-width:0;background:#ffffff;color:#111111;"><button id="musechat-send" class="secondary">send</button></div>
   </div>
   <div id="dash-sec-musetasks" class="dash-sec hidden">
   <h2>muse tasks</h2>
-  <p style="font-size:15px">Scheduled jobs and what Muse is working on. Updates live as things change. Only you and mango can see this.</p>
+  <p style="font-size:15px">Scheduled jobs and what Muse is working on. Updates live as things change. Only founders can see this.</p>
   <h3>scheduled jobs</h3>
   <div id="musetasks-jobs"></div>
   <h3>what muse is working on</h3>
@@ -2181,7 +2181,7 @@
     <p><b>XP reset + safer XP</b> - Everyone's XP starts fresh at 0, and XP changes are recorded in a ledger so balances, store buys, and tips can't be faked. Store items you own stay yours. XP logs are no longer in bios - your own log moved to settings.</p>
     <p><b>Founders + online status</b> - lunavibe is now a founder with the founder checkmark, and mango gets the founder checkmark too. Settings also has a "show me as online" switch if you don't want other people to see you online - founders can always see the full list, and you'll still get game invites.</p>
     <p><b>bio backgrounds</b> - upload a picture in settings to be the background of your bio.</p>
-    <p><b>copy + paste</b> - every text box has a small c button to copy, every typing area has a small p button to paste, and every chat message has a copy button. Copying inside Readium always works, even when the Kindle browser blocks the outside clipboard.</p><!-- copy-paste150-changelog --><p><b>december badges</b> - team snowman got the winner badge, and themagnifi got top elf.</p><!-- dec-badges148-changelog --><p><b>event badges in find user</b> - in the dashboard find user, tap a username to see their bio, and use event badges to give or remove top player and top team event badges.</p><!-- badge-picker149-changelog -->
+    <p><b>copy + paste</b> - every text box has a small c button to copy, every typing area has a small p button to paste, and every chat message has a copy button. Copying inside Readium always works, even when the Kindle browser blocks the outside clipboard. The sign-in screen stays clean, with no c or p buttons.</p><!-- copy-paste150-changelog --><!-- countdown152-changelog --><p><b>dashboard + copy fix</b> - lunavibe can use every founder dashboard app, and the copy button works on every chat message, including other people's. Tap p in the chat box to paste it.</p><!-- countdown151-changelog --><p><b>december badges</b> - team snowman got the winner badge, and themagnifi got top elf.</p><!-- dec-badges148-changelog --><p><b>event badges in find user</b> - in the dashboard find user, tap a username to see their bio, and use event badges to give or remove top player and top team event badges.</p><!-- badge-picker149-changelog -->
     <p><b>Home + fixes</b> - Home has the new goat logo and a loading screen, founders tap the pencil by the tagline to edit it, and PC mode and Kindle layout got tidied. Plus a round of suggestion fixes: names and profiles, sign-in button, dark mode, emoji pictures, critter XP labels, and a dashboard cleanup.</p>
 </div>
 <div id="log-countdown-entry" class="hidden">
@@ -3794,7 +3794,7 @@
   /* show-me-as-online (countdown141): default on. Off writes hidden:true
      into your presence entry; the online list + profile "online now"
      filter hidden entries for everyone except founders (founder-level
-     set: chickn + chicknofficial + mango, via isFounderUid) and
+     set: chickn + chicknofficial + mango + lunavibe, via isFounderUid) and
      yourself. Client filter only - the presence node is readable by
      any signed-in user, so this hides you in the app, not in the raw
      database. Hidden users still receive host-game pings. */
@@ -4437,16 +4437,16 @@
       }
     } catch (e) {}
   }
-  // chickn's actual account. founder = these three exact UIDs (chickn + chicknofficial + mango) and nothing else.
+  // chickn's actual account. founder = these four exact UIDs (chickn + chicknofficial + mango + lunavibe) and nothing else.
   // (name/email substring checks were abused by impersonator accounts - never use them.)
   var FOUNDER_UID = "393cJa8SHXbuHTX4CTBf2yS4ePi1";
   var FOUNDER_UID2 = "m9vGjZaNSVe1ofNotoUhuEx32BY2"; // chicknofficial - second founder (added 2026-10-27)
   var FOUNDER_UID3 = "IJLskVO9xxZKBOtiF2cTzYtPiiP2"; // mango - third founder (added 2026-11-29, Mia's yes in museChat)
   var FOUNDER_UID4 = "Q1QtNqaHWqMYmP57sKoEUQETtGD3"; // lunavibe - founder powers, mod badge kept (added 2027-01-01, Mia's yes)
   function isFounderUid(uid) { return !!uid && (uid === FOUNDER_UID || uid === FOUNDER_UID2 || uid === FOUNDER_UID3 || uid === FOUNDER_UID4); }
-  /* FOUNDER DISPLAY: only chickn + chicknofficial get the blue founder
-     checkmark. Mango (FOUNDER_UID3) and lunavibe (FOUNDER_UID4) have
-     founder POWERS but keep the moderator badge instead. */
+  /* FOUNDER DISPLAY: all four founders get the blue founder checkmark
+     (mango + lunavibe included, Mia 2027-01-01); mod badge suppressed.
+     Founder-max file caps stay chickn + chicknofficial only. */
   function isFounderDisplayUid(uid) { return isFounderUid(uid); }
   function isFounderMaxUid(uid) { return !!uid && (uid === FOUNDER_UID || uid === FOUNDER_UID2); }
 
@@ -6844,7 +6844,7 @@
     // tile layout: founder-only tiles hidden for mods/helpers
     var ft = document.getElementsByClassName("dash-tile-founder");
     for (var fi = 0; fi < ft.length; fi++) { ft[fi].style.display = isFounder ? "" : "none"; }
-    // talk-to-muse tile: chickn + mango only
+    // talk-to-muse tile: founders only (chickn + chicknofficial + mango + lunavibe)
     var mct = document.getElementsByClassName("dash-tile-musechat");
     for (var mi = 0; mi < mct.length; mi++) { mct[mi].style.display = isMuseChatAllowed(myUid()) ? "" : "none"; }
     // account review tile: mods + founders only (helpers can't ban)
@@ -6861,6 +6861,11 @@
   }
   function openDashSection(id) {
     if ((id === "dash-sec-musechat" || id === "dash-sec-musetasks") && !isMuseChatAllowed(myUid())) { return; }
+    /* countdown151: founder dashboard apps - all 4 founders (incl lunavibe) */
+    if ((id === "dash-sec-xp" || id === "dash-sec-claims" || id === "dash-sec-mods" ||
+         id === "dash-sec-helpers" || id === "dash-sec-mhapps" || id === "dash-sec-modblogs") &&
+        !isFounderUid(myUid())) { return; }
+    if (id === "dash-sec-review" && !isMod && !isFounder) { return; }
     var secs = document.getElementsByClassName("dash-sec");
     for (var i = 0; i < secs.length; i++) { secs[i].className = "dash-sec hidden"; }
     var sec = document.getElementById(id);
@@ -6869,7 +6874,7 @@
     document.getElementById("dash-back-btn").className = "secondary";
     try { window.scrollTo(0, 0); } catch (e) {}
   }
-  /* ---------- talk to muse (mod dashboard, chickn + mango only) ---------- */
+  /* ---------- talk to muse (mod dashboard, founders only) ---------- */
   var MUSECHAT_MANGO_UID = "IJLskVO9xxZKBOtiF2cTzYtPiiP2"; // mango
   var MUSECHAT_MUSE_UID = "HOUOQSDBzPYgoElZJCudLebA6ZI2"; // muse (Muse's own account, so it can reply here)
   function isMuseChatAllowed(uid) { return isFounderUid(uid); } /* all founders: chickn + chicknofficial + mango + lunavibe */
@@ -6995,7 +7000,7 @@
     });
   }
   // "muse tasks" tab: scheduled jobs + what Muse is working on, for
-  // chickn + mango only (same gate as talk-to-muse). Live .on("value")
+  // founders only (same gate as talk-to-muse). Live .on("value")
   // listeners (2026-11-30) so it updates on its own; re-opening the
   // tab detaches the old listeners first. museCmds is founder-only
   // (mango is a founder now); the note below is a failure fallback.
@@ -7018,7 +7023,7 @@
     // scheduled jobs (static list; last-run times filled in below)
     jobs.innerHTML = "<p><b>talk-to-muse watcher</b> — every 1 minute — watches the talk-to-muse panel and replies as muse. <span id=\"musetasks-watcher-last\">last reply: ...</span></p>"
       + "<p><b>command checker</b> — every 3 hours — checks the command queue and runs your commands. <span id=\"musetasks-cmds-last\">last command finished: ...</span></p>"
-      + "<p><b>daily suggestions review</b> — every morning ~9am — posts the top 10 open suggestions to the talk-to-muse panel for you and mango to approve.</p>";
+      + "<p><b>daily suggestions review</b> — every morning ~9am — posts the top 10 open suggestions to the talk-to-muse panel for founders to approve.</p>";
     // recent muse replies (last few)
     museTasksChatQ = db.ref("museChat").orderByChild("at").limitToLast(10);
     museTasksChatQ.on("value", function (s2) {
@@ -8171,7 +8176,7 @@
       if (!snap.exists()) { flashNotice("user not found"); return; }
       var uid = Object.keys(snap.val())[0];
       if (isFounderUid(uid)) { return; }
-      db.ref("helpers/" + uid).set({ name: name, at: Date.now(), by: FOUNDER_UID }, function () {
+      db.ref("helpers/" + uid).set({ name: name, at: Date.now(), by: myUid() }, function () {
         document.getElementById("dash-helper-input").value = "";
         loadDashHelpers();
       });
@@ -12380,7 +12385,7 @@ function lhWbInit() {
         updateReactions(s2.key, mv2.reactions);
         var rec2 = msgEls[s2.key];
         var oldMsg = rec2 ? rec2.msg : null;
-        if (rec2) { rec2.msg = mv2; }
+        if (rec2) { rec2.msg = mv2; if (rec2.wrap) { rec2.wrap.setAttribute("data-copy-text", censor(mv2.text || "")); } } /* countdown151 */
         // only rebuild the body when the text/edit state actually changed;
         // reaction-only changes shouldn't re-render (and reflow) the message
         var bodyChanged = !oldMsg || oldMsg.text !== mv2.text || !!oldMsg.edited !== !!mv2.edited;
@@ -12600,6 +12605,7 @@ function lhWbInit() {
     bodyDiv.className = "msg-body";
     bodyDiv.textContent = m.text || "";
     wrap.appendChild(bodyDiv);
+    wrap.setAttribute("data-copy-text", censor(m.text || "")); /* countdown151 */
     var cpBtn = document.createElement("button");
     cpBtn.className = "tiny secondary copy-msg-btn";
     cpBtn.textContent = "copy";
@@ -12684,6 +12690,7 @@ function lhWbInit() {
     }
     var bodyDiv = renderBody(censor(m.text || ""));
     wrap.appendChild(bodyDiv);
+    wrap.setAttribute("data-copy-text", censor(m.text || "")); /* countdown151: own + others */
     if (m.att) { var _attEl = attRenderCard(pushId, m); if (_attEl) { wrap.appendChild(_attEl); } }
     if (m.card) { var _cardEl = cardRender(pushId, m); if (_cardEl) { wrap.appendChild(_cardEl); } }
     (function () {
@@ -23675,9 +23682,9 @@ function alcRenderRecipes() {
     ap.onclick = function () {
       askConfirm("Approve " + (a.name || "?") + " as mod helper?", function () {
         var updates = {};
-        updates["helpers/" + a.uid] = { name: a.name, at: Date.now(), by: FOUNDER_UID };
+        updates["helpers/" + a.uid] = { name: a.name, at: Date.now(), by: myUid() };
         updates["mhApplications/" + item.id + "/status"] = "approved";
-        updates["mhApplications/" + item.id + "/reviewedBy"] = FOUNDER_UID;
+        updates["mhApplications/" + item.id + "/reviewedBy"] = myUid();
         updates["mhApplications/" + item.id + "/reviewedAt"] = Date.now();
         updates["mhDecisions/" + a.uid + "/" + item.id] = { approved: true, at: Date.now(), seen: false };
         db.ref().update(updates, function () { mhReviewIdx++; renderMhReviewCard(); loadDashHelpers(); });
@@ -23717,7 +23724,7 @@ function alcRenderRecipes() {
     var updates = {};
     updates["mhApplications/" + item.id + "/status"] = "rejected";
     updates["mhApplications/" + item.id + "/denyReason"] = reason;
-    updates["mhApplications/" + item.id + "/reviewedBy"] = FOUNDER_UID;
+    updates["mhApplications/" + item.id + "/reviewedBy"] = myUid();
     updates["mhApplications/" + item.id + "/reviewedAt"] = Date.now();
     updates["mhDecisions/" + a.uid + "/" + item.id] = { approved: false, reason: reason, at: Date.now(), seen: false };
     db.ref().update(updates, function () { mhReviewIdx++; renderMhReviewCard(); });
@@ -26897,8 +26904,18 @@ function isTextBox(el){
   if(tag==="input")return ["text","search","email","url","tel","number","password"].indexOf(typeOf(el))>=0;
   return !!el.isContentEditable;
 }
-function canCopy(el){return isTextBox(el)&&typeOf(el)!=="password";}
-function canPaste(el){return isTextBox(el)&&!el.readOnly;}
+/* countdown152: no C/P buttons on the login screen (sign-in/sign-up).
+   Covers username + password + forgot-password email inside #signin-popup;
+   every other field keeps its buttons, message copy is untouched. */
+function isLoginField(el){
+  if(!el)return false;
+  if(el.id==="username-input"||el.id==="password-input"||el.id==="forgot-email-input")return true;
+  var n=el;
+  while(n&&n!==document){if(n.id==="signin-popup")return true;n=n.parentNode;}
+  return false;
+}
+function canCopy(el){return isTextBox(el)&&!isLoginField(el)&&typeOf(el)!=="password";}
+function canPaste(el){return isTextBox(el)&&!isLoginField(el)&&!el.readOnly;}
 /* own toast: flashNotice is not global, so the old notice() showed nothing */
 function notice(m){
   var t=document.getElementById("cp150-toast");
@@ -26994,10 +27011,12 @@ function copyText(t,okMsg){
   fallback();
 }
 function copyField(el){
+  if(isLoginField(el))return; /* countdown152 */
   if(!canCopy(el)){notice("passwords can't be copied");return;}
   copyText(selectedText(el)||fieldText(el),"copied!");
 }
 function pasteField(el){
+  if(isLoginField(el))return; /* countdown152 */
   if(!canPaste(el)){notice("this box is read-only");return;}
   var inApp=stored(), recent=inApp&&(Date.now()-storedAt()<10*60*1000);
   function use(t,fromOs){
@@ -27054,7 +27073,7 @@ function visible(el){
 function setStyle(b,prop,val){if(b.style[prop]!==val)b.style[prop]=val;}
 function place(p){
   var el=p.el,r=visible(el);
-  var show=!!r&&document.body.contains(el);
+  var show=!!r&&document.body.contains(el)&&!isLoginField(el); /* countdown152 */
   var need=(p.c&&p.p)?60:32;
   if(show){
     try{
@@ -27071,9 +27090,9 @@ function place(p){
 }
 function scan(){
   var els=document.querySelectorAll("input,textarea,[contenteditable]");
-  for(var i=0;i<els.length;i++)if(isTextBox(els[i]))pairFor(els[i]);
+  for(var i=0;i<els.length;i++)if(isTextBox(els[i])&&!isLoginField(els[i]))pairFor(els[i]); /* countdown152 */
   for(var j=pairs.length-1;j>=0;j--){
-    if(!document.body.contains(pairs[j].el)){
+    if(!document.body.contains(pairs[j].el)||isLoginField(pairs[j].el)){ /* countdown152 */
       if(pairs[j].c&&pairs[j].c.parentNode)pairs[j].c.parentNode.removeChild(pairs[j].c);
       if(pairs[j].p&&pairs[j].p.parentNode)pairs[j].p.parentNode.removeChild(pairs[j].p);
       pairs.splice(j,1);
@@ -27099,7 +27118,19 @@ window.addEventListener("resize",queuePos,false);
 document.addEventListener("focusin",function(){queueScan();},true);
 setInterval(position,1000);
 scan();
-window.__cp150={isTextBox:isTextBox,canCopy:canCopy,canPaste:canPaste,
+/* countdown151: delegated copy - every chat/DM message, own or others',
+   even if the per-message onclick was lost in a re-render. Paste lands in
+   the chat box via its P button (in-app clipboard, no OS read needed). */
+document.addEventListener("click",function(e){
+  var t=e.target;
+  while(t&&t!==document&&!(t.className&&String(t.className).indexOf("copy-msg-btn")>=0))t=t.parentNode;
+  if(!t||t===document)return;
+  var w=t;
+  while(w&&w!==document&&!(w.getAttribute&&w.getAttribute("data-copy-text")!==null))w=w.parentNode;
+  var text=(w&&w!==document)?w.getAttribute("data-copy-text"):"";
+  if(text){e.preventDefault();e.stopPropagation();copyText(text,"message copied!");}
+},true);
+window.__cp150={isTextBox:isTextBox,canCopy:canCopy,canPaste:canPaste,isLoginField:isLoginField,
   insertText:insertText,selectedText:selectedText,store:store,stored:stored,
   copyText:copyText,copyField:copyField,pasteField:pasteField,scan:scan,notice:notice};
 })();
