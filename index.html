@@ -2149,11 +2149,12 @@
 <!-- /crossy-screen -->
 <!-- krillion-screen -->
 <div id="krillion-screen" class="hidden">
-  <h1>one in a krillion <button class="mini secondary game-help-btn" data-help="seven prompts, one answer each. the rarer your answer, the more points it earns - the obvious answer is plankton (10), a truly obscure one can be one in a krillion (100). answers are graded for fit and rarity when you finish. one daily dive a day, practice dives any time.">?</button></h1>
+  <h1>one in a krillion <button class="mini secondary game-help-btn" data-help="seven prompts, the same for everyone in the daily dive. you get 3 seconds to read each prompt, then 25 seconds to name one thing. rarer answers sink deeper: plankton 10, too clever 15, schooler 30, rare 60, deep cut 85, one in a krillion 100. every point is 10 metres, a perfect 700 reaches the trench floor at 7,000 m. one daily dive a day, a new one at midnight eastern. endless and archive dives any time.">?</button></h1>
   <p id="krillion-status" style="font-size:16px"></p>
   <div id="krillion-play" class="hidden">
     <p id="krillion-round" style="font-size:15px;margin:8px 0 2px 0"></p>
     <p id="krillion-prompt" style="font-size:24px;font-weight:bold;margin:6px 0 12px 0"></p>
+    <p id="krillion-timer" style="font-size:18px;font-weight:bold;margin:2px 0"></p>
     <input id="krillion-input" type="text" maxlength="60" autocomplete="off" placeholder="type the rarest answer you can" style="font-size:20px;padding:12px;width:100%;box-sizing:border-box">
     <div style="margin:12px 0">
       <button id="krillion-submit-btn" style="font-size:19px;padding:14px 22px">answer</button>
@@ -2165,7 +2166,8 @@
   <div id="krillion-results" class="hidden"></div>
   <div style="margin:12px 0">
     <button id="krillion-daily-btn" style="font-size:18px;padding:14px 20px">today's dive</button>
-    <button id="krillion-practice-btn" class="secondary" style="font-size:18px;padding:14px 20px">practice dive</button>
+    <button id="krillion-practice-btn" class="secondary" style="font-size:18px;padding:14px 20px">endless dive</button>
+    <span style="display:block;margin-top:10px"><input id="krillion-archive-date" type="date" style="font-size:16px;padding:10px"> <button id="krillion-archive-btn" class="secondary" style="font-size:16px;padding:12px 16px">archive dive</button></span>
   </div>
   <div id="scoreboard-krillion" style="margin-top:14px"></div>
   <button id="krillion-back-btn" class="secondary">back to games</button>
@@ -2207,7 +2209,7 @@
     <p><b>XP reset + safer XP</b> - Everyone's XP starts fresh at 0, and XP changes are recorded in a ledger so balances, store buys, and tips can't be faked. Store items you own stay yours. XP logs are no longer in bios - your own log moved to settings.</p>
     <p><b>Founders + online status</b> - lunavibe is now a founder with the founder checkmark, and mango gets the founder checkmark too. Settings also has a "show me as online" switch if you don't want other people to see you online - founders can always see the full list, and you'll still get game invites.</p>
     <p><b>bio backgrounds</b> - upload a picture in settings to be the background of your bio.</p>
-    <p><b>copy + paste</b> - every text box has a small c button to copy, every typing area has a small p button to paste, and every chat message has a copy button. Copying inside Readium always works, even when the Kindle browser blocks the outside clipboard. The sign-in screen stays clean, with no c or p buttons.</p><!-- copy-paste150-changelog --><!-- countdown152-changelog --><p><b>dashboard + copy fix</b> - lunavibe can use every founder dashboard app, and the copy button works on every chat message, including other people's. Tap p in the chat box to paste it.</p><!-- countdown151-changelog --><p><b>december badges</b> - team snowman got the winner badge, and themagnifi got top elf.</p><!-- dec-badges148-changelog --><p><b>event badges in find user</b> - in the dashboard find user, tap a username to see their bio, and use event badges to give or remove top player and top team event badges.</p><!-- badge-picker149-changelog --><p><b>one in a krillion</b> - new game in games: seven prompts, one answer each, and the rarer your answer the more points it earns. the obvious answer is plankton, the gem is one in a krillion. one daily dive a day, practice any time.</p><!-- krillion153-changelog -->
+    <p><b>copy + paste</b> - every text box has a small c button to copy, every typing area has a small p button to paste, and every chat message has a copy button. Copying inside Readium always works, even when the Kindle browser blocks the outside clipboard. The sign-in screen stays clean, with no c or p buttons.</p><!-- copy-paste150-changelog --><!-- countdown152-changelog --><p><b>dashboard + copy fix</b> - lunavibe can use every founder dashboard app, and the copy button works on every chat message, including other people's. Tap p in the chat box to paste it.</p><!-- countdown151-changelog --><p><b>december badges</b> - team snowman got the winner badge, and themagnifi got top elf.</p><!-- dec-badges148-changelog --><p><b>event badges in find user</b> - in the dashboard find user, tap a username to see their bio, and use event badges to give or remove top player and top team event badges.</p><!-- badge-picker149-changelog --><p><b>one in a krillion</b> - new game in games: seven prompts, one answer each, and the rarer your answer the more points it earns. the obvious answer is plankton, the gem is one in a krillion. one daily dive a day, endless and archive dives any time. 3 seconds to read, 25 seconds to answer, every point sinks you 10 metres.</p><!-- krillion154-changelog -->
     <p><b>Home + fixes</b> - Home has the new goat logo and a loading screen, founders tap the pencil by the tagline to edit it, and PC mode and Kindle layout got tidied. Plus a round of suggestion fixes: names and profiles, sign-in button, dark mode, emoji pictures, critter XP labels, and a dashboard cleanup.</p>
 </div>
 <div id="log-countdown-entry" class="hidden">
