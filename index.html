@@ -253,6 +253,19 @@
   #life-screen #life-log p{border-bottom:1px solid #eee;padding:7px 0;margin:0}
   #life-screen #life-name-input{width:100%;margin:8px 0}
   #life-screen #life-start-btn{display:block;width:100%;min-height:56px}
+  /* ---- journal (own styles; doc-* classes are docs-screen scoped) ---- */
+  #journal-screen .doc-hidden{display:none !important}
+  #journal-screen .doc-panel{border:2px solid #111;border-radius:10px;padding:12px;margin:10px 0;background:#fff}
+  #journal-screen .doc-btn{min-height:48px;padding:8px 14px;margin:0 6px 8px 0;border:2px solid #111;border-radius:10px;background:#111;color:#fff;font-size:16px}
+  #journal-screen .doc-btn2{background:#fff;color:#111}
+  #journal-screen .doc-input{display:block;width:100%;box-sizing:border-box;padding:12px;margin:0 0 10px;border:2px solid #111;border-radius:10px;font-size:17px;background:#fff;color:#111}
+  #journal-screen .doc-body{display:block;width:100%;box-sizing:border-box;height:46vh;min-height:260px;padding:12px;border:2px solid #111;border-radius:10px;font-size:18px;line-height:1.5;background:#fff;color:#111}
+  #journal-screen .doc-note{color:#444;font-size:15px}
+  #journal-screen #journal-today-btn{display:block;width:100%;min-height:64px;font-size:21px;margin:10px 0}
+  body.dark #journal-screen .doc-panel,body.dark #journal-screen .doc-input,body.dark #journal-screen .doc-body{background:#111;color:#eee;border-color:#eee}
+  body.dark #journal-screen .doc-btn{background:#eee;color:#111;border-color:#eee}
+  body.dark #journal-screen .doc-btn2{background:#111;color:#eee}
+  body.dark #journal-screen .doc-note{color:#bbb}
   /* ---- solitaire: fixed-size cards (flex sizing broke Kindle) ---- */
   #sol-screen #sol-msg{border:2px solid #ccc;border-radius:10px;padding:10px 14px;min-height:24px;background:#fff}
   #sol-screen #sol-new-btn,#sol-screen #sol-hint-btn,#sol-screen #sol-back-btn{min-height:54px}
@@ -1744,36 +1757,42 @@
 <!-- JOURNAL journal111 -->
 <div id="journal-screen" class="hidden">
   <h1>journal</h1>
-  <div class="doc-row"><button id="journal-back-btn" class="doc-btn doc-btn2">&larr; back</button><button id="journal-today-btn" class="doc-btn">+ write today</button></div>
+  <div class="doc-row"><button id="journal-back-btn" class="doc-btn doc-btn2">&larr; back to apps</button></div>
+  <button id="journal-today-btn" class="doc-btn">+ write today's entry</button>
+  <p class="doc-note" id="journal-today-note"></p>
   <p id="journal-msg"></p>
   <div id="journal-home-view">
     <div class="doc-panel">
-      <p class="doc-note" style="margin:0 0 4px"><b>today's prompt</b> &middot; <span id="journal-prompt-date"></span></p>
+      <p class="doc-note" style="margin:0 0 4px"><b>optional idea to write about</b> &middot; <span id="journal-prompt-date"></span></p>
       <p id="journal-prompt" style="font-size:18px;margin:6px 0"></p>
-      <div class="doc-row"><button id="journal-prompt-write" class="doc-btn">write with this prompt</button><button id="journal-prompt-shuffle" class="doc-btn doc-btn2">another prompt</button></div>
+      <div class="doc-row"><button id="journal-prompt-write" class="doc-btn">start with this idea</button><button id="journal-prompt-shuffle" class="doc-btn doc-btn2">show another idea</button></div>
     </div>
     <p class="doc-note" id="journal-stats"></p>
-    <div class="doc-row"><button id="journal-tab-library" class="doc-btn">library</button><button id="journal-tab-journals" class="doc-btn doc-btn2">my journals</button><button id="journal-tab-favs" class="doc-btn doc-btn2">favorites</button></div>
+    <div class="doc-row"><button id="journal-download-all" class="doc-btn doc-btn2">download all my entries (.txt)</button></div>
+    <div class="doc-row"><button id="journal-tab-library" class="doc-btn">my entries</button><button id="journal-tab-journals" class="doc-btn doc-btn2">my journals</button><button id="journal-tab-favs" class="doc-btn doc-btn2">favorites</button></div>
     <div id="journal-library-view">
-      <div class="doc-row"><input id="journal-search" class="doc-input" type="text" placeholder="search entries" style="display:inline-block;width:55%"><select id="journal-filter" class="doc-input" style="display:inline-block;width:38%"></select></div>
+      <div class="doc-row"><input id="journal-search" class="doc-input" type="text" placeholder="search your entries" style="display:inline-block;width:55%"><select id="journal-filter" class="doc-input" style="display:inline-block;width:38%"></select></div>
       <div id="journal-list"></div>
       <p class="doc-note" id="journal-empty"></p>
     </div>
     <div id="journal-journals-view" class="doc-hidden">
       <div class="doc-panel">
-        <p class="doc-note"><b>new journal</b> — keep separate journals for different things, like dreams, school, or gratitude.</p>
+        <p class="doc-note"><b>make another journal</b> — keep separate journals for different things, like dreams, school, or gratitude.</p>
         <div class="doc-row"><input id="journal-new-name" class="doc-input" type="text" maxlength="40" placeholder="journal name" style="display:inline-block;width:60%"><button id="journal-new-btn" class="doc-btn">create</button></div>
       </div>
       <div id="journal-journals-list"></div>
     </div>
   </div>
   <div id="journal-edit-view" class="doc-hidden">
-    <div class="doc-row"><button id="journal-list-btn" class="doc-btn doc-btn2">&larr; library</button><button id="journal-fav-btn" class="doc-btn doc-btn2">favorite</button><button id="journal-download-btn" class="doc-btn doc-btn2">download .txt</button><button id="journal-delete-btn" class="doc-btn doc-btn2">delete</button></div>
+    <div class="doc-row"><button id="journal-list-btn" class="doc-btn doc-btn2">&larr; my entries</button><button id="journal-fav-btn" class="doc-btn doc-btn2">bookmark</button><button id="journal-download-btn" class="doc-btn doc-btn2">download .txt</button><button id="journal-delete-btn" class="doc-btn doc-btn2">delete</button></div>
     <p class="doc-note" id="journal-entry-date"></p>
     <div class="doc-row"><select id="journal-entry-journal" class="doc-input" style="display:inline-block;width:48%"></select><span id="journal-moods"></span></div>
     <p class="doc-note" id="journal-entry-prompt"></p>
+    <div class="doc-row"><button id="journal-photo-btn" class="doc-btn doc-btn2">add a photo</button><button id="journal-photo-remove" class="doc-btn doc-btn2 doc-hidden">remove photo</button></div>
+    <img id="journal-photo" alt="entry photo" style="display:none;max-width:100%;max-height:300px;border:2px solid #111;border-radius:10px;margin:0 0 10px">
+    <input id="journal-photo-input" type="file" accept="image/*" class="doc-hidden">
     <input id="journal-title" class="doc-input" type="text" maxlength="120" placeholder="title (optional)">
-    <textarea id="journal-body" class="doc-body" placeholder="dear journal..."></textarea>
+    <textarea id="journal-body" class="doc-body" placeholder="write here..."></textarea>
     <p class="doc-note"><span id="journal-words">0 words</span> &middot; <span id="journal-saved">saved</span></p>
   </div>
 </div>
@@ -2125,6 +2144,7 @@
     <p><b>sort into a team</b> - there is now a sort me into a team button on the home screen and in the january event. one tap and the stars choose your team! the old november and december event buttons are gone.</p>
     <p><b>new january logo</b> - home has a fireworks logo for january, and the little icon next to readium in your browser tab is now a gold R.</p><!-- jan-logo107-changelog -->
     <p><b>journal</b> - a brand new journaling app in all apps! a unique writing prompt every day, a library of all your entries with search, favorites, mood tracking, a writing streak, and as many separate journals as you want. entries save on your device.</p><!-- journal111-changelog -->
+    <p><b>journal</b> - clearer and fixed: write today's entry is the big button on top, ideas are optional, search and favorites explain themselves, and the streak says what it means.</p>
 </div>
 <div id="log-countdown-entry" class="hidden">
 <h2>dec 28, 2026</h2>
@@ -10852,7 +10872,7 @@ function lhWbInit() {
   }
   function jrSavedLabel() {
     var el = jrEl("journal-saved");
-    if (el) { el.textContent = jrSyncOk ? "saved to your account" : "saved on this device"; }
+    if (el) { el.textContent = jrSyncOk ? "saved to your account" : "saved on this device only"; }
   }
   function jrSyncPull() {
     var u = myUid();
@@ -10896,9 +10916,20 @@ function lhWbInit() {
     }
     return "my journal";
   }
+  function jrPruneEmpty() {
+    var before = jrData.entries.length;
+    jrData.entries = jrData.entries.filter(function (e) {
+      return e.title || e.photo || (e.body || "").replace(/\s/g, "");
+    });
+    if (jrData.entries.length !== before) { jrSave(); }
+  }
   function jrStreak() {
     var days = {}, i;
-    for (i = 0; i < jrData.entries.length; i++) { days[jrData.entries[i].date] = 1; }
+    for (i = 0; i < jrData.entries.length; i++) {
+      if (jrData.entries[i].title || (jrData.entries[i].body || "").replace(/\s/g, "")) {
+        days[jrData.entries[i].date] = 1;
+      }
+    }
     var streak = 0, d = new Date();
     function key(dt) {
       var m = dt.getMonth() + 1, day = dt.getDate();
@@ -10916,6 +10947,12 @@ function lhWbInit() {
     head.textContent = (e.fav ? "\u2605 " : "") + e.date + " \u00b7 " + jrJournalName(e.jid) +
       (e.mood ? " \u00b7 " + e.mood : "");
     row.appendChild(head);
+    if (e.photo) {
+      var th = document.createElement("img");
+      th.src = e.photo; th.alt = "entry photo";
+      th.style.cssText = "display:block;max-width:100%;max-height:180px;border:2px solid #111;border-radius:8px;margin:6px 0";
+      row.appendChild(th);
+    }
     var title = document.createElement("div");
     title.textContent = e.title || (e.body || "").split("\n")[0].slice(0, 80) || "(empty entry)";
     row.appendChild(title);
@@ -10936,7 +10973,16 @@ function lhWbInit() {
     jrEl("journal-stats").textContent =
       jrData.entries.length + (jrData.entries.length === 1 ? " entry" : " entries") +
       " \u00b7 " + jrData.journals.length + (jrData.journals.length === 1 ? " journal" : " journals") +
-      (streak > 0 ? " \u00b7 " + streak + "-day writing streak" : "");
+      (streak > 0 ? " \u00b7 " + streak + "-day streak (days in a row you wrote)" :
+       " \u00b7 write today to start a streak");
+    var todayEntry = null;
+    for (var ti = 0; ti < jrData.entries.length; ti++) {
+      if (jrData.entries[ti].date === jrToday()) { todayEntry = jrData.entries[ti]; break; }
+    }
+    jrEl("journal-today-btn").textContent = todayEntry ? "keep writing today's entry" : "write today's entry";
+    jrEl("journal-today-note").textContent = todayEntry ?
+      "you already started today - tap to keep going, or pick an older entry below." :
+      "one entry a day is plenty. it saves by itself as you type.";
     var tabs = { library: "journal-tab-library", journals: "journal-tab-journals", favs: "journal-tab-favs" };
     for (var t in tabs) { jrEl(tabs[t]).className = "doc-btn" + (jrTab === t ? "" : " doc-btn2"); }
     jrEl("journal-library-view").className = jrTab === "journals" ? "doc-hidden" : "";
@@ -10977,8 +11023,9 @@ function lhWbInit() {
       shown++;
     }
     jrEl("journal-empty").textContent = shown ? "" :
-      (jrTab === "favs" ? "no favorites yet - open an entry and tap favorite." :
-       "no entries yet - tap + write today to start your first one.");
+      (jrTab === "favs" ? "no favorites yet. open an entry and tap favorite to keep it here." :
+       (q || filter.value) ? "nothing matches that search. clear the search box to see everything." :
+       "no entries yet. tap write today's entry above to start.");
     /* journals list */
     var jl = jrEl("journal-journals-list"); jl.innerHTML = "";
     for (i = 0; i < jrData.journals.length; i++) {
@@ -11060,17 +11107,61 @@ function lhWbInit() {
         var b = document.createElement("button");
         b.className = "doc-btn" + (e.mood === mood ? "" : " doc-btn2");
         b.textContent = mood;
-        b.onclick = function () { e.mood = (e.mood === mood ? "" : mood); e.updated = Date.now(); jrSave(); jrOpen(e.id); };
+        b.onclick = function () { e.mood = (e.mood === mood ? "" : mood); e.updated = Date.now(); jrSave(); var y = window.scrollY || 0; jrOpen(e.id); window.scrollTo(0, y); };
         wrap.appendChild(b);
       })(moods[m]);
     }
-    jrEl("journal-fav-btn").textContent = e.fav ? "\u2605 favorited" : "favorite";
+    jrEl("journal-fav-btn").textContent = e.fav ? "\u2605 bookmarked" : "bookmark";
+    var ph = jrEl("journal-photo");
+    if (e.photo) { ph.src = e.photo; ph.style.display = "block"; } else { ph.removeAttribute("src"); ph.style.display = "none"; }
+    jrEl("journal-photo-remove").className = "doc-btn doc-btn2" + (e.photo ? "" : " doc-hidden");
     jrWords(); jrSavedLabel();
     window.scrollTo(0, 0);
   }
   function jrWords() {
     var t = (jrEl("journal-body").value || "").replace(/^\s+|\s+$/g, "");
     jrEl("journal-words").textContent = (t ? t.split(/\s+/).length : 0) + " words";
+  }
+  function jrDownload(name, text) {
+    var done = false;
+    try {
+      var blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 4000);
+      done = true;
+    } catch (e) {}
+    if (!done) {
+      try {
+        var a2 = document.createElement("a");
+        a2.href = "data:text/plain;charset=utf-8," + encodeURIComponent(text);
+        a2.download = name;
+        document.body.appendChild(a2); a2.click(); document.body.removeChild(a2);
+      } catch (e) {}
+    }
+    jrEl("journal-msg").textContent = "downloading " + name + " - if nothing happens (kindle often blocks downloads), copy the text in the box at the bottom.";
+    var lbl = jrEl("journal-copy-label");
+    if (!lbl) {
+      lbl = document.createElement("p"); lbl.id = "journal-copy-label";
+      lbl.className = "doc-note";
+      lbl.textContent = "copy text (select all in this box and copy):";
+      jrEl("journal-screen").appendChild(lbl);
+    }
+    var box = jrEl("journal-copy-box");
+    if (!box) {
+      box = document.createElement("textarea");
+      box.id = "journal-copy-box"; box.className = "doc-body";
+      box.style.height = "160px"; box.style.minHeight = "160px";
+      jrEl("journal-screen").appendChild(box);
+    }
+    box.value = text;
+  }
+  function jrEntryText(e) {
+    return (e.title || "journal entry") + "\n" + e.date + " \u00b7 " +
+      jrJournalName(e.jid) + (e.mood ? " \u00b7 mood: " + e.mood : "") +
+      (e.prompt ? "\nidea: " + e.prompt : "") + "\n\n" + (e.body || "") + "\n";
   }
   function jrCloseEditor() {
     var e = jrCurrent();
@@ -11085,7 +11176,7 @@ function lhWbInit() {
   }
   function enterJournal() {
     showScreen("journal-screen");
-    jrLoad();
+    jrLoad(); jrPruneEmpty();
     jrEl("journal-msg").textContent = myUid() ? "" :
       "you are not signed in - entries save on this device only.";
     jrEl("journal-edit-view").className = "doc-hidden";
@@ -11096,8 +11187,13 @@ function lhWbInit() {
   (function () {
     var jb = jrEl("apps-journal-btn");
     if (jb) { jb.onclick = function () { enterJournal(); }; }
-    jrEl("journal-back-btn").onclick = function () { showScreen("apps-screen"); updateMuseBtn(); };
-    jrEl("journal-today-btn").onclick = function () { jrNewEntry("", ""); };
+    jrEl("journal-back-btn").onclick = function () { jrPruneEmpty(); showScreen("apps-screen"); updateMuseBtn(); };
+    jrEl("journal-today-btn").onclick = function () {
+      for (var i = 0; i < jrData.entries.length; i++) {
+        if (jrData.entries[i].date === jrToday()) { jrOpen(jrData.entries[i].id); return; }
+      }
+      jrNewEntry("", "");
+    };
     jrEl("journal-prompt-write").onclick = function () {
       jrNewEntry("", jrPromptFor(jrToday(), jrPromptOffset));
     };
@@ -11134,7 +11230,7 @@ function lhWbInit() {
     jrEl("journal-fav-btn").onclick = function () {
       var e = jrCurrent(); if (!e) { return; }
       e.fav = !e.fav; e.updated = Date.now(); jrSave();
-      this.textContent = e.fav ? "\u2605 favorited" : "favorite";
+      this.textContent = e.fav ? "\u2605 bookmarked" : "bookmark";
     };
     jrEl("journal-delete-btn").onclick = function () {
       var e = jrCurrent(); if (!e) { return; }
@@ -11145,15 +11241,42 @@ function lhWbInit() {
       jrEl("journal-home-view").className = "";
       jrRender();
     };
+    jrEl("journal-photo-btn").onclick = function () { jrEl("journal-photo-input").click(); };
+    jrEl("journal-photo-remove").onclick = function () {
+      var e = jrCurrent(); if (!e) { return; }
+      e.photo = ""; e.updated = Date.now(); jrSave(); jrOpen(e.id);
+    };
+    jrEl("journal-photo-input").onchange = function () {
+      var e = jrCurrent(), f = this.files && this.files[0];
+      this.value = "";
+      if (!e || !f) { return; }
+      var reader = new FileReader();
+      reader.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var max = 800, w = img.width, h = img.height;
+          if (w > max || h > max) { var r = max / Math.max(w, h); w = Math.round(w * r); h = Math.round(h * r); }
+          var c = document.createElement("canvas"); c.width = w; c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          var uri = c.toDataURL("image/jpeg", 0.72);
+          if (uri.length > 200000) { uri = c.toDataURL("image/jpeg", 0.5); }
+          if (uri.length > 200000) { jrEl("journal-msg").textContent = "that photo is too big even shrunk - try a smaller one."; return; }
+          e.photo = uri; e.updated = Date.now(); jrSave(); jrOpen(e.id);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(f);
+    };
     jrEl("journal-download-btn").onclick = function () {
       var e = jrCurrent(); if (!e) { return; }
-      var text = (e.title || "journal entry") + "\n" + e.date + " \u00b7 " +
-        jrJournalName(e.jid) + (e.mood ? " \u00b7 mood: " + e.mood : "") +
-        (e.prompt ? "\nprompt: " + e.prompt : "") + "\n\n" + (e.body || "") + "\n";
-      var a = document.createElement("a");
-      a.href = "data:text/plain;charset=utf-8," + encodeURIComponent(text);
-      a.download = "journal-" + e.date + ".txt";
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      jrDownload("journal-" + e.date + ".txt", jrEntryText(e));
+    };
+    jrEl("journal-download-all").onclick = function () {
+      if (!jrData.entries.length) { jrEl("journal-msg").textContent = "no entries to download yet - write one first."; return; }
+      var sorted = jrData.entries.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      var parts = [];
+      for (var i = 0; i < sorted.length; i++) { parts.push(jrEntryText(sorted[i])); }
+      jrDownload("my-journal.txt", "my journal\n\n" + parts.join("\n----------\n\n"));
     };
   })();
 
