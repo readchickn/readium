@@ -152,7 +152,7 @@
     font-size: 19px; overflow: hidden;
   }
   #home-screen > #jan-home-tile { padding: 0; }
-  #home-screen > #jan-home-tile { background: #f8ccd8; }
+  #home-screen > #jan-home-tile { background: #f8ccd8; display: flex; align-items: center; } .jan-side-star { flex: 1 1 0; text-align: center; color: #ffffff; font-size: 30px; line-height: 1; }
   #jan-home-img {
     /* banner art undistorted: full height, natural width, centered */
     display: block; width: auto; height: 100%; margin: 0 auto;
@@ -430,7 +430,7 @@
   <button id="messages-btn">messages<span id="home-msg-badge" class="notif-badge hidden"></span></button>
   
   <button id="countdown-tile" class="hidden" style="width:98%;min-height:96px;"><span style="font-size:22px;letter-spacing:3px;">&#9734; watch this space &#9734;</span><br><span id="countdown-tile-line" style="font-size:30px;font-weight:bold;"></span></button>
-  <button id="jan-home-tile" class="hidden" onclick="enterJan()" style="overflow:hidden;" aria-label="January Event"><img id="jan-home-img" alt="January Event" style="display:block;width:auto;height:100%;margin:0 auto;"></button>
+  <button id="jan-home-tile" class="hidden" onclick="enterJan()" style="overflow:hidden;" aria-label="January Event"><span class="jan-side-star" aria-hidden="true">&#9733;</span><img id="jan-home-img" alt="January Event" style="display:block;width:auto;height:100%;margin:0;"><span class="jan-side-star" aria-hidden="true">&#9733;</span></button>
   <button id="games-btn" class="secondary">games</button>
   <button id="hood-btn" class="secondary">neighborhood</button>
   <button id="home-apps-btn" class="secondary">see all apps</button>
@@ -445,7 +445,7 @@
   <p class="eyebrow apps-eyebrow">all apps</p>
   <h1>all apps</h1>
   <button id="apps-group-toggle-btn" class="secondary" style="width:100%;margin:0 0 10px 0;box-sizing:border-box">see all ungrouped</button><!-- app-groups88-toggle -->
-  <div id="apps-grid"><!-- app-groups88 --><div class="apps-group-head" style="clear:both;font-family:'Courier New',monospace;font-size:15px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:14px 8px 6px 8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;">socials</div><button id="apps-messages-btn" class="secondary" onclick="document.getElementById('messages-btn').click()"><span class="app-ico" aria-hidden="true">&#9993;</span>messages</button><button id="apps-hood-btn" class="secondary" onclick="document.getElementById('hood-btn').click()"><span class="app-ico" aria-hidden="true">&#8962;</span>neighborhood</button><button id="apps-poll-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9638;</span>polls <span id="poll-dot2" class="dot hidden"></span></button><button id="apps-invite-btn" class="secondary" onclick="b3Invite()"><span class="app-ico" aria-hidden="true">&#9993;</span>invite friends</button><button id="apps-pinterest-btn" class="secondary"><span class="app-ico" aria-hidden="true">P</span>pinterest</button><button id="apps-reddit-btn" class="secondary"><span class="app-ico" aria-hidden="true">r/</span>reddit +</button><button id="apps-poems-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9997;</span>poems + stories</button><button id="apps-blog-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9645;</span>blogs</button><div class="apps-group-head" style="clear:both;font-family:'Courier New',monospace;font-size:15px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:14px 8px 6px 8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;">games</div><button id="apps-games-btn" class="secondary" onclick="document.getElementById('games-btn').click()"><span class="app-ico" aria-hidden="true">&#9823;</span>games</button><button id="apps-jan-btn" class="secondary hidden" onclick="enterJan()"><span class="app-ico"><img id="jan-apps-ico" alt="january event star" style="width:30px;height:30px;vertical-align:middle;"></span>january event</button><button id="apps-board-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9813;</span>leaderboard</button><button id="apps-pet-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9825;</span>my pet</button><button id="apps-poxel-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9632;</span>poxel</button><button id="apps-flip-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9635;</span>flipbook</button><div class="apps-group-head" style="clear:both;font-family:'Courier New',monospace;font-size:15px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:14px 8px 6px 8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;">lifestyle</div><button id="apps-lifehub-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9728;</span>lifestyle</button><button id="apps-weather-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9729;</span>weather</button><button id="apps-news-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9783;</span>news</button><button id="apps-journal-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9998;</span>journal</button><button id="apps-store-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9733;</span>store</button><div class="apps-group-head" style="clear:both;font-family:'Courier New',monospace;font-size:15px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:14px 8px 6px 8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;">tools</div><button id="apps-docs-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9636;</span>docs</button><button id="apps-ai-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10022;</span>ai assistant</button><button id="apps-chatbot-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10022;</span>assistant</button><button id="apps-maps-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9873;</span>maps +</button><button id="apps-wiki-btn" class="secondary"><span class="app-ico" aria-hidden="true">W</span>wikipedia</button><button id="apps-fullscreen-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#8599;</span>full screen</button><div class="apps-group-head" style="clear:both;font-family:'Courier New',monospace;font-size:15px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:14px 8px 6px 8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;">readium</div><button id="apps-suggest-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9998;</span>suggestions</button><button id="apps-log-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9776;</span>changelog</button><button id="apps-settings-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9670;</span>settings</button><button id="apps-mhapply-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10010;</span>apply to be a mod!</button><button id="apps-donate-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9829;</span>support readium</button><button id="apps-muse-btn" class="secondary hidden"><span class="app-ico" aria-hidden="true">&#9790;</span>muse</button></div><button id="apps-back-btn" class="secondary">back</button>
+  <div id="apps-grid"><!-- app-groups88 --><div class="apps-group-head" style="clear:both;font-family:'Courier New',monospace;font-size:15px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:14px 8px 6px 8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;">socials</div><button id="apps-messages-btn" class="secondary" onclick="document.getElementById('messages-btn').click()"><span class="app-ico" aria-hidden="true">&#9993;</span>messages</button><button id="apps-hood-btn" class="secondary" onclick="document.getElementById('hood-btn').click()"><span class="app-ico" aria-hidden="true">&#8962;</span>neighborhood</button><button id="apps-poll-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9638;</span>polls <span id="poll-dot2" class="dot hidden"></span></button><button id="apps-invite-btn" class="secondary" onclick="b3Invite()"><span class="app-ico" aria-hidden="true">&#9993;</span>invite friends</button><button id="apps-pinterest-btn" class="secondary"><span class="app-ico" aria-hidden="true">P</span>pinterest</button><button id="apps-reddit-btn" class="secondary"><span class="app-ico" aria-hidden="true">r/</span>reddit +</button><button id="apps-poems-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9997;</span>poems + stories</button><button id="apps-blog-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9645;</span>blogs</button><div class="apps-group-head" style="clear:both;font-family:'Courier New',monospace;font-size:15px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:14px 8px 6px 8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;">games</div><button id="apps-games-btn" class="secondary" onclick="document.getElementById('games-btn').click()"><span class="app-ico" aria-hidden="true">&#9823;</span>games</button><button id="apps-jan-btn" class="secondary hidden" onclick="enterJan()"><span class="app-ico"><img id="jan-apps-ico" alt="january event star" style="width:30px;height:30px;vertical-align:middle;"></span>january event</button><button id="apps-board-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9813;</span>leaderboard</button><button id="apps-pet-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9825;</span>my pet</button><button id="apps-poxel-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9632;</span>poxel</button><button id="apps-flip-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9635;</span>flipbook</button><div class="apps-group-head" style="clear:both;font-family:'Courier New',monospace;font-size:15px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:14px 8px 6px 8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;">lifestyle</div><button id="apps-lifehub-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9728;</span>lifestyle</button><button id="apps-weather-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9729;</span>weather</button><button id="apps-news-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9783;</span>news</button><button id="apps-journal-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9998;</span>journal</button><button id="apps-store-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9733;</span>store</button><div class="apps-group-head" style="clear:both;font-family:'Courier New',monospace;font-size:15px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:14px 8px 6px 8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;">tools</div><button id="apps-docs-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9636;</span>docs</button><button id="apps-ai-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10022;</span>ai assistant</button><button id="apps-chatbot-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10022;</span>assistant</button><button id="apps-maps-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9873;</span>maps +</button><button id="apps-wiki-btn" class="secondary"><span class="app-ico" aria-hidden="true">W</span>wikipedia</button><!-- countdown155: fullscreen app removed, settings fullscreen kept --><div class="apps-group-head" style="clear:both;font-family:'Courier New',monospace;font-size:15px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:14px 8px 6px 8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;">readium</div><button id="apps-suggest-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9998;</span>suggestions</button><button id="apps-log-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9776;</span>changelog</button><button id="apps-settings-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9670;</span>settings</button><button id="apps-mhapply-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#10010;</span>apply to be a mod!</button><button id="apps-donate-btn" class="secondary"><span class="app-ico" aria-hidden="true">&#9829;</span>support readium</button><button id="apps-muse-btn" class="secondary hidden"><span class="app-ico" aria-hidden="true">&#9790;</span>muse</button></div><button id="apps-back-btn" class="secondary">back</button>
   <button id="kindle-sites-btn" class="secondary">kindle sites</button>
   <div id="kindle-sites-wrap" style="display:none">
   <p style="font-size:16px">other spots made for kindle browsers:</p>
@@ -1203,7 +1203,7 @@
 <div id="dash-screen" class="hidden">
   <h1>mod dashboard</h1>
   <div id="dash-tiles">
-    <button class="tile dash-tile" data-sec="dash-sec-stats">stats<small>users, online, rooms</small></button><button class="tile dash-tile" data-sec="dash-sec-find">find user<small>search anyone</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-xp">give xp<small>grant or take xp</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-claims">payment claims<small>venmo "i paid!" claims</small></button><button class="tile dash-tile" data-sec="dash-sec-reports">reports<small>message reports</small></button><button class="tile dash-tile" data-sec="dash-sec-dmreports">DM reports<small>reported DMs</small></button><button class="tile dash-tile" data-sec="dash-sec-bans">banned users<small>ban + banned list</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-mods">moderators<small>add / remove mods</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-helpers">mod helpers<small>add / remove helpers</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-mhapps">applications<small>helper applications</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-modblogs">mod blogs<small>review mod blog posts</small></button><button id="dash-tile-review" class="tile dash-tile" data-sec="dash-sec-review">account review<small>sort accounts + appeals</small></button><button class="tile dash-tile dash-tile-musechat" data-sec="dash-sec-musechat">talk to muse<small>message muse, live</small></button><button class="tile dash-tile dash-tile-musechat" data-sec="dash-sec-musetasks">muse tasks<small>scheduled jobs + what muse is doing</small></button>
+    <button class="tile dash-tile" data-sec="dash-sec-stats">stats<small>users, online, rooms</small></button><button class="tile dash-tile" data-sec="dash-sec-find">find user<small>search anyone</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-xp">give xp<small>grant or take xp</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-claims">payment claims<small>venmo "i paid!" claims</small></button><button class="tile dash-tile" data-sec="dash-sec-reports">reports<small>message reports</small></button><button class="tile dash-tile" data-sec="dash-sec-dmreports">DM reports<small>reported DMs</small></button><button class="tile dash-tile" data-sec="dash-sec-bans">banned users<small>ban + banned list</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-mods">moderators<small>add / remove mods</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-helpers">mod helpers<small>add / remove helpers</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-mhapps">applications<small>helper applications</small></button><button class="tile dash-tile dash-tile-founder" data-sec="dash-sec-modblogs">mod blogs<small>review mod blog posts</small></button><button id="dash-tile-review" class="tile dash-tile" data-sec="dash-sec-review">account review<small>sort accounts + appeals</small></button><!-- countdown155: dashboard muse tiles removed for all founders (mango cmd, Mia approved); all-apps muse button kept -->
   </div>
   <button id="dash-back-btn" class="secondary hidden">&larr; back to dashboard</button>
   <div id="dash-sec-stats" class="dash-sec hidden">
@@ -1350,12 +1350,13 @@
 <!-- SETTINGS -->
 <div id="settings-screen" class="hidden">
   <h1>settings</h1>
+  <input id="set-search" type="text" placeholder="search settings..." autocomplete="off" style="width:100%;box-sizing:border-box;margin:0 0 8px">
   <button id="set-sec-clock" class="secondary section-head">clock +</button>
   <div id="set-body-clock" class="hidden section-body">
     <label for="city-input">Your city</label>
     <input id="city-input" type="text" maxlength="40" placeholder="e.g. chicago" autocomplete="off">
     <button id="city-save-btn" class="secondary">set timezone</button>
-    <p id="tz-status" style="font-size:16px"></p>
+    <p id="tz-status" style="font-size:16px"></p><p style="font-size:15px">events start and end at midnight central time for everyone. your clock and daily streak use your own timezone.</p>
     <button id="clock12-btn" class="secondary">12 hour clock</button>
     <button id="clock24-btn" class="secondary">24 hour clock</button>
   </div>
@@ -2201,6 +2202,8 @@
   <div style="margin-bottom:10px;"><button id="log-back-btn-top" class="secondary">back</button></div>
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
+<h2>jan 2, 2027</h2>
+    <p><b>dashboard + apps cleanup</b> - the mod dashboard is tidier, fullscreen lives in settings only, readium+ apps double-check verified plus, settings has search, pet colors show as clearer shades on kindle, and docs warn before overwriting a collaborator.</p><!-- countdown155-changelog -->
 <h2>jan 1, 2027</h2>
     <p><b>The stolen stars</b> - The January event is live! Find today's lantern code hidden somewhere on Readium to unlock the event, sort into a team, solve the shadow puzzles, and return stars to light the village and rescue Li Na. Codes are personal, so sharing yours will not work for anyone else. Puzzle help now shows the full morse, number, and alphabet charts, and the event page tells you which screen today's code is on with a button that takes you straight there. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
     <p><b>Send more in chat</b> - Tap the + button in any room or DM to send an image, a small file, a doc, a story, a poem, or a poll you can vote on right in chat. Docs and files open in a viewer, images only appear when you tap show image, and chat images can be downloaded or sent to your Kindle email from settings.</p>
@@ -5025,12 +5028,14 @@
   /* ---------- settings (dropdown sections) ---------- */
   var settingsReturn = "profile";
   function setSectionToggle(key, label) {
+    var allBodies = document.querySelectorAll("#settings-screen .section-body"); for (var abi=0;abi<allBodies.length;abi++){ if(allBodies[abi].id!=="set-body-"+key) allBodies[abi].className="hidden section-body"; } var allHeads=document.querySelectorAll("#settings-screen .section-head"); for(var ahi=0;ahi<allHeads.length;ahi++){ if(allHeads[ahi].id!=="set-sec-"+key) allHeads[ahi].textContent=allHeads[ahi].textContent.replace(/ -$/," +"); }
     var body = document.getElementById("set-body-" + key);
     var head = document.getElementById("set-sec-" + key);
     var isHidden = body.className.indexOf("hidden") !== -1;
     body.className = isHidden ? "section-body" : "hidden section-body";
     head.textContent = label + (isHidden ? " -" : " +");
   }
+  document.getElementById("set-search").oninput = function(){ var q=this.value.toLowerCase(); var heads=document.querySelectorAll("#settings-screen .section-head"); for(var hi=0;hi<heads.length;hi++){ var showIt=!q||heads[hi].textContent.toLowerCase().indexOf(q)!==-1; heads[hi].style.display=showIt?"":"none"; var bd=document.getElementById(heads[hi].id.replace("set-sec-","set-body-")); if(bd&&!showIt) bd.className="hidden section-body"; } };
   document.getElementById("set-sec-clock").onclick = function () { setSectionToggle("clock", "clock"); };
   document.getElementById("set-sec-pw").onclick = function () { setSectionToggle("pw", "password"); };
   document.getElementById("set-sec-links").onclick = function () { setSectionToggle("links", "linked accounts"); renderLinkList(); };
@@ -5604,8 +5609,7 @@
           else if (n.kind === "altlink") { openLinkedAccountsSettings(); }
           else if ((n.refPath || "") === "hoodPosts") { enterHood(); }
           else if ((n.refPath || "") === "suggestions") { enterSuggest(); }
-          else if ((n.refPath || "") === "musechat") { enterDash(); openDashSection("dash-sec-musechat"); loadMuseChat(); }
-          else if ((n.refPath || "") === "musetasks") { enterDash(); openDashSection("dash-sec-musetasks"); loadMuseTasks(); }
+          else if ((n.refPath || "") === "musechat" || (n.refPath || "") === "musetasks") { enterMuse(); } /* countdown155: dashboard sections gone, all-apps muse kept */
           else { openChat(n.refPath, n.title || "chat", (n.refPath || "").indexOf("dms/") === 0 ? "dm" : "msgs"); }
         };
         box.appendChild(b);
@@ -5743,7 +5747,7 @@
      The seen version lives in localStorage and is backed up to
      userSettings like the other preferences, so it survives a Kindle
      localStorage wipe. */
-  var CHANGELOG_VERSION = (typeof evtPhase === "function" && evtPhase() === "jan") ? "2027-01-01-c" : "2026-12-28-b";
+  var CHANGELOG_VERSION = (typeof evtPhase === "function" && evtPhase() === "jan") ? "2027-01-02-a" : "2026-12-28-b";
   function checkChangelogNotif() {
     try {
       if (!myUid()) { return; }
@@ -6889,7 +6893,7 @@
     document.getElementById("dash-back-btn").className = "secondary hidden";
   }
   function openDashSection(id) {
-    if ((id === "dash-sec-musechat" || id === "dash-sec-musetasks") && !isMuseChatAllowed(myUid())) { return; }
+    if (id === "dash-sec-musechat" || id === "dash-sec-musetasks") { return; } /* countdown155: removed from dashboard for all founders */
     /* countdown151: founder dashboard apps - all 4 founders (incl lunavibe) */
     if ((id === "dash-sec-xp" || id === "dash-sec-claims" || id === "dash-sec-mods" ||
          id === "dash-sec-helpers" || id === "dash-sec-mhapps" || id === "dash-sec-modblogs") &&
@@ -10943,9 +10947,15 @@ function lhWbInit() {
   }
 
   /* ---------- readium+ gate (2026-12-21) ----------
-     Reddit + maps are Readium+ apps. Plus = users/<uid>/plusUntil
-     (ms epoch, founder-granted on Venmo claim approval, like
-     betaAccess). Founders pass automatically; mods do not. */
+     Reddit + maps (+ mail on beta) are Readium+ apps. Plus =
+     users/<uid>/plusUntil (ms epoch), granted only when a founder
+     approves a paid claim in the dashboard - that approval is the
+     verification. Founders pass automatically; mods do not.
+     countdown155 audit: every plus entry point goes through this
+     gate (index enterReddit/enterMaps, split reddit/maps/mail
+     re-enter). The split files + public APIs are still reachable by
+     a modified client, so real enforcement is the rules draft
+     (plusUntil/betaAccess immutable except by founders). */
   function plusLocked(appName, mainId, msgId, signedIn) {
     var main = document.getElementById(mainId);
     var msg = document.getElementById(msgId);
@@ -10990,7 +11000,9 @@ function lhWbInit() {
     if (msg) { msg.textContent = "checking readium+..."; }
     db.ref("users/" + uid + "/plusUntil").once("value", function (snap) {
       var until = snap.val();
-      if (typeof until === "number" && until > Date.now()) { ok(); return; }
+      var nowMs = Date.now();
+      if (typeof until === "number" && isFinite(until) && until > nowMs &&
+          until < nowMs + 5 * 365 * 24 * 60 * 60 * 1000) { ok(); return; }
       plusLocked(appName, mainId, msgId, true);
     }, function () { plusLocked(appName, mainId, msgId, true); });
   }
@@ -17199,13 +17211,13 @@ document.getElementById("pet-fetch-pond").onclick = function () { petPickFetch("
 var PET_POSES = ["idle", "happy", "sleep", "jump"];
 var PET_COLORS = [
   { key: "normal", label: "normal", swatch: "#ffffff", filter: "none" },
-  { key: "orange", label: "orange", swatch: "#f59e0b", filter: "hue-rotate(30deg)" },
-  { key: "pink", label: "pink", swatch: "#f472b6", filter: "hue-rotate(315deg)" },
-  { key: "blue", label: "blue", swatch: "#3b82f6", filter: "hue-rotate(180deg)" },
-  { key: "green", label: "green", swatch: "#22c55e", filter: "hue-rotate(95deg)" },
-  { key: "purple", label: "purple", swatch: "#a855f7", filter: "hue-rotate(265deg)" },
+  { key: "orange", label: "orange", swatch: "#f59e0b", filter: "hue-rotate(30deg) brightness(1.18) contrast(1.08)" },
+  { key: "pink", label: "pink", swatch: "#f472b6", filter: "hue-rotate(315deg) brightness(1.28) contrast(1.05)" },
+  { key: "blue", label: "blue", swatch: "#3b82f6", filter: "hue-rotate(180deg) brightness(0.78) contrast(1.15)" },
+  { key: "green", label: "green", swatch: "#22c55e", filter: "hue-rotate(95deg) brightness(1.05) contrast(1.18)" },
+  { key: "purple", label: "purple", swatch: "#a855f7", filter: "hue-rotate(265deg) brightness(0.9) contrast(1.12)" },
   { key: "black", label: "black", swatch: "#222222", filter: "brightness(0.45) saturate(0.4)" },
-  { key: "white", label: "white", swatch: "#ffffff", filter: "brightness(1.9) saturate(0.25)" }
+  { key: "white", label: "white", swatch: "#ffffff", filter: "brightness(1.35) saturate(0.25) contrast(0.88)" }
 ];
 var PET_ROOM_BGS = {
   white:   { name: "white",   color: "#ffffff", image: "none", size: "" },
@@ -17263,7 +17275,7 @@ function renderPetRoom() {
   img.alt = petNames[myPet] || myPet;
   var nm = st.petName || petCap(petNames[myPet] || myPet);
   document.getElementById("pet-room-name").textContent = nm;
-  document.getElementById("pet-room-kind").textContent = "a " + (petNames[myPet] || myPet) + " — Lv " + st.level;
+  document.getElementById("pet-room-kind").textContent = "a " + (petNames[myPet] || myPet) + " — Lv " + st.level + " — color: " + (st.petColor || "normal") + " (grayscale kindle shows colors as shades)";
   document.getElementById("pet-room-bio").textContent = st.petBio || "";
   var bg = petRoomBgCss(st.petRoom);
   box.style.backgroundColor = bg.color;
@@ -17278,6 +17290,7 @@ function renderPetRoom() {
       d.className = "theme-swatch" + ((st.petColor || "normal") === c.key ? " sel" : "");
       d.style.background = c.swatch;
       d.title = c.label;
+      d.textContent = c.label; d.style.fontSize = "12px"; d.style.textAlign = "center";
       d.onclick = function () { petSaveCustom({ petColor: c.key }); };
       cbox.appendChild(d);
     })(PET_COLORS[i]);
@@ -26524,12 +26537,8 @@ function alcRenderRecipes() {
   document.getElementById("store-home-btn").onclick = goHome;
   document.getElementById("suggest-top-home-btn").onclick = goHome;
   document.getElementById("hood-top-home-btn").onclick = goHome;
-  document.getElementById("apps-fullscreen-btn").onclick = function () {
-    try {
-      if (document.fullscreenElement) { document.exitFullscreen(); }
-      else if (document.documentElement.requestFullscreen) { document.documentElement.requestFullscreen(); }
-    } catch (e) {}
-  };
+  /* countdown155: fullscreen app handler removed; settings
+     set-fullscreen-btn handler above is the only fullscreen control. */
   // (2026-11-25, suggestion #64) the idea/bug picker and the
   // open/completed/rejected tabs were buttons; now dropdowns to save space.
   document.getElementById("suggest-type-sel").onchange = function () { suggestType = this.value; };
