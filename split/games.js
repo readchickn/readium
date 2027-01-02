@@ -2519,8 +2519,15 @@ fishEl("fish-back-btn").onclick = function () { fishStopMarket(); fishCloseUpgra
   document.getElementById("pic-guess-btn").onclick = picGuess;
   document.getElementById("pic-guess-input").onkeydown = function (e) { if (e.keyCode === 13) { picGuess(); } };
   document.getElementById("pic-clear-btn").onclick = function () {
-    if (lobbyRef && picCanDraw()) { picResetCells(); lobbyRef.child("state/cells").set(""); }
+    if (lobbyRef && picCanDraw()) {
+      picUndoStack.push(picCells); if (picUndoStack.length > 30) { picUndoStack.shift(); }
+      picResetCells(); lobbyRef.child("state/cells").set("");
+    }
   };
+  document.getElementById("pic-pen-btn").onclick = function () { picSetTool("pen"); };
+  document.getElementById("pic-eraser-btn").onclick = function () { picSetTool("eraser"); };
+  document.getElementById("pic-brush-btn").onclick = function () { picCycleBrush(); };
+  document.getElementById("pic-undo-btn").onclick = function () { picUndo(); };
   document.getElementById("pic-leave-btn").onclick = function () { picCleanup(); enterGames(); };
   document.getElementById("pic-rematch-btn").onclick = function () {
     if (!lobbyRef) { return; }
@@ -3243,29 +3250,107 @@ var picCells = "";
 var picLastPush = 0;
 var picPainting = false;
 var picDocBound = false;
+var picTool = "pen";
+var picBrush = 0; /* 0 = one cell, 1 = 3x3 */
+var picUndoStack = [];
+var picLastCell = -1;
+var picStrokeBefore = null;
 function picBlankCells() {
   var n = picCols * picRows, s = "";
   for (var i = 0; i < n; i++) { s += "0"; }
   return s;
 }
-function picPaintCell(i) {
-  if (!picCanDraw()) { return; }
-  if (picCells.charAt(i) === "1") { return; }
-  picCells = picCells.substring(0, i) + "1" + picCells.substring(i + 1);
+function picSetTool(t) {
+  picTool = (t === "eraser") ? "eraser" : "pen";
+  var p = document.getElementById("pic-pen-btn"), e = document.getElementById("pic-eraser-btn");
+  if (p) { p.className = picTool === "pen" ? "mini sel" : "mini secondary"; }
+  if (e) { e.className = picTool === "eraser" ? "mini sel" : "mini secondary"; }
+}
+function picCycleBrush() {
+  picBrush = picBrush ? 0 : 1;
+  var b = document.getElementById("pic-brush-btn");
+  if (b) { b.textContent = picBrush ? "brush: big" : "brush: small"; }
+}
+function picUndo() {
+  if (!lobbyRef || !picCanDraw() || !picUndoStack.length) { return; }
+  picCells = picUndoStack.pop();
+  picRenderCells(picCells);
+  lobbyRef.child("state/cells").set(picCells);
+}
+function picPaintAt(x, y) {
+  if (x < 0 || y < 0 || x >= picCols || y >= picRows) { return; }
+  var v = picTool === "eraser" ? "0" : "1";
   var grid = document.getElementById("pic-grid");
-  if (grid && grid.children[i]) { grid.children[i].style.background = "#111111"; }
+  for (var dy = -picBrush; dy <= picBrush; dy++) {
+    for (var dx = -picBrush; dx <= picBrush; dx++) {
+      var cx = x + dx, cy = y + dy;
+      if (cx < 0 || cy < 0 || cx >= picCols || cy >= picRows) { continue; }
+      var i = cy * picCols + cx;
+      if (picCells.charAt(i) === v) { continue; }
+      picCells = picCells.substring(0, i) + v + picCells.substring(i + 1);
+      if (grid && grid.children[i]) { grid.children[i].style.background = v === "1" ? "#111111" : "#ffffff"; }
+    }
+  }
+}
+/* fill every cell between the last point and this one so fast drags
+   leave a smooth unbroken line instead of dotted gaps */
+function picPaintCell(i) {
+  if (!picCanDraw() || i < 0 || i >= picCols * picRows) { return; }
+  if (!picCells || picCells.length !== picCols * picRows) { picCells = picBlankCells(); }
+  var x1 = i % picCols, y1 = Math.floor(i / picCols);
+  if (picLastCell >= 0 && picLastCell !== i) {
+    var x0 = picLastCell % picCols, y0 = Math.floor(picLastCell / picCols);
+    var steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (var s = 1; s <= steps; s++) {
+      picPaintAt(Math.round(x0 + (x1 - x0) * s / steps), Math.round(y0 + (y1 - y0) * s / steps));
+    }
+  } else {
+    picPaintAt(x1, y1);
+  }
+  picLastCell = i;
   var now = Date.now();
   if (now - picLastPush > 200) { picLastPush = now; picPushCells(); }
+}
+function picStrokeStart(i) {
+  if (!picCanDraw()) { return; }
+  picPainting = true;
+  picLastCell = -1;
+  picStrokeBefore = picCells;
+  picPaintCell(i);
+}
+function picStrokeEnd() {
+  if (!picPainting) { return; }
+  picPainting = false;
+  picLastCell = -1;
+  if (picStrokeBefore !== null && picStrokeBefore !== picCells) {
+    picUndoStack.push(picStrokeBefore);
+    if (picUndoStack.length > 30) { picUndoStack.shift(); }
+  }
+  picStrokeBefore = null;
+  picPushCells();
 }
 function picPushCells() {
   if (!lobbyRef || !picCanDraw()) { return; }
   lobbyRef.child("state/cells").set(picCells);
+}
+function picCellFromPoint(clientX, clientY) {
+  var grid = document.getElementById("pic-grid");
+  if (!grid || !grid.getBoundingClientRect) { return -1; }
+  var r = grid.getBoundingClientRect();
+  var x = Math.floor((clientX - r.left - 2) / picCellPx);
+  var y = Math.floor((clientY - r.top - 2) / picCellPx);
+  if (x < 0 || y < 0 || x >= picCols || y >= picRows) { return -1; }
+  return y * picCols + x;
 }
 function picSetupGrid() {
   var grid = document.getElementById("pic-grid");
   if (!grid) { return; }
   grid.innerHTML = "";
   picCells = picBlankCells();
+  picUndoStack = [];
+  picLastCell = -1;
+  picSetTool("pen");
+  if (picBrush) { picCycleBrush(); }
   var n = picCols * picRows;
   grid.style.display = "grid";
   grid.style.gridTemplateColumns = "repeat(" + picCols + ", " + picCellPx + "px)";
@@ -3284,8 +3369,8 @@ function picSetupGrid() {
       cell.style.border = "1px solid #eeeeee";
       cell.style.background = "#ffffff";
       cell.setAttribute("data-pic", i);
-      cell.onmousedown = function (e) { picPainting = true; picPaintCell(i); if (e && e.preventDefault) e.preventDefault(); };
-      cell.ontouchstart = function (e) { picPainting = true; picPaintCell(i); if (e && e.preventDefault) e.preventDefault(); };
+      cell.onmousedown = function (e) { picStrokeStart(i); if (e && e.preventDefault) e.preventDefault(); };
+      cell.ontouchstart = function (e) { picStrokeStart(i); if (e && e.preventDefault) e.preventDefault(); };
       grid.appendChild(cell);
     })(i);
   }
@@ -3293,38 +3378,25 @@ function picSetupGrid() {
     if (e && e.preventDefault) { try { e.preventDefault(); } catch (e2) {} }
     if (!picPainting || !picCanDraw()) { return; }
     var t = (e.touches && e.touches[0]) || null;
-    if (!t || !document.elementFromPoint) { return; }
-    var el = document.elementFromPoint(t.clientX, t.clientY);
-    var idx = (el && el.getAttribute) ? el.getAttribute("data-pic") : null;
-    if (idx !== null && idx !== "" && idx !== undefined) {
-      picPaintCell(parseInt(idx, 10));
-    }
+    if (!t) { return; }
+    var idx = picCellFromPoint(t.clientX, t.clientY);
+    if (idx >= 0) { picPaintCell(idx); }
   };
   grid.onmousemove = function (e) {
     if (!picPainting || !picCanDraw()) { return; }
-    if (!document.elementFromPoint) { return; }
-    var el = document.elementFromPoint(e.clientX, e.clientY);
-    var idx = (el && el.getAttribute) ? el.getAttribute("data-pic") : null;
-    if (idx !== null && idx !== "" && idx !== undefined) {
-      picPaintCell(parseInt(idx, 10));
-    }
+    var idx = picCellFromPoint(e.clientX, e.clientY);
+    if (idx >= 0) { picPaintCell(idx); }
   };
-  grid.ontouchend = function () { if (picPainting) { picPainting = false; picPushCells(); } };
+  grid.ontouchend = function () { picStrokeEnd(); };
+  grid.ontouchcancel = function () { picStrokeEnd(); };
   if (!picDocBound) {
     picDocBound = true;
-    document.addEventListener("mouseup", function () { if (picPainting) { picPainting = false; picPushCells(); } });
-    document.addEventListener("touchend", function () { if (picPainting) { picPainting = false; picPushCells(); } });
-    document.addEventListener("touchcancel", function () { if (picPainting) { picPainting = false; picPushCells(); } });
+    document.addEventListener("mouseup", function () { picStrokeEnd(); });
+    document.addEventListener("touchend", function () { picStrokeEnd(); });
+    document.addEventListener("touchcancel", function () { picStrokeEnd(); });
     document.addEventListener("touchmove", function (e) {
-      if (!picPainting) { return; }
-      var g = document.getElementById("pic-grid");
-      if (!g || !picCanDraw()) { return; }
-      var t = (e.touches && e.touches[0]) || null;
-      if (!t || !document.elementFromPoint) { return; }
-      var el = document.elementFromPoint(t.clientX, t.clientY);
-      var p = el;
-      while (p && p !== g && p !== document.body) { p = p.parentNode; }
-      if (p === g && e.preventDefault) { try { e.preventDefault(); } catch (e2) {} }
+      if (!picPainting || !picCanDraw()) { return; }
+      if (e.preventDefault) { try { e.preventDefault(); } catch (e2) {} }
     });
   }
 }
@@ -3335,6 +3407,8 @@ var picCur = null;
 var picCurLobby = null;
 function picResetCells() {
   picCells = picBlankCells();
+  picUndoStack = [];
+  picLastCell = -1;
   picRenderCells("");
 }
 function picRenderCells(cellStr) {
