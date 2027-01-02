@@ -556,6 +556,12 @@
   /* janfx2 tabs + finale countdown */
   var janTabCur = "home";
   function janTab(t) {
+    /* Locked (lantern not lit today): event home/menu stays visible,
+       but every other tab needs today's unlock first. */
+    if (t !== "home" && window.__janUnlocked === false) {
+      janMsg("Light your lantern first \u2014 find today's main code and unlock, then this opens.");
+      t = "home";
+    }
     janTabCur = t;
     ["home","join","puzzles","rewards","countdown","story","map","code","board"].forEach(function (x) {
       var sec = document.getElementById("jan-tab-" + x);
@@ -732,27 +738,16 @@
       if (testSpot) { testSpot.className = JAN_TEST ? "" : "hidden"; }
       janSpotFill();
       janWeeklyClue();
-      document.getElementById("jan-main").className = unlocked ? "" : "hidden";
+      document.getElementById("jan-main").className = ""; /* menu visible even locked */
       window.__janTeam = r[2].val();
       janSortButton(r[2].val(), unlocked);
       janRenderRescue(janRescueBox(), (r[5].val() && r[5].val().total) || 0,
                       r[6].val() || {}, r[2].val(), r[7] ? r[7].val() : null);
-      if (!unlocked) {
-        var __lk = document.getElementById("jan-locked");
-        if (__lk) {
-          var __lb = document.getElementById("jan-rescue-locked");
-          if (!__lb) {
-            __lb = document.createElement("div");
-            __lb.id = "jan-rescue-locked";
-            __lb.className = "janfx-panel";
-            __lb.style.margin = "8px 0";
-            __lk.appendChild(__lb);
-          }
-          janRenderRescue(__lb, (r[5].val() && r[5].val().total) || 0,
-                          r[6].val() || {}, r[2].val(), r[7] ? r[7].val() : null);
-        }
-        return;
-      }
+      /* Rescue panel renders once, on event home (above), locked or not.
+         Remove any duplicate locked-screen copy from older builds. */
+      var __lb = document.getElementById("jan-rescue-locked");
+      if (__lb && __lb.parentNode) { __lb.parentNode.removeChild(__lb); }
+      if (!unlocked && janTabCur !== "home") { janTab("home"); }
       janRenderStory();
       var team = r[2].val();
       window.__janTeam = team;
@@ -778,7 +773,7 @@
       }
       if (!team) {
         janRenderTeamPick();
-        if (!window.__janRoutedToJoin) { window.__janRoutedToJoin = true; janTab("join"); }
+        if (unlocked && !window.__janRoutedToJoin) { window.__janRoutedToJoin = true; janTab("join"); }
       } else if (janTabCur === "join" && !janJoining) { janTab("home"); }
       var mine = (r[3].val() && r[3].val().total) || 0;
       var daily = r[4].val() || { stars: 0, easy: 0 };
@@ -929,7 +924,8 @@
         sb.style.margin = "10px auto";
         locked.insertBefore(sb, locked.firstChild);
       }
-      sb.className = team ? "hidden" : "janfx-btn janfx-join-btn";
+      sb.className = "janfx-btn janfx-join-btn";
+      sb.style.display = team ? "none" : "block";
       sb.disabled = false;
       sb.textContent = "\u2605 sort me into a team \u2605";
       sb.onclick = janSortNow;
@@ -1411,16 +1407,30 @@
     var uid = myUid(), today = janToday();
     if (!uid) { janMsg("Sign in to play."); if (done) { done("sign in to play", false); } return; }
     if (!code) { janMsg("Type a code first."); if (done) { done("not ready yet", false); } return; }
+    if (window.__janUnlocked === false) {
+      janMsg("Light your lantern first \u2014 find today's main code and unlock, then claim stars.");
+      if (done) { done("light your lantern first", false); }
+      return;
+    }
     Promise.all([
+      db.ref("janMain/" + uid + "/" + today).once("value"),
+      JAN_TEST ? db.ref("janMain/" + uid + "/test").once("value") : Promise.resolve(null),
       db.ref("janFlags/" + uid + "/" + code).once("value"),
       db.ref("janTeams/" + uid).once("value"),
       db.ref("janStars/" + uid).once("value"),
       db.ref("janDaily/" + uid + "/" + janBucket()).once("value"),
       db.ref("janVillage").once("value")
     ]).then(function (r) {
-      if (r[0].val()) { janMsg("You already claimed that one."); if (done) { done("already claimed \u2605", true); } return null; }
-      var team = r[1].val();
-      var daily0 = r[3].val() || { stars: 0, easy: 0 };
+      if (!r[0].val() && !(r[1] && r[1].val())) {
+        window.__janUnlocked = false;
+        janMsg("Light your lantern first \u2014 find today's main code and unlock, then claim stars.");
+        if (done) { done("light your lantern first", false); }
+        return null;
+      }
+      window.__janUnlocked = true;
+      if (r[2].val()) { janMsg("You already claimed that one."); if (done) { done("already claimed \u2605", true); } return null; }
+      var team = r[3].val();
+      var daily0 = r[5].val() || { stars: 0, easy: 0 };
       if (daily0.stars >= 10) {
         janMsg("You already returned 10 stars today \u2014 that is the daily limit. Come back tomorrow!");
         if (done) { done("today's 10 stars are full", false); }
@@ -1438,12 +1448,12 @@
         return null;
       }
       if (!team) {
-        return { team: null, stars: r[2].val(), daily: r[3].val(),
-                 village: r[4].val(), teamStars: null };
+        return { team: null, stars: r[4].val(), daily: r[5].val(),
+                 village: r[6].val(), teamStars: null };
       }
       return db.ref("janTeamStars/" + team).once("value").then(function (ts) {
-        return { team: team, stars: r[2].val(), daily: r[3].val(),
-                 village: r[4].val(), teamStars: ts.val() };
+        return { team: team, stars: r[4].val(), daily: r[5].val(),
+                 village: r[6].val(), teamStars: ts.val() };
       });
     }).then(function (st) {
       if (!st) { return; }
