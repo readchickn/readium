@@ -9,7 +9,13 @@
      {font,size,align,spacing}; docVersions/<id>/<verId> snapshots;
      docStars/<uid>/<id> per-user stars. All absent-safe; new-field
      writes are separate and best-effort until the docs209 rules
-     draft is approved/published. Undo/redo are local only. */
+     draft is approved/published. Undo/redo are local only.
+     countdown211: save button (forces autosave now), 6-digit doc
+     code alias docCodes/<code> {doc, owner} + docs/<id>/code mirror
+     (long id keeps working), username autocomplete when sharing,
+     view/edit permission via docs/<id>/viewers {uid:true}. All
+     new-field writes are separate and best-effort until the docs211
+     rules draft is approved/published. */
   var docCurrentId = null, docSaveTimer = null, docCache = {}, docRef = null,
       docDirty = false, docFocused = false, docKnownUpdated = 0, docPendingRemote = null;
   /* countdown171 docs-A state: save sequencing (own-echo + stale
@@ -28,6 +34,11 @@
   var DOC_VERSION_EVERY = 300000, DOC_VERSION_KEEP = 20;
   /* countdown210 state */
   var docSearchQuery = "", docPinnedId = null, docCommentQuote = "";
+  /* countdown211 state */
+  var docSharePerm = "edit", docShortCode = null, docCodeBusy = false,
+      docCodesUnavailable = false, docCodeAttempted = "",
+      docSuggestTimer = null, docSuggestGen = 0, docSuggestCache = {},
+      docSuggestNames = [];
   try { docAuthUid = myUid(); } catch (eAU) {}
   function docValidId(id) { return /^[-_A-Za-z0-9]{8,64}$/.test(String(id || "")); }
   function docClearTimers() {
@@ -44,6 +55,8 @@
     docRetryDelay = 2000; docNewBusy = false; docJoinBusy = false;
     docListGen++; docFilesGen++;
     docRole = null; docVisibility = "private";
+    docShortCode = null; docCodeBusy = false; docCodeAttempted = "";
+    docSharePerm = "edit"; docSuggestNames = [];
     docUndoStack = []; docRedoStack = []; docLastKnown = null;
     docLastVersionAt = 0; docLastVersionTitle = null; docLastVersionBody = null;
     docHideShare(); docHidePopups(); docConflictUi();
@@ -145,7 +158,13 @@
       "#doc-comments-list .doc-comment{border:2px solid #191a17;border-radius:8px;padding:8px;margin:0 0 8px}" +
       "#doc-comments-list .doc-comment .doc-btn{display:inline-block;width:auto;min-height:40px;margin:4px 6px 0 0}" +
       "#doc-share-note-text{width:100%;min-height:56px;box-sizing:border-box;margin:4px 0}" +
-      "#doc-list-search{width:100%;box-sizing:border-box;margin:0 0 8px}";
+      "#doc-list-search{width:100%;box-sizing:border-box;margin:0 0 8px}" +
+      "#doc-save-btn{font-weight:bold}" +
+      "#docs-screen #doc-share-card .doc-btn.doc-picked{background:#191a17;color:#f8f6ee}" +
+      "#doc-share-suggest{margin:4px 0}" +
+      "#doc-share-suggest .doc-btn{margin:0 6px 6px 0;min-height:40px}" +
+      "#doc-code{font-size:20px;letter-spacing:2px}" +
+      "#doc-code-long{word-wrap:break-word}";
     document.head.appendChild(st);
     var panel = docEl("doc-share-note").parentNode;
     var popup = document.createElement("div");
@@ -407,11 +426,353 @@
     note.placeholder = "add a note for them (optional)...";
     nameInput.parentNode.parentNode.insertBefore(note, nameInput.parentNode.nextSibling);
     docEl("doc-add-editor-btn").textContent = "share with them";
+    docSetup211();
     var shareNote = docEl("doc-share-note");
     if (shareNote) {
-      shareNote.innerHTML = "<b>collaborate:</b> add people by username (separate names with commas, up to 10 at once) and they get a note and a DM that you sent them a doc - tapping it opens it. doc code (backup):";
+      shareNote.innerHTML = "<b>collaborate:</b> add people by username (separate names with commas, up to 10 at once), pick view only or edit, and they get a note and a DM that you sent them a doc - tapping it opens it. doc code:";
     }
   }
+
+  /* ---- countdown211: save button, 6-digit code, autocomplete,
+     view/edit sharing ---- */
+  function docValidShortCode(c) { return /^[0-9]{6}$/.test(String(c || "")); }
+  /* join box input -> {kind:"short",code} | {kind:"long",id} | null.
+     Old long codes keep working; "123 456" / "123-456" count too. */
+  function docParseJoinCode(raw) {
+    var s = String(raw || "").replace(/^\s+|\s+$/g, "");
+    if (!s) { return null; }
+    var digits = s.replace(/[\s-]/g, "");
+    if (docValidShortCode(digits) && /^[0-9\s-]+$/.test(s)) {
+      return { kind: "short", code: digits };
+    }
+    if (docValidId(s)) { return { kind: "long", id: s }; }
+    return null;
+  }
+  /* share input -> the name being typed (after the last comma) */
+  function docSuggestToken(value) {
+    var v = String(value || "");
+    var at = v.lastIndexOf(",");
+    return {
+      prefix: at === -1 ? "" : v.substring(0, at + 1),
+      token: v.substring(at + 1).replace(/^\s+|\s+$/g, "").toLowerCase()
+    };
+  }
+  function docRoleFor(d, uid) {
+    if (!d || !uid) { return "viewer"; }
+    if (d.owner === uid) { return "owner"; }
+    if (d.editors && d.editors[uid] === true) { return "editor"; }
+    return "viewer"; /* viewers list or public: read-only either way */
+  }
+  function docRandomCode() {
+    var n;
+    try {
+      var a = new Uint32Array(1);
+      crypto.getRandomValues(a);
+      n = a[0] % 900000;
+    } catch (e) { n = Math.floor(Math.random() * 900000); }
+    return String(100000 + n);
+  }
+  function docSetup211() {
+    /* save button, first in the toolbar row */
+    var bar = docEl("doc-download-btn").parentNode;
+    var saveBtn = document.createElement("button");
+    saveBtn.id = "doc-save-btn"; saveBtn.className = "doc-btn";
+    saveBtn.textContent = "save";
+    saveBtn.onclick = function () { docSaveNow(); };
+    bar.insertBefore(saveBtn, bar.firstChild);
+    try {
+      document.addEventListener("keydown", function (e) {
+        if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S") &&
+            docCurrentId && !docEl("doc-edit-view").className) {
+          if (e.preventDefault) { e.preventDefault(); }
+          docSaveNow();
+        }
+      });
+    } catch (eKS) {}
+    /* view/edit picker + autocomplete box in the share popup */
+    var nameInput = docEl("doc-share-name");
+    var nameRow = nameInput.parentNode;
+    var permRow = document.createElement("div");
+    permRow.id = "doc-perm-row"; permRow.className = "doc-row";
+    var permLabel = document.createElement("span");
+    permLabel.textContent = "they can: ";
+    permRow.appendChild(permLabel);
+    function permBtn(id, label, perm) {
+      var b = document.createElement("button");
+      b.id = id; b.className = "doc-btn doc-btn2"; b.textContent = label;
+      b.onclick = function () { docSetSharePerm(perm); };
+      permRow.appendChild(b);
+      return b;
+    }
+    permBtn("doc-perm-view", "view only", "view");
+    permBtn("doc-perm-edit", "edit", "edit");
+    var permHint = document.createElement("p");
+    permHint.id = "doc-perm-hint"; permHint.className = "doc-note";
+    nameRow.parentNode.insertBefore(permRow, nameRow);
+    nameRow.parentNode.insertBefore(permHint, nameRow);
+    var suggest = document.createElement("div");
+    suggest.id = "doc-share-suggest";
+    nameRow.parentNode.insertBefore(suggest, nameRow.nextSibling);
+    nameInput.oninput = function () { docSuggestInput(); };
+    nameInput.onkeydown = function (e) {
+      if (e && (e.keyCode === 13 || e.key === "Enter") && docSuggestNames.length) {
+        if (e.preventDefault) { e.preventDefault(); }
+        docSuggestPick(docSuggestNames[0]);
+      }
+    };
+    docSetSharePerm("edit");
+    /* code display: short code big, long code as backup, new-code btn */
+    var codeEl = docEl("doc-code");
+    var longLine = document.createElement("p");
+    longLine.id = "doc-code-long"; longLine.className = "doc-note";
+    codeEl.parentNode.parentNode.insertBefore(longLine, codeEl.parentNode.nextSibling);
+    var newCodeBtn = document.createElement("button");
+    newCodeBtn.id = "doc-code-new"; newCodeBtn.className = "doc-btn doc-btn2";
+    newCodeBtn.textContent = "make a new code";
+    newCodeBtn.onclick = function () { docNewCode(); };
+    longLine.parentNode.insertBefore(newCodeBtn, longLine.nextSibling);
+    var codeHint = document.createElement("p");
+    codeHint.id = "doc-code-hint"; codeHint.className = "doc-note";
+    codeHint.textContent = "anyone you share with can open this doc with the 6-digit code. the code alone does not open a private doc - add their username above, or make the doc public.";
+    newCodeBtn.parentNode.insertBefore(codeHint, newCodeBtn.nextSibling);
+    /* join box accepts both codes */
+    var join = docEl("doc-join-code");
+    join.placeholder = "6-digit code or long doc code";
+    join.maxLength = 64;
+    join.setAttribute("autocomplete", "off");
+  }
+  function docSetSharePerm(perm) {
+    docSharePerm = perm === "view" ? "view" : "edit";
+    var v = docEl("doc-perm-view"), e = docEl("doc-perm-edit"),
+        hint = docEl("doc-perm-hint");
+    if (v) {
+      v.className = "doc-btn doc-btn2" + (docSharePerm === "view" ? " doc-picked" : "");
+      v.setAttribute("aria-pressed", docSharePerm === "view" ? "true" : "false");
+    }
+    if (e) {
+      e.className = "doc-btn doc-btn2" + (docSharePerm === "edit" ? " doc-picked" : "");
+      e.setAttribute("aria-pressed", docSharePerm === "edit" ? "true" : "false");
+    }
+    if (hint) {
+      hint.textContent = docSharePerm === "view" ?
+        "view only: they can read this doc, but not change it." :
+        "edit: they can read and change this doc.";
+    }
+  }
+  /* save button: run the normal autosave right now, no debounce */
+  function docSaveNow() {
+    var uid = docCheckAuth();
+    if (!uid || !docCurrentId) { return; }
+    if (!docCanEdit()) { docMsg("view only - only editors can change this doc."); return; }
+    if (docPendingRemote) {
+      docMsg("a collaborator saved newer changes - choose below first.");
+      docConflictUi(); return;
+    }
+    if (docPendingSave) { docEl("doc-saved").textContent = "saving..."; return; }
+    if (!docDirty) { docEl("doc-saved").textContent = "saved"; docMsg("already saved."); return; }
+    docAutosave(true);
+  }
+  /* ---- username autocomplete ---- */
+  function docSuggestHide() {
+    docSuggestNames = [];
+    var box = docEl("doc-share-suggest");
+    if (box) { box.innerHTML = ""; }
+  }
+  function docSuggestInput() {
+    if (docSuggestTimer) { clearTimeout(docSuggestTimer); docSuggestTimer = null; }
+    var parts = docSuggestToken(docEl("doc-share-name").value);
+    var token = parts.token;
+    if (token.length < 2 || !/^[a-z0-9_-]+$/.test(token)) {
+      docSuggestGen++; docSuggestHide(); return;
+    }
+    var gen = ++docSuggestGen;
+    docSuggestTimer = setTimeout(function () {
+      docSuggestTimer = null;
+      if (gen !== docSuggestGen) { return; }
+      if (docSuggestCache[token]) { docSuggestRender(token, docSuggestCache[token]); return; }
+      db.ref("usernames").orderByKey().startAt(token)
+        .endAt(token + "\uf8ff").limitToFirst(8)
+        .once("value", function (snap) {
+          var names = [], v = snap.val() || {}, k;
+          for (k in v) { if (v.hasOwnProperty(k)) { names.push(k); } }
+          names.sort();
+          docSuggestCache[token] = names;
+          if (gen === docSuggestGen) { docSuggestRender(token, names); }
+        }, function () { if (gen === docSuggestGen) { docSuggestHide(); } });
+    }, 250);
+  }
+  function docSuggestRender(token, names) {
+    var box = docEl("doc-share-suggest");
+    if (!box) { return; }
+    var listed = {}, me = "";
+    try { me = displayName(); } catch (eMe) {}
+    docSuggestToken(docEl("doc-share-name").value).prefix
+      .split(",").forEach(function (p) {
+        var n = p.replace(/^\s+|\s+$/g, "").toLowerCase();
+        if (n) { listed[n] = 1; }
+      });
+    docSuggestNames = names.filter(function (n) {
+      return !listed[n] && n !== me;
+    }).slice(0, 6);
+    box.innerHTML = "";
+    docSuggestNames.forEach(function (name) {
+      var b = document.createElement("button");
+      b.className = "doc-btn doc-btn2"; b.textContent = name;
+      b.onclick = function () { docSuggestPick(name); };
+      box.appendChild(b);
+    });
+  }
+  function docSuggestPick(name) {
+    var input = docEl("doc-share-name");
+    var parts = docSuggestToken(input.value);
+    input.value = (parts.prefix ? parts.prefix + " " : "") + name + ", ";
+    docSuggestGen++; docSuggestHide();
+    try { input.focus(); } catch (eF) {}
+  }
+  /* ---- 6-digit code ---- */
+  function docRenderCode() {
+    var codeEl = docEl("doc-code"), longLine = docEl("doc-code-long"),
+        newBtn = docEl("doc-code-new");
+    if (!codeEl || !docCurrentId) { return; }
+    codeEl.textContent = docShortCode || docCurrentId;
+    if (longLine) {
+      longLine.textContent = docShortCode ?
+        "long code (backup): " + docCurrentId : "";
+    }
+    if (newBtn) { newBtn.style.display = docRole === "owner" ? "" : "none"; }
+  }
+  /* claim one specific code by transaction; cb(true) won it,
+     cb(false) someone else holds it, cb(null) not available */
+  function docClaimSpecific(code, id, uid, cb) {
+    db.ref("docCodes/" + code).transaction(function (cur) {
+      if (cur === null) { return { doc: id, owner: uid }; }
+      return; /* abort: taken */
+    }, function (err, committed) {
+      if (err) { docCodesUnavailable = true; cb(null); return; }
+      cb(!!committed);
+    });
+  }
+  /* claim a fresh random code, retrying past collisions */
+  function docClaimFresh(id, uid, tries, cb) {
+    if (tries <= 0) { cb(null); return; }
+    var code = docRandomCode();
+    docClaimSpecific(code, id, uid, function (won) {
+      if (won === null) { cb(null); return; }
+      if (won) { cb(code); return; }
+      docClaimFresh(id, uid, tries - 1, cb);
+    });
+  }
+  function docAdoptCode(id, code) {
+    if (docCurrentId === id) { docShortCode = code; docRenderCode(); }
+    if (docCache[id]) { docCache[id].code = code; }
+    /* mirror on the doc, best-effort (denied pre-rules) */
+    db.ref("docs/" + id + "/code").set(code, function () {});
+  }
+  /* owner opening a doc: make sure it has a working 6-digit code */
+  function docEnsureCode(d, uid) {
+    if (!d || d.owner !== uid || !docCurrentId) { return; }
+    if (docCodeBusy || docCodesUnavailable) { return; }
+    var id = docCurrentId;
+    var attemptKey = id + ":" + (d.code || "");
+    if (docCodeAttempted === attemptKey) { return; }
+    docCodeAttempted = attemptKey;
+    docCodeBusy = true;
+    function fresh() {
+      docClaimFresh(id, uid, 12, function (code) {
+        docCodeBusy = false;
+        if (code) { docAdoptCode(id, code); }
+      });
+    }
+    if (docValidShortCode(d.code)) {
+      docShortCode = d.code; docRenderCode();
+      /* repair a missing/stolen mapping for the mirrored code */
+      db.ref("docCodes/" + d.code + "/doc").once("value", function (snap) {
+        if (snap.val() === id) { docCodeBusy = false; return; }
+        if (!snap.exists()) {
+          docClaimSpecific(d.code, id, uid, function (won) {
+            if (won) { docCodeBusy = false; return; }
+            if (won === null) { docCodeBusy = false; return; }
+            fresh(); /* lost the race: take a different code */
+          });
+          return;
+        }
+        fresh(); /* that code now points at another doc */
+      }, function () { docCodesUnavailable = true; docCodeBusy = false; });
+      return;
+    }
+    fresh();
+  }
+  function docNewCode() {
+    var uid = docCheckAuth();
+    if (!uid || !docCurrentId || docRole !== "owner" || docCodeBusy) { return; }
+    var id = docCurrentId, old = docShortCode;
+    docCodeBusy = true; docCodesUnavailable = false; docCodeAttempted = "";
+    /* clear the mirror first: rules only let a doc claim a code
+       while its mirror is absent or already that code */
+    db.ref("docs/" + id + "/code").remove(function (err) {
+      if (err) {
+        docCodeBusy = false; docCodesUnavailable = true;
+        docMsg("6-digit codes are not available yet - share the long code below.");
+        return;
+      }
+      docClaimFresh(id, uid, 12, function (code) {
+        docCodeBusy = false;
+        if (!code) {
+          if (old) { db.ref("docs/" + id + "/code").set(old, function () {}); }
+          docMsg("could not make a new code - try again.");
+          return;
+        }
+        docAdoptCode(id, code);
+        if (old && old !== code) {
+          db.ref("docCodes/" + old).remove(function () {});
+        }
+        docMsg("new doc code: " + code + ". the old code no longer works.");
+      });
+    });
+  }
+  /* open a shared doc by its long id (join box + short-code lookup) */
+  function docJoinOpen(code, uid) {
+    if (docJoinBusy) { return; }
+    docJoinBusy = true;
+    db.ref("docs/" + code).once("value", function (snap) {
+      if (uid !== myUid()) { docJoinBusy = false; return; }
+      if (!snap.exists()) { docJoinBusy = false; docMsg("no doc with that code (or you are not shared on it yet)."); return; }
+      var joined = snap.val() || {};
+      db.ref("userDocs/" + uid + "/" + code).set(true, function () {
+        docJoinBusy = false;
+        if (uid !== myUid()) { return; }
+        var role = docRoleFor(joined, uid);
+        docMsg(role === "viewer" ?
+          (joined.viewers && joined.viewers[uid] === true ?
+            "shared doc added - you can view it, only editors can change it." :
+            "public doc added - you can read it, only editors can change it.") :
+          "shared doc added.");
+        docOpen(code);
+      });
+    }, function () { docJoinBusy = false; docMsg("no access - ask the owner to add your username first."); });
+  }
+  /* owner switches one person between view and edit */
+  function docSwitchPerm(personUid, toPerm) {
+    if (!docCurrentId || docRole !== "owner") { return; }
+    var id = docCurrentId;
+    var grant = toPerm === "view" ? "viewers" : "editors";
+    var other = toPerm === "view" ? "editors" : "viewers";
+    db.ref("docs/" + id + "/" + grant + "/" + personUid).set(true, function (err) {
+      if (err) {
+        docMsg(toPerm === "view" ?
+          "view-only sharing is not available yet." : "could not change that.");
+        return;
+      }
+      db.ref("docs/" + id + "/" + other + "/" + personUid).remove(function (rerr) {
+        if (rerr && toPerm === "view") {
+          docMsg("they can view now, but removing editor access did not work - try again.");
+          return;
+        }
+        docMsg(toPerm === "view" ? "they can view only now." : "they can edit now.");
+      });
+    });
+  }
+
   function docHideShare() { var p = docEl("doc-share-popup"); if (p) { p.className = "doc-hidden"; } }
   docSetupLayout();
   (function () {
@@ -495,7 +856,7 @@
     var pub = docVisibility === "public";
     stat.textContent = pub ?
       "this doc is public: anyone signed in with the doc code can read it. only you and your editors can change it." :
-      "this doc is private: only you and your editors can open it.";
+      "this doc is private: only you, your editors, and people you shared view-only with can open it.";
     if (docRole !== "owner") {
       stat.textContent += " only the owner can change this.";
     }
@@ -516,7 +877,7 @@
       }
       docMsg(v === "public" ?
         "public now - anyone signed in with the doc code can read it." :
-        "private now - only you and your editors can open it.");
+        "private now - only you and the people you shared with can open it.");
     });
   }
   /* text style: font + layout, saved on the doc for everyone */
@@ -796,7 +1157,9 @@
       });
     }, function () {
       if (docCurrentId === id) {
-        msg.textContent = "version history is not available yet.";
+        msg.textContent = docCanEdit() ?
+          "version history is not available yet." :
+          "version history is for the owner and editors.";
       }
     });
   }
@@ -1206,7 +1569,9 @@
         var s = document.createElement("span"); s.className = "doc-item-s";
         s.textContent = docWords(d.body) + " words · edited " + fmtMsgStamp(d.updated) +
           (d.visibility === "public" ? " · public" : "") +
-          (d.owner !== uid ? " · shared with you" : (d.editors ? " · shared" : ""));
+          (d.owner !== uid ?
+            " · shared with you" + (docRoleFor(d, uid) === "editor" ? " · can edit" : " · can view") :
+            ((d.editors || d.viewers) ? " · shared" : ""));
         b.appendChild(t); b.appendChild(s);
         b.onclick = function () { docOpen(did); };
         list.appendChild(b);
@@ -1267,7 +1632,8 @@
   function docShowList() {
     docHideShare(); docHidePopups(); docDetach();
     docCurrentId = null; docPendingRemote = null;
-    docRole = null; docUndoStack = []; docRedoStack = []; docLastKnown = null;
+    docRole = null; docShortCode = null; docCodeAttempted = "";
+    docUndoStack = []; docRedoStack = []; docLastKnown = null;
     docEditTitle(false);
     docDirty = false; docFocused = false; docKnownUpdated = 0;
     docRetryDelay = 2000; docConflictUi();
@@ -1276,34 +1642,51 @@
   }
   function docRenderEditors(d) {
     var box = docEl("doc-editors"); box.innerHTML = "";
-    var uid = myUid(), eds = d.editors || {}, any = false;
-    for (var eid in eds) {
-      if (!eds.hasOwnProperty(eid)) { continue; }
+    var uid = myUid(), eds = d.editors || {}, vws = d.viewers || {}, any = false;
+    function personRow(personUid, roleLabel, grantPath, switchLabel, switchPerm) {
       any = true;
-      (function (editorUid) {
-        var row = document.createElement("p"); row.className = "doc-note";
-        var label = document.createElement("span"); label.textContent = "editor: …";
-        row.appendChild(label);
-        var forDoc = docCurrentId;
-        db.ref("users/" + editorUid + "/name").once("value", function (ns) {
-          if (docCurrentId === forDoc) {
-            label.textContent = "editor: " + (ns.val() || editorUid);
-          }
-        });
-        if (d.owner === uid) {
-          var rm = document.createElement("button");
-          rm.className = "doc-btn doc-btn2"; rm.textContent = "remove";
-          rm.onclick = function () {
-            db.ref("docs/" + docCurrentId + "/editors/" + editorUid).remove(function (err) {
-              docMsg(err ? "could not remove editor." : "editor removed.");
-            });
-          };
-          row.appendChild(document.createTextNode(" ")); row.appendChild(rm);
+      var row = document.createElement("p"); row.className = "doc-note";
+      var label = document.createElement("span");
+      label.textContent = roleLabel + ": …";
+      row.appendChild(label);
+      var forDoc = docCurrentId;
+      db.ref("users/" + personUid + "/name").once("value", function (ns) {
+        if (docCurrentId === forDoc) {
+          label.textContent = roleLabel + ": " + (ns.val() || personUid);
         }
-        box.appendChild(row);
-      })(eid);
+      });
+      if (d.owner === uid) {
+        var sw = document.createElement("button");
+        sw.className = "doc-btn doc-btn2"; sw.textContent = switchLabel;
+        sw.onclick = function () { docSwitchPerm(personUid, switchPerm); };
+        var rm = document.createElement("button");
+        rm.className = "doc-btn doc-btn2"; rm.textContent = "remove";
+        rm.onclick = function () {
+          db.ref("docs/" + docCurrentId + "/" + grantPath + "/" + personUid)
+            .remove(function (err) {
+              docMsg(err ? "could not remove them." :
+                (roleLabel === "editor" ? "editor removed." : "viewer removed."));
+            });
+        };
+        row.appendChild(document.createTextNode(" "));
+        row.appendChild(sw);
+        row.appendChild(document.createTextNode(" "));
+        row.appendChild(rm);
+      }
+      box.appendChild(row);
     }
-    if (!any) { box.innerHTML = "<p class=\"doc-note\">no editors yet — just you.</p>"; }
+    for (var eid in eds) {
+      if (eds.hasOwnProperty(eid)) {
+        personRow(eid, "editor", "editors", "make viewer", "view");
+      }
+    }
+    for (var vid in vws) {
+      /* editor wins if someone is somehow on both lists */
+      if (vws.hasOwnProperty(vid) && eds[vid] !== true) {
+        personRow(vid, "viewer", "viewers", "make editor", "edit");
+      }
+    }
+    if (!any) { box.innerHTML = "<p class=\"doc-note\">no one else yet — just you.</p>"; }
   }
   function docApplyRemote(d) {
     docEl("doc-title").value = d.title || "";
@@ -1318,9 +1701,13 @@
     docUpdateWords(); docUpdateUndoBtns(); docRenderEditors(d);
   }
   function docSyncMeta(d, uid) {
-    docRole = d.owner === uid ? "owner" :
-      ((d.editors && d.editors[uid] === true) ? "editor" : "viewer");
+    docRole = docRoleFor(d, uid);
     docVisibility = d.visibility === "public" ? "public" : "private";
+    if (docValidShortCode(d.code)) { docShortCode = d.code; }
+    docRenderCode();
+    docEnsureCode(d, uid);
+    var saveBtn = docEl("doc-save-btn");
+    if (saveBtn) { saveBtn.disabled = !docCanEdit(); }
     docApplyStyle(d.style || null);
     docEl("doc-title").readOnly = !docCanEdit();
     docEl("doc-body").readOnly = !docCanEdit();
@@ -1355,6 +1742,8 @@
     /* item 4: never carry the last doc's timestamp/dirty/focus over */
     docDirty = false; docFocused = false; docKnownUpdated = 0;
     docRole = null; docVisibility = "private";
+    docShortCode = null; docCodeAttempted = ""; docSetSharePerm("edit");
+    docSuggestHide();
     docUndoStack = []; docRedoStack = []; docLastKnown = null;
     docLastVersionAt = 0; docLastVersionTitle = null; docLastVersionBody = null;
     docSetTitleText("loading..."); docEditTitle(false);
@@ -1366,7 +1755,7 @@
     docEl("doc-files-view").className = "doc-hidden";
     docEl("docs-tabs").className = "doc-hidden";
     docEl("doc-edit-view").className = "";
-    docEl("doc-code").textContent = id;
+    docRenderCode();
     docEl("doc-saved").textContent = "loading...";
     try { window.scrollTo(0, 0); } catch (e) {}
     docRef = db.ref("docs/" + id);
@@ -1460,11 +1849,11 @@
     };
     box.appendChild(load); box.appendChild(document.createTextNode(" ")); box.appendChild(keep);
   }
-  function docAutosave() {
+  function docAutosave(immediate) {
     var uid = docCheckAuth();
     if (!uid || !docCurrentId) { return; }
     if (!docCanEdit()) {
-      docEl("doc-saved").textContent = "public doc - read only, only editors can change it";
+      docEl("doc-saved").textContent = "view only - only editors can change this doc";
       return;
     }
     docDirty = true;
@@ -1539,7 +1928,7 @@
           docVersionSnapshot(false);
         }
       });
-    }, 600);
+    }, immediate ? 0 : 600);
   }
   function docSlug(t) {
     t = (t || "untitled").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -1637,25 +2026,29 @@
     });
   };
   docEl("doc-join-btn").onclick = function () {
-    var uid = docCheckAuth(), code = (docEl("doc-join-code").value || "").replace(/^\s+|\s+$/g, "");
-    if (!uid || !code) { docMsg("paste a doc code first."); return; }
-    if (!docValidId(code)) { docMsg("that doc code does not look right."); return; }
+    var uid = docCheckAuth();
+    var parsed = docParseJoinCode(docEl("doc-join-code").value || "");
+    if (!uid || !parsed) {
+      docMsg(uid ? "that doc code does not look right - use the 6-digit code or the long code." :
+        "sign in to use docs.");
+      return;
+    }
     if (docJoinBusy) { return; }
+    if (parsed.kind === "long") { docJoinOpen(parsed.id, uid); return; }
     docJoinBusy = true;
-    db.ref("docs/" + code).once("value", function (snap) {
-      if (uid !== myUid()) { docJoinBusy = false; return; }
-      if (!snap.exists()) { docJoinBusy = false; docMsg("no doc with that code (or you are not an editor yet)."); return; }
-      var joined = snap.val() || {};
-      db.ref("userDocs/" + uid + "/" + code).set(true, function () {
-        docJoinBusy = false;
-        if (uid !== myUid()) { return; }
-        docMsg(joined.visibility === "public" && joined.owner !== uid &&
-          !(joined.editors && joined.editors[uid] === true) ?
-          "public doc added - you can read it, only editors can change it." :
-          "shared doc added.");
-        docOpen(code);
-      });
-    }, function () { docJoinBusy = false; docMsg("no access — ask the owner to add your username first."); });
+    db.ref("docCodes/" + parsed.code + "/doc").once("value", function (snap) {
+      docJoinBusy = false;
+      if (uid !== myUid()) { return; }
+      var target = snap.val();
+      if (!docValidId(target)) {
+        docMsg("no doc with that code. check the 6 digits, or use the long doc code.");
+        return;
+      }
+      docJoinOpen(target, uid);
+    }, function () {
+      docJoinBusy = false;
+      docMsg("6-digit codes are not available yet - ask for the long doc code, or ask the owner to add your username.");
+    });
   };
   docEl("doc-title").oninput = function () {
     docNoteEdit(); docSetTitleText(docEl("doc-title").value); docAutosave();
@@ -1679,7 +2072,8 @@
     var unsaved = (docDirty || docPendingRemote) ? " you have unsaved changes too." : "";
     if (d && d.owner !== uid) {
       var viewer = docRole === "viewer";
-      askConfirm(viewer ?
+      var listedViewer = !!(d.viewers && d.viewers[uid] === true);
+      askConfirm(viewer && !listedViewer ?
         "remove this public doc from your docs? it stays public for everyone else." + unsaved :
         "leave this shared doc? it stays with the owner." + unsaved, function () {
         docDetach();
@@ -1693,6 +2087,11 @@
     }
     askConfirm("delete \"" + (docEl("doc-title").value || "untitled") + "\" for everyone? its version history goes too. this cannot be undone." + unsaved, function () {
       docDetach();
+      /* free the 6-digit code so it can be claimed again later */
+      var deadCode = docShortCode || (d && d.code);
+      if (docValidShortCode(deadCode)) {
+        db.ref("docCodes/" + deadCode).remove();
+      }
       /* versions/comments first: their delete rules check the doc owner */
       db.ref("docComments/" + id).remove();
       if (docPinnedId === id) { docTogglePin(id); }
@@ -1764,7 +2163,7 @@
       });
     });
   }
-  function docShareDm(inviteeUid, name, title, docId, preview, note, cb) {
+  function docShareDm(inviteeUid, name, title, docId, preview, note, perm, cb) {
     var me = myUid();
     var docTitle = String(title || "untitled").substring(0, 120);
     var docPreview = String(preview || "").replace(/\s+/g, " ")
@@ -1773,6 +2172,7 @@
     var text = displayName() + " sent you a doc! " + docTitle +
       (cleanNote ? "\n" + (isMod ? cleanNote : censor(cleanNote)) : "") +
       (docPreview ? "\n\u201c" + docPreview + (docPreview.length >= 120 ? "\u2026" : "") + "\u201d" : "") +
+      (perm === "view" ? "\nyou can view it." : "\nyou can edit it.") +
       "\ntap to open: #doc/" + docId;
     var docMeta = { docId: docId, docTitle: docTitle, docPreview: docPreview };
     if (!me) { cb(""); return; }
@@ -1841,7 +2241,7 @@
     if (docShareBusy) { return; }
     if (!docCurrentId) { return; }
     if (docRole !== "owner") {
-      docMsg("only the owner can add editors. you can still copy the doc code below.");
+      docMsg("only the owner can share this doc. you can still copy the doc code below.");
       return;
     }
     var raw = (docEl("doc-share-name").value || "").toLowerCase();
@@ -1860,6 +2260,7 @@
     }
     var noteEl = docEl("doc-share-note-text");
     var note = noteEl ? (noteEl.value || "").replace(/^\s+|\s+$/g, "").substring(0, 300) : "";
+    var perm = docSharePerm;
     var sharedDocId = docCurrentId;
     var sharedTitle = docEl("doc-title").value || "untitled";
     var sharedBody = docEl("doc-body").value || "";
@@ -1871,11 +2272,14 @@
         docShareBusy = false;
         if (added.length) {
           docEl("doc-share-name").value = "";
+          docSuggestHide();
           if (noteEl) { noteEl.value = ""; }
         }
         var msg = "";
         if (added.length) {
-          msg += "shared with " + added.join(", ") + "! they got a note and a DM" +
+          msg += "shared with " + added.join(", ") + " (" +
+            (perm === "view" ? "can view" : "can edit") +
+            ")! they got a note and a DM" +
             (note ? " with your note" : "") + ".";
         }
         if (notFound.length) {
@@ -1893,8 +2297,25 @@
         if (!snap.exists()) { notFound.push(name); shareNext(); return; }
         var inviteeUid = snap.val();
         if (inviteeUid === myUid()) { failed.push(name + " (that's you)"); shareNext(); return; }
-        db.ref("docs/" + sharedDocId + "/editors/" + inviteeUid).set(true, function (err) {
-          if (err) { failed.push(name); shareNext(); return; }
+        var grantPath = perm === "view" ? "viewers" : "editors";
+        var otherPath = perm === "view" ? "editors" : "viewers";
+        db.ref("docs/" + sharedDocId + "/" + grantPath + "/" + inviteeUid).set(true, function (err) {
+          if (err) {
+            /* never fall back to editor when view-only was picked */
+            failed.push(name + (perm === "view" ?
+              " (view-only sharing is not available yet)" : ""));
+            shareNext(); return;
+          }
+          /* take them off the other list so the permission is exact */
+          db.ref("docs/" + sharedDocId + "/" + otherPath + "/" + inviteeUid)
+            .remove(function (rerr) {
+              if (rerr && perm === "view") {
+                dmNotes.push("(" + name +
+                  " could still edit - removing editor access did not work, try again.)");
+              }
+              finishShare();
+            });
+          function finishShare() {
           added.push(name);
           var left = 2;
           function oneDone() { if (--left === 0) { shareNext(); } }
@@ -1908,15 +2329,17 @@
             refPath: "docs",
             at: Date.now()
           };
+          notif.perm = perm;
           if (note) { notif.note = isMod ? note : censor(note); }
           db.ref("mentionNotifs/" + inviteeUid).push(notif, function () { oneDone(); });
-          docShareDm(inviteeUid, name, sharedTitle, sharedDocId, sharedBody, note,
+          docShareDm(inviteeUid, name, sharedTitle, sharedDocId, sharedBody, note, perm,
             function (status) {
               if (status && status.indexOf("DM request") !== -1) {
                 dmNotes.push("(" + name + ": " + status + ")");
               }
               oneDone();
             });
+          }
         });
       }, function () { failed.push(name); shareNext(); });
     }
@@ -1927,7 +2350,9 @@
   };
   docEl("doc-copy-btn").onclick = function () {
     var title = docEl("doc-title").value || "untitled", body = docEl("doc-body").value || "";
-    var text = title + "\n\n" + body + "\n\n— from readium docs. doc code: " + docCurrentId +
+    var text = title + "\n\n" + body + "\n\n— from readium docs. doc code: " +
+      (docShortCode || docCurrentId) +
+      (docShortCode ? " (long code: " + docCurrentId + ")" : "") +
       " (" + location.origin + location.pathname + "#docs-screen)";
     function done() { docMsg("copied! paste it to someone — the doc code is in there too."); }
     if (navigator.clipboard && navigator.clipboard.writeText) {
