@@ -1959,6 +1959,7 @@
 <div id="log-jan-entry" class="hidden">
 <h2>jan 1, 2027</h2>
     <p><b>the stolen stars</b> - the january event is live! the village went dark and its stars were scattered. find today's main code hidden somewhere on readium to unlock the event, solve the shadow puzzles, hunt for hidden codes, and return stars with your team to light the village again. codes are personal - a hiding spot shows your own code, so sharing yours will not work for anyone else. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
+    <p><b>xp reset + safer xp</b> - everyone's xp starts fresh at 0, and xp changes are now recorded in a ledger so balances, store buys and tips can't be faked. store items you own stay yours.</p>
     <p><b>kindle layout fix</b> - pc mode no longer turns on on kindles, so home keeps the normal kindle layout with the right-size logo and buttons.</p>
     <p><b>smaller event button</b> - the january event button on home is now the same size as the other buttons.</p>
     <p><b>january event fixes</b> - stars claim even before you sort into a team, and the game now tells you exactly when you hit the daily star limits. the sort button and event banner sit properly on the home screen, hidden stars are smaller and disappear once claimed, and the january event now shows how close your team is to rescuing li na plus a weekly quest.</p>
@@ -7526,7 +7527,10 @@
   /* banned users lose all their XP */
   function zeroXp(uid) {
     if (!uid) { return; }
-    db.ref("xp/" + uid).set({ xp: 0 });
+    db.ref("xp/" + uid + "/xp").once("value", function (snap) {
+      var bal = (typeof snap.val() === "number") ? snap.val() : 0;
+      if (bal > 0) { changeXp(uid, -bal, "xp removed (banned)"); }
+    });
     var now2 = new Date();
     db.ref("xpDaily/" + xpDayKey(now2) + "/" + uid).set(0);
     db.ref("xpWeekly/" + xpWeekKey(now2) + "/" + uid).set(0);
@@ -12661,9 +12665,7 @@ function lhWbInit() {
           try { last = parseInt(localStorage.getItem(k) || "0", 10); } catch (e) {}
           if (Date.now() - last < 3600000) { flashNotice("you already appreciated this one!"); return; }
           try { localStorage.setItem(k, String(Date.now())); } catch (e2) {}
-          db.ref("xpTips/" + authorUid).push({ fromUid: myUid(), fromName: displayName(), amt: 1, at: Date.now() }).then(function () { /* batch3-appreciate-tip */
-            flashNotice("you gave " + authorName + " +1 xp for being awesome!");
-          }).catch(function () { flashNotice("appreciated!"); });
+          tipXp(authorUid, 1); /* phase-a: appreciate deducts like a tip */
         };
       })(postId, p.uid, p.name || "them");
       row.appendChild(apb);
@@ -13163,60 +13165,88 @@ var xpNodeChecked = {}; // uid -> true once xp/<uid> existence verified (2026-12
    denied by the throttle requirement, which is the point. */
 var xpGrantChain = Promise.resolve();
 var xpGrantLastAt = 0;
-function xpSelfGrant(uid, n, reason) {
+/* xp ledger (phase A): every balance change is ONE atomic multi-path
+   write: xpLedger/<uid>/<entry> {amt,type,ref,prev,ts} + xpWallet head
+   advance + xp/<uid>/xp increment (+ xpThrottle for earn, + caller
+   extra paths like store item / tip inbox / boost expiry). Rules
+   require delta == entry amt, entry prev == old head, spend amt ==
+   -catalog price, tip debit proof, one-shot tip claim. Serial queue
+   so head reads never race our own writes; one retry on head race. */
+function xpLedgerWrite(uid, amt, type, ref, opts, cb) {
+  opts = opts || {};
+  function attempt(triesLeft) {
+    var reads = [db.ref("xpWallet/" + uid).once("value")];
+    if (type === "earn") { reads.push(db.ref("xpThrottle/" + uid).once("value")); }
+    return Promise.all(reads).then(function (snaps) {
+      var wallet = snaps[0].val() || {};
+      var head = (typeof wallet.head === "string" && wallet.head) ? wallet.head : "genesis";
+      var entryId = opts.entryId || db.ref("xpLedger/" + uid).push().key;
+      var up = {};
+      up["xpLedger/" + uid + "/" + entryId] = {
+        amt: amt, type: type, ref: String(ref || ""), prev: head,
+        ts: firebase.database.ServerValue.TIMESTAMP
+      };
+      up["xpWallet/" + uid] = { head: entryId };
+      up["xp/" + uid + "/xp"] = firebase.database.ServerValue.increment(amt);
+      if (type === "earn") {
+        var t = (snaps[1] && snaps[1].val()) || {};
+        var day = Math.floor(Date.now() / 86400000);
+        var total = (t.day === day && typeof t.dayTotal === "number") ? t.dayTotal : 0;
+        if (!isFounderUid(uid) && total + amt > 3000) {
+          try { flashNotice("daily xp cap reached - more tomorrow!"); } catch (e) {}
+          if (cb) { cb(false); }
+          return;
+        }
+        up["xpThrottle/" + uid] = {
+          last: firebase.database.ServerValue.TIMESTAMP, amt: amt,
+          day: day, dayTotal: total + amt
+        };
+        xpGrantLastAt = Date.now();
+      }
+      if (opts.extra) {
+        for (var p in opts.extra) {
+          if (Object.prototype.hasOwnProperty.call(opts.extra, p)) { up[p] = opts.extra[p]; }
+        }
+      }
+      return db.ref().update(up).then(function () {
+        if (cb) { cb(true); }
+      }, function () {
+        if (triesLeft > 0) { return attempt(triesLeft - 1); }
+        if (cb) { cb(false); }
+      });
+    }, function () { if (cb) { cb(false); } });
+  }
+  xpGrantChain = xpGrantChain.then(function () { return attempt(1); },
+                                   function () { return attempt(1); });
+}
+function xpBuckets(uid, amt) {
+  if (!amt) { return; }
   var now2 = new Date();
   var paths = ["xpDaily/" + xpDayKey(now2) + "/" + uid,
                "xpWeekly/" + xpWeekKey(now2) + "/" + uid,
                "xpMonthly/" + xpMonthKey(now2) + "/" + uid];
-  var remaining = n, applied = 0;
-  function buckets(amt) { for (var i = 0; i < paths.length; i++) bumpXp(paths[i], amt); }
-  function fallback(chunk, done) {
-    db.ref("xp/" + uid).transaction(function (cur) {
-      if (!cur || typeof cur.xp !== "number") return { xp: chunk };
-      return { xp: Math.max(0, cur.xp + chunk) };
-    }, function (err, committed) {
-      if (committed) { applied += chunk; buckets(chunk); }
-      done();
-    });
+  for (var i = 0; i < paths.length; i++) {
+    if (amt > 0) { bumpXp(paths[i], amt); } else { bumpXpDown(paths[i], amt); }
   }
-  function step() {
-    if (!remaining) { if (applied) logXp(uid, applied, reason); return Promise.resolve(); }
+}
+function xpSelfGrant(uid, n, reason) {
+  var remaining = n, applied = 0;
+  (function step() {
+    if (!remaining) { if (applied) { logXp(uid, applied, reason); } return; }
     var chunk = Math.min(100, remaining); remaining -= chunk;
     var wait = Math.max(0, 1100 - (Date.now() - xpGrantLastAt));
-    return new Promise(function (res) { setTimeout(res, wait); }).then(function () {
-      return db.ref("xpThrottle/" + uid).once("value").then(function (snap) {
-        var t = snap.val() || {};
-        var day = Math.floor(Date.now() / 86400000);
-        var total = (t.day === day && typeof t.dayTotal === "number") ? t.dayTotal : 0;
-        if (!isFounderUid(uid) && total + chunk > 3000) {
-          chunk = 3000 - total;
-          if (chunk <= 0) {
-            try { flashNotice("daily xp cap reached - more tomorrow!"); } catch (e) {}
-            remaining = 0; return step();
-          }
-        }
-        var up = {};
-        up["xp/" + uid + "/xp"] = firebase.database.ServerValue.increment(chunk);
-        up["xpThrottle/" + uid] = { last: firebase.database.ServerValue.TIMESTAMP, amt: chunk, day: day, dayTotal: total + chunk };
-        xpGrantLastAt = Date.now();
-        return db.ref().update(up).then(function () {
-          applied += chunk; buckets(chunk); return step();
-        }, function () {
-          return new Promise(function (res2) { fallback(chunk, res2); }).then(step);
-        });
-      }, function () {
-        return new Promise(function (res2) { fallback(chunk, res2); }).then(step);
+    setTimeout(function () {
+      xpLedgerWrite(uid, chunk, "earn", "xp", null, function (ok) {
+        if (ok) { applied += chunk; xpBuckets(uid, chunk); }
+        else { remaining = 0; }
+        step();
       });
-    });
-  }
-  xpGrantChain = xpGrantChain.then(step, step);
+    }, wait);
+  })();
 }
 function changeXp(uid, n, reason) {
   if (!uid || !n) { return; }
   if (!xpNodeChecked[uid]) {
-    // A missing xp node used to be treated as 0, silently restarting a
-    // real balance near zero. New accounts have no node AND no xpLog;
-    // an account with log history but no node must not be restarted.
     db.ref("xp/" + uid).once("value", function (snap) {
       if (snap.val() && typeof snap.val().xp === "number") { xpNodeChecked[uid] = true; changeXp(uid, n, reason); return; }
       db.ref("xpLog/" + uid).limitToLast(1).once("value", function (lsnap) {
@@ -13226,40 +13256,31 @@ function changeXp(uid, n, reason) {
     }, function () { /* cannot verify: hold rather than risk a reset */ });
     return;
   }
-  if (n > 0 && uid === myUid()) { xpSelfGrant(uid, n, reason); return; }
-  // (2026-12-16) the xp rules cap each write at +1000, so a bigger grant
-  // in one write (critter catch at high levels pays 5 + 2*lvl) was
-  // silently rejected while the game promised the full amount. Apply
-  // big grants in <=1000 chunks, one after another, so it all lands.
-  var now2 = new Date();
-  var paths = ["xpDaily/" + xpDayKey(now2) + "/" + uid,
-               "xpWeekly/" + xpWeekKey(now2) + "/" + uid,
-               "xpMonthly/" + xpMonthKey(now2) + "/" + uid];
-  var remaining = n; /* batch3-xp-actual */
-  var appliedTotal = 0;
+  var me = myUid();
+  if (n > 0 && uid === me && !isFounderUid(me)) { xpSelfGrant(uid, n, reason); return; }
+  if (uid === me && n < 0) {
+    /* own spend (critter store etc): ledger "buy", chunks of 1000 */
+    var rem = n, appliedNeg = 0;
+    (function stepNeg() {
+      if (!rem) { if (appliedNeg) { logXp(uid, appliedNeg, reason); } return; }
+      var chunk = Math.max(-1000, rem); rem -= chunk;
+      xpLedgerWrite(uid, chunk, "buy", "xp", null, function (ok) {
+        if (ok) { appliedNeg += chunk; xpBuckets(uid, chunk); }
+        else { rem = 0; }
+        stepNeg();
+      });
+    })();
+    return;
+  }
+  /* founder grant/take (other uid, or founder self): ledger "adj" */
+  var remaining = n, appliedTotal = 0;
   (function step() {
     if (!remaining) { if (appliedTotal) { logXp(uid, appliedTotal, reason); } return; }
-    var chunk = remaining > 1000 ? 1000 : (remaining < -1000 ? -1000 : remaining);
+    var chunk = remaining > 100000 ? 100000 : (remaining < -100000 ? -100000 : remaining);
     remaining -= chunk;
-    var beforeXp = null;
-    db.ref("xp/" + uid).transaction(function (cur) {
-      if (!cur || typeof cur.xp !== "number") {
-        if (chunk < 0) { return; } // abort: cannot spend from a missing node
-        beforeXp = 0;
-        return { xp: chunk }; // verified new account (no node, no log)
-      }
-      beforeXp = cur.xp;
-      return { xp: Math.max(0, cur.xp + chunk) };
-    }, function (err, committed, snap) {
-      if (committed && snap && snap.val() && typeof snap.val().xp === "number" && beforeXp !== null) {
-        var actual = snap.val().xp - beforeXp;
-        appliedTotal += actual;
-        if (actual) {
-          for (var i = 0; i < paths.length; i++) {
-            if (actual > 0) { bumpXp(paths[i], actual); } /* batch3-xp-bucket-positive: today = earned */
-          }
-        }
-      }
+    xpLedgerWrite(uid, chunk, "adj", "xp", null, function (ok) {
+      if (ok) { appliedTotal += chunk; xpBuckets(uid, chunk); }
+      else { remaining = 0; }
       step();
     });
   })();
@@ -14126,13 +14147,21 @@ function tipInboxCheck() {
     if (!v) { return; }
     Object.keys(v).forEach(function (gid) {
       var tip = v[gid] || {};
-      var amt = Math.max(0, Math.min(1000, parseInt(tip.amt, 10) || 0));
-      db.ref("xpTips/" + me + "/" + gid).remove(function (err) {
-        if (!err && amt > 0) {
-          changeXp(me, amt, "xp gift from " + (tip.fromName || "someone"));
+      var amt = Math.max(0, Math.min(50, parseInt(tip.amt, 10) || 0));
+      if (!amt || tip.claimed) {
+        if (tip.claimed) { db.ref("xpTips/" + me + "/" + gid).remove(); }
+        return;
+      }
+      var extra = {};
+      extra["xpTips/" + me + "/" + gid + "/claimed"] = true;
+      xpLedgerWrite(me, amt, "tip_in", gid,
+        { entryId: "tipin_" + gid, extra: extra }, function (ok) {
+          if (!ok) { return; }
+          db.ref("xpTips/" + me + "/" + gid).remove();
+          logXp(me, amt, "xp gift from " + (tip.fromName || "someone"));
+          xpBuckets(me, amt);
           flashNotice("you got a gift of " + amt + " xp from " + (tip.fromName || "someone") + "!");
-        }
-      });
+        });
     });
   }, function () {});
 }
@@ -14680,16 +14709,16 @@ function tipXp(toUid, amount) {
      published yet) refund me, so a tip can never vanish. */
   var _tipAmt = Math.max(1, Math.min(50, parseInt(amount, 10) || 0));
   if (myXp < _tipAmt) { flashNotice("not enough xp to tip."); return; }
-  changeXp(me, -_tipAmt, "tipped " + _tipAmt + " xp");
-  db.ref("xpTips/" + toUid).push(
-    { fromUid: me, fromName: displayName(), amt: _tipAmt, at: Date.now() },
-    function (err) {
-      if (err) {
-        changeXp(me, _tipAmt, "tip refund (not turned on yet)");
-        flashNotice("tipping isn't turned on yet — your xp was refunded.");
-      } else {
-        flashNotice("tipped " + _tipAmt + " xp! they'll get it next time they open readium.");
-      }
+  var _tipId = db.ref("xpLedger/" + me).push().key;
+  var _extra = {};
+  _extra["xpTips/" + toUid + "/" + _tipId] =
+    { fromUid: me, fromName: displayName(), amt: _tipAmt, at: Date.now() };
+  xpLedgerWrite(me, -_tipAmt, "tip_out", toUid,
+    { entryId: _tipId, extra: _extra }, function (ok) {
+      if (!ok) { flashNotice("tip failed - try again."); return; }
+      logXp(me, -_tipAmt, "tipped " + _tipAmt + " xp");
+      xpBuckets(me, -_tipAmt);
+      flashNotice("tipped " + _tipAmt + " xp! they'll get it next time they open readium.");
     });
   return;
   var k = "xp_cool_tip";
@@ -14937,19 +14966,23 @@ function storeBuyItem(it, buyBtn) {
   if ((it.kind === "pet" || it.kind === "theme") && storeOwned(it.id)) { flashNotice("already owned!"); document.getElementById("store-modal").className = "hidden"; return; }
   if (myXp < it.cost) { flashNotice("not enough xp!"); restoreBuy(); return; }
   if (it.kind === "box") {
-    changeXp(me, -it.cost, "bought a mystery box");
-    restoreBuy();
-    openMysteryBox();
-    document.getElementById("store-modal").className = "hidden";
+    xpLedgerWrite(me, -it.cost, "spend", it.id, null, function (ok) {
+      restoreBuy();
+      if (!ok) { flashNotice("purchase failed."); return; }
+      logXp(me, -it.cost, "bought a mystery box"); xpBuckets(me, -it.cost);
+      document.getElementById("store-modal").className = "hidden";
+      openMysteryBox();
+    });
     return;
   }
   if (it.kind === "boost") {
     db.ref("users/" + me + "/xpBoostUntil").once("value", function (snap) {
       var fresh = snap.val();
       var until = Math.max(Date.now(), (typeof fresh === "number" ? fresh : 0) || myBoostUntil || 0) + 24 * 3600 * 1000;
-      db.ref("users/" + me + "/xpBoostUntil").set(until, function (err) {
-        if (err) { flashNotice("purchase failed."); restoreBuy(); return; }
-        changeXp(me, -it.cost, "bought a 2x xp boost");
+      var extra = {}; extra["users/" + me + "/xpBoostUntil"] = until;
+      xpLedgerWrite(me, -it.cost, "spend", it.id, { extra: extra }, function (ok) {
+        if (!ok) { flashNotice("purchase failed."); restoreBuy(); return; }
+        logXp(me, -it.cost, "bought a 2x xp boost"); xpBuckets(me, -it.cost);
         myBoostUntil = until; renderStore(); refreshHome();
         flashNotice("2x xp for 24 hours!");
         document.getElementById("store-modal").className = "hidden";
@@ -14957,12 +14990,12 @@ function storeBuyItem(it, buyBtn) {
     });
     return;
   }
-  // pet or theme: buy individual
-  var up = {};
-  up["store/" + me + "/" + it.id] = true;
-  db.ref().update(up, function (err) {
-    if (!err) {
-      changeXp(me, -it.cost, "bought " + it.name);
+  // pet or theme: atomic spend + item grant
+  var extra = {};
+  extra["store/" + me + "/" + it.id] = true;
+  xpLedgerWrite(me, -it.cost, "spend", it.id, { extra: extra }, function (ok) {
+    if (ok) {
+      logXp(me, -it.cost, "bought " + it.name); xpBuckets(me, -it.cost);
       if (!myStore) { myStore = {}; }
       myStore[it.id] = true;
       // auto-select the purchased item
@@ -15063,10 +15096,13 @@ function storeBuyBtn(it, after, consumable) {
   buy.textContent = "buy (" + it.cost + " xp)";
   buy.onclick = function () {
     if (myXp < it.cost) { flashNotice("not enough xp!"); return; }
-    changeXp(me, -it.cost, "bought " + it.name);
-    if (consumable) { if (after) { after(); } return; }
-    var up = {}; up["store/" + me + "/" + it.id] = true;
-    db.ref().update(up, function () { if (after) { after(); } });
+    var extra = {};
+    if (!consumable) { extra["store/" + me + "/" + it.id] = true; }
+    xpLedgerWrite(me, -it.cost, "spend", it.id, { extra: extra }, function (ok) {
+      if (!ok) { flashNotice("purchase failed."); return; }
+      logXp(me, -it.cost, "bought " + it.name); xpBuckets(me, -it.cost);
+      if (after) { after(); }
+    });
   };
   return buy;
 }
@@ -15140,19 +15176,11 @@ function petStatsRef(pet) {
   return me ? db.ref("users/" + me + "/petStats/" + pet) : null;
 }
 function petDeductXp(amount, cb) {
-  // atomic: abort unless the user has enough xp (xp/<uid> is the live xp balance)
   var me = myUid();
   if (!me) { if (cb) { cb(false); } return; }
-  db.ref("xp/" + me).transaction(function (cur) {
-    var v = (cur && typeof cur.xp === "number") ? cur.xp : 0;
-    if (v < amount) { return; } // abort - not enough xp
-    return { xp: v - amount };
-  }, function (err, committed) {
-    if (err || !committed) { if (cb) { cb(false); } return; }
-    var now2 = new Date();
-    bumpXpDown("xpDaily/" + xpDayKey(now2) + "/" + me, -amount);
-    bumpXpDown("xpWeekly/" + xpWeekKey(now2) + "/" + me, -amount);
-    bumpXpDown("xpMonthly/" + xpMonthKey(now2) + "/" + me, -amount);
+  xpLedgerWrite(me, -amount, "buy", "pet", null, function (ok) {
+    if (!ok) { if (cb) { cb(false); } return; }
+    xpBuckets(me, -amount);
     logXp(me, -amount, "played fetch with your pet");
     if (cb) { cb(true); }
   });
@@ -15645,14 +15673,19 @@ function openMysteryBox() {
     if (!availThemes.length) { changeXp(me, 50, "mystery box (duplicate theme)"); flashNotice("mystery box: duplicate theme, +50 xp instead!"); }
     else {
       var tk = availThemes[Math.floor(Math.random() * availThemes.length)].id;
-      db.ref("users/" + me + "/theme").set(tk, function () {
-        myTheme = tk; flashNotice("mystery box: " + tk + " theme!");
+      var extra = {}; extra["store/" + me + "/theme_" + tk] = true;
+      xpLedgerWrite(me, 0, "prize", "theme_" + tk, { extra: extra }, function (ok) {
+        if (!ok) { changeXp(me, 50, "mystery box (theme failed)"); return; }
+        db.ref("users/" + me + "/theme").set(tk, function () {
+          myTheme = tk; flashNotice("mystery box: " + tk + " theme!");
+        });
       });
-      db.ref("store/" + me + "/theme_" + tk).set(true);
     }
   } else {
     var until = Math.max(Date.now(), myBoostUntil || 0) + 12 * 3600 * 1000;
-    db.ref("users/" + me + "/xpBoostUntil").set(until, function () {
+    var extra = {}; extra["users/" + me + "/xpBoostUntil"] = until;
+    xpLedgerWrite(me, 0, "prize", "boost", { extra: extra }, function (ok) {
+      if (!ok) { changeXp(me, 50, "mystery box (boost failed)"); return; }
       myBoostUntil = until; flashNotice("mystery box: 12h xp boost!");
     });
   }
