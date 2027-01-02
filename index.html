@@ -286,7 +286,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   #games-screen .tile { border:2px solid #ccc !important; border-radius:6px !important;
     background:#fff !important; box-shadow:none !important; padding:0 !important; overflow:hidden; }
   #games-screen .tile .g-logo-img { width:100%; height:100%; object-fit:contain; display:block; }
-  /* text-logo tiles (crossy, krillion): no art yet, dark text on white */
+  /* text-logo tiles: dark text on white (crossy/krillion got art in countdown208) */
   #games-screen .tile .g-text-logo { display:block; height:100%; box-sizing:border-box;
     padding:14% 6% 6%; color:#111 !important; text-align:center; }
   #games-screen .tile .g-text-logo .row-name { display:block; color:#111 !important;
@@ -667,7 +667,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
 <!-- MESSAGE TILES -->
 <div id="msgs-screen" class="hidden">
   <h1>messages</h1>
-  <button id="tile-main" class="tile"><span class="row-name">main chat</span><span class="row-sub">everyone, everything</span></button><button id="tile-join" class="tile secondary"><span class="row-name">join a room</span><span class="row-sub">starred + public rooms</span></button><button id="tile-dms" class="tile secondary"><span id="tile-dms-badge" class="notif-badge hidden"></span><span class="row-name">dms</span><span class="row-sub">private chats</span></button><button id="tile-mentions" class="tile secondary"><span id="tile-mentions-badge" class="notif-badge hidden"></span><span class="row-name">mentions</span><span class="row-sub">where people tagged you</span></button>
+  <button id="tile-main" class="tile"><span class="row-name">main chat</span><span class="row-sub">everyone, everything</span></button><button id="tile-join" class="tile secondary"><span class="row-name">join/create a room</span><span class="row-sub">starred + public rooms</span></button><button id="tile-dms" class="tile secondary"><span id="tile-dms-badge" class="notif-badge hidden"></span><span class="row-name">dms</span><span class="row-sub">private chats</span></button><button id="tile-mentions" class="tile secondary"><span id="tile-mentions-badge" class="notif-badge hidden"></span><span class="row-name">mentions</span><span class="row-sub">where people tagged you</span></button>
   <button id="msgs-home-btn" class="secondary">home</button>
 </div>
 
@@ -1066,7 +1066,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
           <h2 class="janfx-redeem-h">got a code?</h2>
           <p class="janfx-body-text">Codes are hidden all over Readium, and each hiding spot shows
           <b>your own</b> code &mdash; sharing yours will not help anyone
-          else. Max 11 stars a day.</p>
+          else. Max 10 stars a day.</p>
           <p id="jan-weekly-clue" class="janfx-body-text hidden"></p>
           <div class="janfx-form"><div class="janfx-form-row">
             <div class="janfx-form-input"><input id="jan-code-input" class="janfx-input" type="text" placeholder="your code" autocomplete="off"></div>
@@ -1314,6 +1314,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   <div id="dash-sec-find" class="dash-sec hidden">
   <h2>find user</h2>
   <input id="dash-search" type="text" maxlength="20" placeholder="search by name..." autocomplete="off">
+  <button id="dash-search-btn" class="secondary">search</button>
   <div id="dash-search-results"></div>
   </div>
   <div id="dash-sec-xp" class="dash-sec hidden">
@@ -2026,8 +2027,8 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
 <button id="g-tile-2048" class="tile"><img loading="lazy" class="g-logo-img" src="split/2048.png" alt="2048"></button>
 <button id="g-tile-outbreak" class="tile"><img loading="lazy" class="g-logo-img" src="split/outbreak.png" alt="outbreak"></button>
 <button id="g-tile-fishing" class="tile"><img loading="lazy" class="g-logo-img" src="split/img.png"></button>
-<!-- crossy-tile --><button id="g-tile-crossy" class="tile" aria-label="crossy roads"><span class="g-text-logo"><span class="row-name">crossy roads</span><span class="row-sub">hop, dodge, float</span></span></button>
-<!-- krillion-tile --><button id="g-tile-krillion" class="tile" aria-label="one in a krillion"><span class="g-text-logo"><span class="row-name">one in a krillion</span><span class="row-sub">rarest answer wins</span></span></button>
+<!-- crossy-tile --><button id="g-tile-crossy" class="tile"><img loading="lazy" class="g-logo-img" src="split/chickn-crossy.png?v=208" alt="chickn Crossy Road"></button>
+<!-- krillion-tile --><button id="g-tile-krillion" class="tile"><img loading="lazy" class="g-logo-img" src="split/krillion.png?v=208" alt="krillion"></button>
 <button id="g-tile-wyr" class="tile"><img loading="lazy" class="g-logo-img" src="split/would-you-rather.jpg" alt="would you rather"></button>
   <h2>open games</h2>
   <div id="open-games"><p>loading...</p></div>
@@ -2235,7 +2236,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
 <!-- /batch3-screens -->
 <!-- crossy-screen -->
 <div id="crossy-screen" class="hidden">
-  <h1>crossy roads</h1>
+  <h1>chickn Crossy Road</h1>
   <p style="font-size:16px">hop as far as you can! dodge the cars, ride the logs, don't fall in the river. arrow buttons or keys.</p>
   <p id="crossy-score" style="font-size:18px;font-weight:bold;">score: 0</p>
   <pre id="crossy-board" style="font-family:monospace;font-size:22px;line-height:1.15;text-align:left;margin:8px 0;"></pre>
@@ -2251,7 +2252,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
 <!-- /crossy-screen -->
 <!-- krillion-screen -->
 <div id="krillion-screen" class="hidden">
-  <h1>one in a krillion <button class="mini secondary game-help-btn" data-help="seven prompts, the same for everyone in the daily dive. you get 3 seconds to read each prompt, then 25 seconds to name one thing. rarer answers sink deeper: plankton 10, too clever 15, schooler 30, rare 60, deep cut 85, one in a krillion 100. every point is 10 metres, a perfect 700 reaches the trench floor at 7,000 m. one daily dive a day, a new one at midnight eastern. endless and archive dives any time.">?</button></h1>
+  <h1>krillion <button class="mini secondary game-help-btn" data-help="seven prompts, the same for everyone in the daily dive. you get 3 seconds to read each prompt, then 25 seconds to name one thing. rarer answers sink deeper: plankton 10, too clever 15, schooler 30, rare 60, deep cut 85, one in a krillion 100. every point is 10 metres, a perfect 700 reaches the trench floor at 7,000 m. one daily dive a day, a new one at midnight eastern. endless and archive dives any time.">?</button></h1>
   <p id="krillion-status" style="font-size:16px"></p>
   <div id="krillion-play" class="hidden">
     <p id="krillion-round" style="font-size:15px;margin:8px 0 2px 0"></p>
@@ -2304,7 +2305,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   <div id="log-entries">
 <div id="log-jan-entry" class="hidden">
 <h2>jan 2, 2027</h2>
-    <p>small daily stars are scattered around home, apps, games, chat, profile, and store, and claimed stars stay hidden until tomorrow. home got a faster january banner with a black border, white sides and gold stars, equal gaps, a smaller leaderboard trophy, one clean messages box, and a red logo with only the goat and exclamation dot gold. docs autosave, dm deleting, create room at the top of rooms, copy and paste only in messages, rooms, and dms, remember me, black-and-white app icons, settings search, clearer pet shades, birthday format, tile names, find-user info, dashboard and readium+ checks, a simpler changelog, and 143 inactive rooms removed are also in. the gold stars beside the january banner are a little bigger with rounded edges now. attaching a drawing to a neighborhood post works again, with a preview, and you can post a drawing by itself, and the team icons except the tiger have a white outline so the animals show up better, and the online dot beside names is smaller and centered now, and your login streak shows up right away when the page loads, and the january banner box is stretched a little taller around its stars, and the loading logo is the color one now, and the gold dot on the home logo is plain gold again, and the january event box is now the same height as the other home boxes, and the message count is now a white number in a white circle instead of a white box, and the leaderboard trophy box at the top is smaller now, and pictionary drag drawing works on kindle now, so you can draw lines instead of tapping boxes, and if you quit a live game you can't rejoin it, and game owners can delete their game from the games list so old games don't pile up.</p><!-- countdown202-changelog --><!-- countdown201-changelog --><!-- countdown200-changelog --><!-- countdown199-changelog --><!-- countdown198-changelog --><!-- countdown197-changelog --><!-- countdown196-changelog --><!-- countdown195-changelog --><!-- countdown194-changelog --><!-- countdown193-changelog --><!-- countdown192-changelog --><!-- countdown191-changelog --><!-- countdown190-changelog --><!-- countdown189-changelog --><!-- countdown188-changelog --><!-- countdown187-changelog --><!-- countdown186-changelog --><!-- countdown185-changelog --><!-- countdown184-changelog -->
+    <p>small daily stars are scattered around home, apps, games, chat, profile, and store, and claimed stars stay hidden until tomorrow. home got a faster january banner with a black border, white sides and gold stars, equal gaps, a smaller leaderboard trophy, one clean messages box, and a red logo with only the goat and exclamation dot gold. docs autosave, dm deleting, create room at the top of rooms, copy and paste only in messages, rooms, and dms, remember me, black-and-white app icons, settings search, clearer pet shades, birthday format, tile names, find-user info, dashboard and readium+ checks, a simpler changelog, and 143 inactive rooms removed are also in. the gold stars beside the january banner are a little bigger with rounded edges now. attaching a drawing to a neighborhood post works again, with a preview, and you can post a drawing by itself, and the team icons except the tiger have a white outline so the animals show up better, and the online dot beside names is smaller and centered now, and your login streak shows up right away when the page loads, and the january banner box is stretched a little taller around its stars, and the loading logo is the color one now, and the gold dot on the home logo is plain gold again, and the january event box is now the same height as the other home boxes, and the message count is now a white number in a white circle instead of a white box, and the leaderboard trophy box at the top is smaller now, and pictionary drag drawing works on kindle now, so you can draw lines instead of tapping boxes, and if you quit a live game you can't rejoin it, and live games remove themselves after 5 minutes of inactivity or when the game ends, you can't join a game that's already started, and waiting for players pings everyone online and pops up in games, and you can return up to 10 stars a day now, and copy and paste works in docs, and the rooms box says join/create a room. find user in the mod dashboard has a search button now, and tapping a result opens their info once, and chickn Crossy Road and krillion have their new art and names.</p><!-- countdown208-changelog --><!-- countdown207-changelog --><!-- countdown206-changelog --><!-- countdown205-changelog --><!-- countdown204-changelog --><!-- countdown203-changelog --><!-- countdown202-changelog --><!-- countdown201-changelog --><!-- countdown200-changelog --><!-- countdown199-changelog --><!-- countdown198-changelog --><!-- countdown197-changelog --><!-- countdown196-changelog --><!-- countdown195-changelog --><!-- countdown194-changelog --><!-- countdown193-changelog --><!-- countdown192-changelog --><!-- countdown191-changelog --><!-- countdown190-changelog --><!-- countdown189-changelog --><!-- countdown188-changelog --><!-- countdown187-changelog --><!-- countdown186-changelog --><!-- countdown185-changelog --><!-- countdown184-changelog -->
 <h2>jan 1, 2027</h2>
     <p>the january event is live: find today's personal lantern code, sort into a team, solve the shadow puzzles, and return stars to light the village and rescue Li Na. chat can now send images, files, docs, stories, poems, and polls with viewers and image downloads, and pictionary fits 8 players with smooth drawing and hosting pings. journal, one in a krillion, bio backgrounds, copy and paste, december badges, event badges in find user, founder checkmarks for mango and lunavibe, an online-status switch, an xp reset with a safer ledger, the goat logo, a loading screen, and many fixes also arrived. <span class="jan-spot-host">&#9734; a shadow left a code here: <b class="jan-spot" data-spot="H14">...</b></span></p>
 </div>
@@ -7427,7 +7428,7 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
               showProfilePopup(u, usnap.val() || rec);
             }, function () { showProfilePopup(u, rec); });
           }
-          b.onclick = openInfo;
+          b.onclick = function (e) { if (e && e.stopPropagation) { e.stopPropagation(); } openInfo(); };
           wrap.onclick = function (e) {
             if (e.target === ab || e.target === dbn) { return; }
             openInfo();
@@ -7451,6 +7452,9 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
           }, function () {});
         })(uid, v[uid]);
       });
+    }, function () {
+      if (_seq !== dashSearchSeq) { return; }
+      box.innerHTML = "<p>couldn't search - tap search to try again.</p>";
     });
   }
   /* ---------- mod blogs review (cmd 9) ---------- */
@@ -8077,6 +8081,18 @@ try{var __n=Date.now();if(__n>=Date.UTC(2027,0,1,6,0,0)&&__n<Date.UTC(2027,1,1,6
   document.getElementById("dash-search").oninput = function () {
     if (dashSearchTimer) { clearTimeout(dashSearchTimer); }
     dashSearchTimer = setTimeout(dashSearchUsers, 300);
+  };
+  /* countdown207: explicit search button + Enter, so find user does
+     not depend on oninput alone (unreliable on Kindle) */
+  document.getElementById("dash-search-btn").onclick = function () {
+    if (dashSearchTimer) { clearTimeout(dashSearchTimer); }
+    dashSearchUsers();
+  };
+  document.getElementById("dash-search").onkeydown = function (e) {
+    if (e && (e.keyCode === 13 || e.key === "Enter")) {
+      if (dashSearchTimer) { clearTimeout(dashSearchTimer); }
+      dashSearchUsers();
+    }
   };
   document.getElementById("dash-review-tab-queue").onclick = function () { reviewTab = "queue"; renderReviewTab(); };
   document.getElementById("dash-review-tab-flagged").onclick = function () { reviewTab = "flagged"; renderReviewTab(); };
@@ -15016,7 +15032,7 @@ function xpLabelForKey(key) {
   var k = String(key || "");
   if (k.indexOf("fishfirst-") === 0) { return "first " + k.slice(10) + " caught today"; }
   if (k.indexOf("mate1-") === 0) { return "solved a chess puzzle"; }
-  var labels = { msg: "sent a chat message", comment: "left a comment", hoodpost: "posted in the neighborhood", gamewin: "won a game", fishcatch: "caught a fish", lifesim: "finished a life in life sim", "lifesim-year": "grew up in life sim", trailwin: "finished the oregon trail", outbreakwin: "beat outbreak", outbreakfirst: "infected your first region in outbreak", outbreakall: "infected all 8 regions in outbreak", suggestpost: "posted a suggestion", feastgrat: "posted on the gratitude wall", crossy: "crossed far in crossy roads", "krillion-daily": "finished the daily krillion dive" };
+  var labels = { msg: "sent a chat message", comment: "left a comment", hoodpost: "posted in the neighborhood", gamewin: "won a game", fishcatch: "caught a fish", lifesim: "finished a life in life sim", "lifesim-year": "grew up in life sim", trailwin: "finished the oregon trail", outbreakwin: "beat outbreak", outbreakfirst: "infected your first region in outbreak", outbreakall: "infected all 8 regions in outbreak", suggestpost: "posted a suggestion", feastgrat: "posted on the gratitude wall", crossy: "crossed far in chickn Crossy Road", "krillion-daily": "finished the daily krillion dive" };
   return labels[k] || "earned xp";
 }
 function bumpXpDown(path, n) {
@@ -16364,8 +16380,8 @@ var SCOREBOARD_DEFS = {
   wyr: { title: "would you rather", label: "most votes", unit: " votes", node: "gameWins", empty: "no votes yet \u2014 pick one!" },
   outbreak: { title: "outbreak", label: "most wins", unit: " wins", node: "gameWins", empty: "nobody has infected the world yet \u2014 be the first!" },
   trail: { title: "oregon trail", label: "most arrivals", unit: " arrivals", node: "gameWins", empty: "nobody has reached oregon city yet \u2014 be the first!" },
-  crossy: { title: "crossy roads", label: "best score", unit: " pts", node: "gameScores", empty: "no hops yet \u2014 be the first!" },
-  krillion: { title: "one in a krillion", label: "best dive", unit: " pts", node: "gameScores", empty: "no dives yet \u2014 be the first!" }
+  crossy: { title: "chickn Crossy Road", label: "best score", unit: " pts", node: "gameScores", empty: "no hops yet \u2014 be the first!" },
+  krillion: { title: "krillion", label: "best dive", unit: " pts", node: "gameScores", empty: "no dives yet \u2014 be the first!" }
 };
 var __sbSent = {};
 function recordBoardBest(game, value) {
@@ -27005,9 +27021,10 @@ function isLoginField(el){
   return false;
 }
 /* countdown180: C/P symbols only in messages, rooms, and dms.
+   countdown204: docs too (title, body, join code, share username).
    Everywhere else gets no buttons and copy/paste calls no-op. */
 var CP_SCREENS={"msgs-screen":1,"mentions-screen":1,"create-screen":1,
-  "join-screen":1,"dm-screen":1,"chat-screen":1};
+  "join-screen":1,"dm-screen":1,"chat-screen":1,"docs-screen":1};
 function inCpArea(el){
   var n=el;
   while(n&&n!==document){if(n.id&&CP_SCREENS[n.id])return true;n=n.parentNode;}
